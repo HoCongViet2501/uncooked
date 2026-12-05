@@ -7,7 +7,7 @@
 | Spike | Kết quả | Quyết định |
 |---|---|---|
 | S1 | Worker gọi LeetCode GraphQL được (70/70 OK, colo SIN), không bị chặn | Verifier chạy ở server, dùng query `raw` |
-| S2 | | |
+| S2 | Chặn đen/trắng, `ENF-16`, cập nhật rule khi đang chạy đều chạy được; tab đang mở phải điều hướng lại | Dynamic rules + quét tab + redirect bằng regex |
 | S3 | | |
 | S4 | | |
 | S5 | | |
@@ -48,13 +48,30 @@
 
 **Câu hỏi:** Rule động có chuyển hướng domain về trang của extension được không? Chế độ danh sách trắng (chặn mọi `main_frame` trừ domain cho phép) có chạy không? Cập nhật rule khi đang chạy có ổn không?
 
-**Cách làm:**
+**Cách làm:** Extension MV3 viết JS thuần (`spikes/s2-extension/`). `rules.js` là hàm thuần `buildRules(policy)`: priority 1 cho redirect (danh sách đen, hoặc catch-all ở chế độ trắng), priority 2 cho allow (`ALWAYS_ALLOW`, `allowedDomains` của phiên làm, và danh sách trắng). Có 10 unit test và 9 test Playwright, chạy Chromium thật với extension đã load (06/12/2026).
 
 **Kết quả:**
 
-**Quyết định:**
+| Case | Kết quả |
+|---|---|
+| Danh sách đen chuyển hướng `example.com` và cả subdomain `www.example.com` về `blocked.html` | ✅ |
+| Danh sách đen để `example.org` mở bình thường | ✅ |
+| Danh sách trắng chặn `example.net`, cho `example.org` và `localhost` | ✅ |
+| `ENF-16`: `sessionAllow` (priority 2) thắng redirect của danh sách đen | ✅ |
+| Tab đang mở trên domain vừa bị chặn, **không** reload | ❌ Vẫn ở nguyên trang. DNR chỉ chặn điều hướng mới |
+| Tab đang mở, extension tự `tabs.update(url)` cho các tab bị chặn | ✅ Chuyển sang trang chặn trong < 2 s |
+| Redirect bằng `regexSubstitution` để trang chặn biết domain gốc | ✅ Regex phải khớp **cả URL** (`^https?://([^/]+).*$`); nếu chỉ khớp phần host thì path và query bị nối vào sau |
+| Thời gian `updateDynamicRules` (xóa hết rồi thêm lại) | p50 3 ms, max 5 ms trong 20 lần |
+| Incognito: bật hoặc tắt "Allow in Incognito" | `PENDING (user)` |
+| Rule động còn hiệu lực sau khi khởi động lại Chrome | `PENDING (user)` |
+| Chế độ trắng không chặn `chrome://` và Chrome Web Store | `PENDING (user)` |
 
-**Ảnh hưởng tới milestone:**
+**Quyết định:**
+- Dùng **dynamic rules**, mỗi lần đổi trạng thái thì thay toàn bộ (rất nhanh, không cần diff).
+- Sau mỗi lần đổi chính sách, extension **phải quét các tab đang mở** và điều hướng lại tab nào bị chặn (dùng cùng hàm quyết định như rule).
+- Redirect bằng `regexSubstitution` để trang chặn hiện domain. Chỉ truyền host, không truyền URL đầy đủ (luật 9).
+
+**Ảnh hưởng tới milestone:** M11 (rule DNR, trang chặn, quét tab khi đổi trạng thái). Hàm quyết định "domain có bị chặn không" nên nằm trong `packages/core` cạnh `blockPolicy`, để rule DNR và việc quét tab dùng chung một logic.
 
 ---
 
