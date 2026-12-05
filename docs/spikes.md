@@ -9,7 +9,7 @@
 | S1 | Worker gọi LeetCode GraphQL được (70/70 OK, colo SIN), không bị chặn | Verifier chạy ở server, dùng query `raw` |
 | S2 | Chặn đen/trắng, `ENF-16`, cập nhật rule khi đang chạy đều chạy được; tab đang mở phải điều hướng lại | Dynamic rules + quét tab + redirect bằng regex |
 | S3 | | |
-| S4 | | |
+| S4 | Không chạy tự động được; chờ chạy trong Chrome thật | `PENDING (user)` |
 | S5 | | |
 
 ---
@@ -93,13 +93,15 @@
 
 **Câu hỏi:** Phân loại "tiêu đề + domain có liên quan đến task không" chạy trên máy có đủ chính xác và nhanh không?
 
-**Cách làm:**
+**Cách làm:** `spikes/s2-extension/nano-core.js` (20 fixture: 10 liên quan, 10 không; chỉ có domain và tiêu đề; prompt; parse verdict; tính điểm; có 5 unit test) và trang `nano.html` (Prompt API `LanguageModel` với `responseConstraint` là JSON schema `{ verdict }`). Máy test: MacBook M1 Pro 16 GB RAM, còn 55 GB trống, Chrome 154.
 
 **Kết quả:**
+- Chạy tự động **không được**: Chromium của Playwright báo `availability() = "unavailable"`; Chrome bản chính thức bỏ qua `--load-extension`; Prompt API trên trang web thường trong Chrome do Playwright mở cũng báo `unavailable` (có thể do Playwright tắt component updater, kênh tải model Nano).
+- Độ chính xác, latency, thời gian tải model trong Chrome thật: `PENDING (user)`.
 
-**Quyết định:**
+**Quyết định:** `PENDING (user)`.
 
-**Ảnh hưởng tới milestone:**
+**Ảnh hưởng tới milestone:** M12 (thứ tự phân loại tab). Không thể test Nano tự động trên CI, nên M12 phải có fallback phân loại phía server và test bằng fixture.
 
 ---
 
