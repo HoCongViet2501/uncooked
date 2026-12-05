@@ -1,0 +1,26 @@
+name = "uncooked-spike-cron"
+main = "worker.ts"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Enabled in Phase B only (Task 6 Step 6). Keep empty until then so nothing runs against the cloud DB.
+[triggers]
+crons = []
+
+[[services]]
+binding = "PROBE"
+service = "uncooked-spike-probe"
+
+[vars]
+CRON_VARIANT = "rpc"
+CRON_BATCH = "10"
+
+[observability]
+enabled = true
+
+# Local logic check against `supabase start` (Task 6 Step 2b): no service binding, mock LLM via PROBE_ORIGIN.
+[env.local]
+name = "uncooked-spike-cron-local"
+[env.local.vars]
+CRON_VARIANT = "rpc"
+CRON_BATCH = "10"

@@ -10,7 +10,7 @@
 | S2 | Chặn đen/trắng, `ENF-16`, cập nhật rule khi đang chạy đều chạy được; tab đang mở phải điều hướng lại | Dynamic rules + quét tab + redirect bằng regex |
 | S3 | | |
 | S4 | Không chạy tự động được; chờ chạy trong Chrome thật | `PENDING (user)` |
-| S5 | | |
+| S5 | Logic state machine và idempotency đúng (local); `rpc` tốn 3 subrequest/lô so với `rest` ~3/user | `PENDING (user)`: đo trên Workers thật |
 
 ---
 
@@ -109,10 +109,27 @@
 
 **Câu hỏi:** Gọi Supabase bằng service role từ cron hết bao nhiêu CPU time và subrequest cho 50 user? Rollover dạng state machine chạy qua nhiều lần cron 5 phút với kích thước lô tối đa là bao nhiêu?
 
-**Cách làm:**
+**Cách làm:** Worker `uncooked-spike-cron` (`spikes/s5-cron/`), dùng chung handler `runBatch` cho `scheduled` và `GET /run` (có token).
+- **Pha 1, quyết toán:** user đã qua 00:00 giờ địa phương mà ngày cũ còn `pending` → task chưa xong thành ledger `debt` → `settled`, kèm `plan_after = settled_at + offset tất định trong [0, 30) phút` (hash FNV-1a của `user_id`).
+- **Pha 2, lập kế hoạch:** user `settled` có `plan_after ≤ now` → gọi mock LLM (route `/mock-llm` của probe Worker, qua service binding, chờ 1,5 s) → `planned`, tạo ngày mới.
+- So sánh 2 variant: `rest` (PostgREST cho từng user) và `rpc` (1 hàm Postgres `spike_settle_batch` cho cả lô, `for update skip locked`).
+- Seed 50 user ở 7 múi giờ: `Asia/Ho_Chi_Minh`, `America/New_York`, `Europe/London`, `Asia/Kolkata` (+5:30), `Asia/Kathmandu` (+5:45), `Australia/Adelaide` (+10:30), `Pacific/Chatham` (+13:45).
 
-**Kết quả:**
+**Kết quả (Phase A, kiểm tra logic với Supabase local, 06/12/2026):**
+- Quyết toán idempotent: chạy lại với cùng `now` thì `settled = 0` ở cả 2 variant. Mỗi user có đúng 1 dòng `debt` trong ledger (50/50).
+- Số subrequest đo được (môi trường local, không bị giới hạn):
 
-**Quyết định:**
+| Variant | Lô | Quyết toán | Lập kế hoạch (cả lô gọi LLM) |
+|---|---|---|---|
+| `rest` | 5 | 18 | 26 |
+| `rest` | 40 | 123 | 76 |
+| `rpc` | 5 | 3 | 11 |
+| `rpc` | 40 | 3 | 46 |
 
-**Ảnh hưởng tới milestone:**
+  Công thức: `rest` ≈ 3 + 3 × số user quyết toán; `rpc` = 3 cho cả lô; lập kế hoạch = 5 + số lần gọi LLM.
+- 20 lời gọi LLM chạy song song (`Promise.all`) mất khoảng 1,9 s wall time.
+- Giới hạn free hiện hành (CPU, subrequest), CPU time thật trên Workers, kích thước lô tối đa, và lần chạy cron thật 30 phút: `PENDING (user)`. Cần `SUPABASE_SERVICE_ROLE_KEY` và `SUPABASE_DB_URL`.
+
+**Quyết định:** Sơ bộ chọn `rpc` (logic quyết toán chạy trong Postgres, số subrequest không phụ thuộc kích thước lô). Chốt sau khi đo trên Workers thật. Lưu ý: điều này đặt một phần luật quyết toán trong SQL, mâu thuẫn với luật kiến trúc số 2 (mọi luật nằm trong core). Cần bàn ở Task 7.
+
+**Ảnh hưởng tới milestone:** M8 và M13 (`rollover-day`), M4 (có thể cần hàm SQL). `PENDING (user)`.
