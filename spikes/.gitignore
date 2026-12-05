@@ -1,0 +1,4 @@
+results/
+.wrangler/
+test-results/
+playwright-report/
