@@ -21,3 +21,6 @@ supabase/.temp/
 # OS / editor
 .DS_Store
 *.log
+
+# Agent scratch
+.superpowers/
