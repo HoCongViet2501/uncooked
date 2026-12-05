@@ -32,6 +32,19 @@ const routes: Record<string, Route> = {
     url.searchParams.get("via") === "lib"
       ? viaLib(async (lc) => (await lc.user(username(url))).matchedUser?.profile.aboutMe ?? null)
       : fetchAboutMe(username(url)),
+  // S3 region check: does Gemini accept requests from Cloudflare egress?
+  "/gemini": async (url, env) => {
+    if (!env.GEMINI_API_KEY) throw new Error("GEMINI_API_KEY secret not set");
+    const model = url.searchParams.get("model") ?? "gemini-3.5-flash-lite";
+    const started = performance.now();
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+      body: JSON.stringify({ contents: [{ parts: [{ text: "Reply with the single word: ok" }] }] }),
+    });
+    const text = await res.text();
+    return { status: res.status, ms: Math.round(performance.now() - started), bodySnippet: text.slice(0, 200) };
+  },
   "/mock-llm": async (url) => {
     const delayMs = Math.min(Number(url.searchParams.get("delayMs") ?? "1500"), 10_000);
     await new Promise((resolve) => setTimeout(resolve, delayMs));
