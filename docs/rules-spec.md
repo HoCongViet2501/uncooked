@@ -1,0 +1,495 @@
+# Uncooked — Rules spec
+
+> Nguồn sự thật cho `packages/core`. Phiên bản: **v3** · 05/12/2026
+
+**Cách dùng**
+
+- Mỗi luật có một ID (ví dụ `SETTLE-02`). **Mỗi ID phải có ít nhất một test, và tên test bắt đầu bằng ID đó.**
+- Khi code và spec lệch nhau: sửa spec trước (và ghi lý do vào `docs/decisions.md`), rồi mới sửa code.
+- Ví dụ trong file dùng múi giờ `Asia/Ho_Chi_Minh` (UTC+7, không có giờ mùa hè), trừ khi ghi khác.
+
+### Thay đổi ở v3
+
+- Quota tính theo độ dài danh nghĩa của khung giờ, không đổi theo giờ mùa hè (`QUOTA-14`, `QUOTA-15`).
+- Đổi múi giờ: khung giờ bắt đầu trước mốc bắt đầu ngày bị bỏ, kể cả khung vắt qua mốc (`TZ-07`).
+- Thêm chuyển trạng thái `submitted → cancelled` và lý do hủy `appeal`. Kết quả chấm đến sau khi task đã bị hủy thì bỏ qua.
+- Khiếu nại thắng với task nợ ghi ledger `−1 reason=paid` (`APL-06`).
+- Phiên nhốt với danh sách trắng rỗng vẫn hợp lệ (`LOCK-05`).
+- `PLAN_SPREAD_MIN` giảm từ 45 xuống 30 để còn 15 phút trước khung sớm nhất.
+- Hợp đồng có hiệu lực được tính trực tiếp từ các thay đổi có `effective_at ≤ now`, không phụ thuộc lúc job chạy (`CHG-11`).
+- Xóa hoặc thu hẹp giờ không được đụng tới thì áp dụng ngay (`CHG-09`).
+- Giới hạn ngày nghỉ mỗi tháng tính theo tháng của ngày nghỉ (`REST-10`).
+- Khoảng mất heartbeat được phát hiện cả lúc nhận heartbeat (`HB-05`).
+
+### Thay đổi ở v2
+
+- Thêm quy ước biên chung: khoảng thời gian nửa mở `[start, end)`.
+- "Đủ quota" tính theo `submitted_at`, khớp với `SETTLE-07`.
+- Thêm nhóm `PLAN`: lập kế hoạch ngày chạy ngay sau quyết toán, có snapshot quota theo ngày.
+- Khung giờ ngắn hơn 30 phút hoặc bắt đầu trước 01:00 bị từ chối ngay khi validate.
+- Thay đổi về lịch và quota chỉ có hiệu lực ở ranh giới ngày.
+- Thêm chính sách chặn theo trạng thái và chế độ. Danh sách đen luôn bắt buộc; origin của app luôn được cho phép.
+- Ngày có mở khẩn cấp luôn kết thúc với streak bằng 0.
+- Cửa sổ khiếu nại đóng lúc quyết toán.
+- Nhắc bắt đầu và `late_start` tính theo khung giờ, không theo task.
+- Thêm `debt_since` để xếp thứ tự nợ.
+- Thêm quy tắc ngày đầu tiên khi đổi múi giờ.
+- `LAST_WARNING` được miễn khỏi bộ lọc thông báo.
+- Công thức kiểm tra khả thi viết chi tiết.
+
+---
+
+## 0. Quy ước
+
+- **Thời gian:** mọi hàm nhận `now` (instant, UTC) và `tz` (IANA) qua tham số. Core không đọc đồng hồ hệ thống và không dùng `Math.random`.
+- **Khoảng thời gian luôn là nửa mở `[start, end)`.** Thời điểm `end` không thuộc khoảng. Ví dụ: khung 20:00–21:00 gồm 20:00 nhưng không gồm 21:00, nên khung 21:00–22:00 không chồng lên nó.
+- **Giới hạn:** "tối đa N" nghĩa là ≤ N; "ít nhất N" nghĩa là ≥ N.
+- **7 ngày trượt:** một sự kiện còn được tính khi `thời điểm xảy ra > now − 168h`.
+- **Ngày D:** ngày lịch theo giờ địa phương trong snapshot của ngày đó (xem `PLAN`).
+- **Tháng:** tháng lịch theo giờ địa phương.
+- **Hàm thuần:** input là state, output là `{ state mới, events[] }`. API chịu trách nhiệm ghi DB và gửi thông báo từ `events`.
+- **Lỗi nghiệp vụ:** trả về `{ ok: false, code }`, không throw. Các `code` được liệt kê trong từng luật.
+
+### Trạng thái task
+
+| Từ | Sang | Khi nào |
+|---|---|---|
+| `scheduled` | `active` | Bắt đầu phiên làm |
+| `active` | `scheduled` | Phiên bị hủy do 3 vi phạm (`SESS-05`) |
+| `active` | `submitted` | Nộp bằng chứng |
+| `submitted` | `passed` | Đạt |
+| `submitted` | `active` | Trượt, còn lượt |
+| `submitted` | `failed` | Trượt, hết lượt |
+| `failed` | `passed` | Khiếu nại thắng (`APL-01`) |
+| `scheduled`, `active`, `submitted` | `cancelled` | Ngày ốm (`REST-05`, `cancel_reason = sick`) hoặc phá sản (`BANK-01`, `cancel_reason = bankrupt`) |
+| `scheduled` | `cancelled` | Task tương đương bị hủy khi khiếu nại thắng (`APL-01`, `APL-06`, `cancel_reason = appeal`) |
+
+- `is_debt` là **cờ**, không phải trạng thái.
+- Kết quả chấm đến sau khi task đã `cancelled` thì bị bỏ qua: chỉ ghi vào `submissions`, không đổi trạng thái task.
+- `debt_since` là ngày (theo giờ địa phương) mà khoản nợ phát sinh lần đầu. Task tương đương sinh ra để thay task nợ sẽ **thừa hưởng** `debt_since`.
+- **Task nợ đang mở** = `is_debt = true` và `status ∉ {passed, failed, cancelled}`.
+- **Số nợ** = số task nợ đang mở. `debt_ledger` chỉ là nhật ký và luôn phải khớp với con số này.
+
+### Events core phát ra
+
+`DAY_SETTLED`, `DAY_PLANNED`, `PLAN_MISSING`, `TASK_DEBTED`, `DEBT_PAID`, `TASK_VARIANT_REQUESTED`, `BANKRUPTCY`, `STREAK_CHANGED`, `REMIND_START`, `IDLE_REMIND`, `VIOLATION`, `SESSION_VOIDED`, `OVERTIME_FLAGGED`, `EMERGENCY_REQUESTED`, `EMERGENCY_GRANTED`, `EMERGENCY_EXPIRED`, `CHANGE_APPLIED`, `CHANGE_SCHEDULED`, `REST_DAY_APPROVED`, `LOCKDOWN_STARTED`, `APPEAL_RESOLVED`, `TZ_MISMATCH`, `TZ_CHANGE_SCHEDULED`, `CONTRACT_ABANDONED`, `CONTRACT_TERMINATED`, `LAST_WARNING`.
+
+### Bộ lọc thông báo
+
+Khi hợp đồng không còn `active`, mọi thông báo, email và báo cáo đều bị chặn, **trừ đúng một** thông báo `LAST_WARNING` được phát ra cùng lúc với lần chuyển trạng thái đó (`EXIT-04`, `EXIT-06`).
+
+---
+
+## 1. Hằng số mặc định (`packages/config/rules.ts`)
+
+| Hằng số | Giá trị |
+|---|---|
+| `MIN_WINDOW_MIN` | 30 (ngắn hơn thì từ chối khi validate) |
+| `EARLIEST_WINDOW_START` | 01:00 |
+| `MAX_COMMIT_HOURS_PER_DAY` | 8 |
+| `SETTLE_LOCAL_TIME` | 00:00 |
+| `SETTLE_PENDING_GRACE_MIN` | 15 |
+| `PLAN_SPREAD_MIN` | 30 |
+| `BANKRUPTCY_MULTIPLIER` | 3 |
+| `BANKRUPTCY_LOCKDOWN_H` | 48 |
+| `ATTEMPTS_PER_TASK` | 2 |
+| `OFFTASK_VOID_THRESHOLD` | 3 |
+| `START_REMIND_MIN` | 15 |
+| `START_VIOLATION_MIN` | 30 |
+| `IDLE_REMIND_MIN` | 15 |
+| `OVERTIME_FACTOR` | 2 |
+| `EMERGENCY_WAIT_MIN` | 30 |
+| `EMERGENCY_CONFIRM_WINDOW_MIN` | 10 |
+| `EMERGENCY_OPEN_MIN` | 15 |
+| `EMERGENCY_MAX_PER_7D` | 2 |
+| `BUDGET_DEFAULT_MIN` | 60 |
+| `RELAX_COOLDOWN_H` | 72 |
+| `REST_NOTICE_H` | 48 |
+| `REST_DAYS_PER_MONTH` | 2 |
+| `SICK_DAYS_PER_MONTH` | 1 |
+| `LOCKDOWN_MIN_H` / `LOCKDOWN_MAX_H` | 1 / 12 |
+| `APPEALS_PER_7D` | 1 |
+| `TZ_CHANGES_PER_MONTH` | 2 |
+| `HEARTBEAT_INTERVAL_MIN` | 5 |
+| `HEARTBEAT_GAP_VIOLATION_MIN` | 15 |
+| `ABANDON_GAP_H` | 72 |
+| `ABANDON_MIN_MISSED_WINDOWS` | 2 |
+
+`ALWAYS_ALLOW` (danh sách luôn được cho phép: origin của web app, origin của API, trang của extension, domain đăng nhập OAuth) nằm trong `packages/config/blocking.ts`.
+
+---
+
+## 2. Lịch và quota (`QUOTA`)
+
+**Validate lịch.** Mỗi khung giờ phải:
+
+- dài ít nhất 30 phút;
+- nằm gọn trong một ngày;
+- bắt đầu từ 01:00 trở đi;
+- không chồng lên khung khác trong cùng ngày;
+- không đè lên giờ không được đụng tới.
+
+Ngoài ra, tổng thời lượng khung giờ của một ngày tối đa 8 giờ.
+
+**Công thức**
+
+- `tasksForWindow(w) = max(1, floor(hours(w) × tasksPerHour))`, trong đó `hours(w)` là **độ dài danh nghĩa** theo lịch tuần (`end_time − start_time`), không phụ thuộc giờ mùa hè.
+- Thời điểm thực của khung (dùng cho chặn, nhắc, heartbeat) tính bằng Luxon; giờ địa phương không tồn tại được dời tới theo cách của Luxon.
+- `quota(D)` = 0 nếu D là ngày nghỉ hoặc ngày ốm đã duyệt; ngược lại bằng tổng `tasksForWindow` của các khung trong snapshot của D.
+- `quotaRef(D) = max(1, ceil(Σ quota của 7 ngày trong lịch tuần đang áp dụng cho D / 7))`
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| QUOTA-01 | Khung 20:00–21:00, `tasksPerHour = 2` | Tính quota | 2 task |
+| QUOTA-02 | Khung 20:00–20:45, `tasksPerHour = 2` | Tính quota | `floor(1.5) = 1` task |
+| QUOTA-03 | Khung 20:00–20:20 | Validate lịch | Từ chối `WINDOW_TOO_SHORT` |
+| QUOTA-04 | Khung 30 phút, `tasksPerHour = 1` | Tính quota | `max(1, floor(0.5)) = 1` task |
+| QUOTA-05 | Hai khung 1h và 2h trong cùng ngày, `tasksPerHour = 2` | Tính quota | 2 + 4 = 6 |
+| QUOTA-06 | Thứ Bảy không có khung giờ nào | Tính quota | 0, không giao task |
+| QUOTA-07 | Ngày có khung giờ nhưng là ngày nghỉ đã duyệt | Tính quota | 0 |
+| QUOTA-08 | Quota tuần `[2,2,2,2,2,0,4]` | Tính `quotaRef` | `ceil(14/7) = 2`, ngưỡng phá sản = 6 |
+| QUOTA-09 | Quota tuần `[0,0,0,0,0,0,1]` | Tính `quotaRef` | 1, ngưỡng phá sản = 3 |
+| QUOTA-10 | Khung 23:30–00:30 | Validate lịch | Từ chối `WINDOW_CROSSES_MIDNIGHT` |
+| QUOTA-11 | Khung 00:30–01:30 | Validate lịch | Từ chối `WINDOW_TOO_EARLY` |
+| QUOTA-12 | Khung 20:00–21:00 và 20:30–21:30 cùng ngày | Validate lịch | Từ chối `WINDOWS_OVERLAP` |
+| QUOTA-13 | Khung 20:00–21:00 và 21:00–22:00 cùng ngày | Validate lịch | Hợp lệ (nửa mở, không chồng) |
+| QUOTA-14 | `America/New_York`, ngày đổi về giờ chuẩn (01:00–02:00 diễn ra hai lần); khung 01:00–02:00, `tasksPerHour = 2` | Tính quota | 2 task: độ dài danh nghĩa là 1 giờ, dù thời gian thực là 2 giờ |
+| QUOTA-15 | `America/New_York`, ngày chuyển sang giờ mùa hè (02:00 không tồn tại); khung 02:00–03:00, `tasksPerHour = 2` | Tính quota và thời điểm thực | Quota 2 task. Theo Luxon, cả hai đầu khung rơi vào 03:00 nên khung dài 0 phút và không có giờ khóa; task vẫn phải xong trong ngày |
+
+---
+
+## 3. Lập kế hoạch ngày (`PLAN`)
+
+Với mỗi user, từ mốc quyết toán `T(D)`, chạy **rollover**: quyết toán ngày D, rồi lập kế hoạch ngày D+1. Lời gọi LLM được rải đều trong `PLAN_SPREAD_MIN` phút sau khi quyết toán xong. Quyết toán chờ tối đa 15 phút, cộng 30 phút rải, nên kế hoạch xong muộn nhất lúc 00:45, còn 15 phút trước khung sớm nhất (01:00).
+
+Rollover chạy qua nhiều lần cron. Mỗi bước idempotent theo `day_plans` (`settled_at`, `planned_at`).
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| PLAN-01 | Đến `T(D)` | Rollover | Quyết toán D (kể cả thời gian chờ ở `SETTLE-07`) xong rồi mới lập D+1. Event `DAY_SETTLED` luôn đi trước `DAY_PLANNED` |
+| PLAN-02 | Lập kế hoạch D+1 | — | Dùng trạng thái hợp đồng đang có hiệu lực tại thời điểm lập. Lưu snapshot: `tz`, danh sách khung giờ, `quota(D+1)`, `quotaRef(D+1)` |
+| PLAN-03 | Trong ngày D+1, hợp đồng thay đổi (bất kỳ loại nào) | — | Snapshot của D+1 giữ nguyên; quota và khung giờ của D+1 không đổi. Riêng ngày ốm vẫn đặt quota về 0 (`REST-05`) |
+| PLAN-04 | Đến giờ bắt đầu khung đầu tiên của D+1 mà chưa có kế hoạch | — | Event `PLAN_MISSING`; API sinh ngay task mẫu không cần LLM |
+| PLAN-05 | D+1 là ngày nghỉ đã duyệt | Lập kế hoạch | Snapshot có quota 0 và danh sách khung giờ rỗng |
+
+---
+
+## 4. Quyết toán (`SETTLE`)
+
+`T(D)` = 00:00 của ngày D+1 theo múi giờ trong snapshot của D.
+
+**Đủ quota ngày D** khi số task thỏa mãn **tất cả** các điều kiện sau lớn hơn hoặc bằng `quota(D)` trong snapshot:
+
+- `date = D`;
+- không phải nợ tại thời điểm nộp;
+- có một lần nộp với `submitted_at < T(D)`;
+- lần nộp đó nhận kết quả đạt trước khi quyết toán của user chạy (muộn nhất là `T(D) + 15 phút`).
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| SETTLE-01 | Quota 2, đạt 2, nợ 0 | Quyết toán D | Nợ 0; đủ quota; streak theo `STREAK-01` |
+| SETTLE-02 | Quota 2, đạt 1, còn 1 task `scheduled` | Quyết toán D | Task đó `is_debt = true`, `debt_since = D`; nợ +1; ledger `+1 reason=unfinished`; event `TASK_DEBTED`; streak về 0 |
+| SETTLE-03 | Quota 2, cả 2 task `active`/`scheduled` | Quyết toán D | Nợ +2 |
+| SETTLE-04 | Trong ngày D, một task thường đã trượt hết lượt (đã thành nợ ở `DEBT-04`) | Quyết toán D | Không cộng nợ lần nữa cho task đó |
+| SETTLE-05 | Còn 2 task nợ từ các ngày trước | Quyết toán D | Vẫn là 2, không đếm lại |
+| SETTLE-06 | Snapshot của D có `tz = Asia/Ho_Chi_Minh`, D = 2026-12-07 | Tính `T(D)` | `2026-12-07T17:00:00Z` |
+| SETTLE-07 | Lúc `T(D)` có một task `submitted` (nộp lúc 23:58) đang chờ AI chấm | Quyết toán | Chờ tối đa 15 phút. Có kết quả đạt trong thời gian chờ thì tính cho D. Hết 15 phút chưa có kết quả thì task thành nợ (`SETTLE-02`); nếu sau đó có kết quả đạt thì tính là trả nợ (`DEBT-03`) |
+| SETTLE-08 | Ngày D là ngày nghỉ, không có task | Quyết toán D | Nợ không đổi; streak theo `STREAK-04` hoặc `STREAK-05` |
+| SETTLE-09 | Quyết toán D đã chạy rồi (`day_plans.settled_at` đã có giá trị) | Chạy lại | Không thay đổi gì (idempotent) |
+| SETTLE-10 | Task của D nộp lúc 00:01 ngày D+1 và đạt | Quyết toán D | Không tính cho D. Task đã thành nợ lúc `T(D)`, nên lần đạt này tính là trả nợ |
+
+---
+
+## 5. Nợ (`DEBT`)
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| DEBT-01 | Nợ > 0 | User bắt đầu một task thường | Từ chối `DEBT_FIRST` |
+| DEBT-02 | Có task nợ với `debt_since` là D1 và D2 (D1 < D2) | User bắt đầu task nợ D2 | Từ chối `OLDEST_DEBT_FIRST`. Cùng `debt_since` thì xếp theo `created_at` |
+| DEBT-03 | Một task nợ được nghiệm thu đạt | Ghi kết quả | Nợ −1; ledger `−1 reason=paid`; event `DEBT_PAID` |
+| DEBT-04 | Một task thường trượt lần nộp thứ 2 | Ghi kết quả | Task gốc `failed`; tạo task tương đương (`origin_task_id`, `is_debt = true`, `debt_since` = ngày hiện tại, `scheduled`); nợ +1; event `TASK_VARIANT_REQUESTED` |
+| DEBT-05 | Một task nợ trượt lần nộp thứ 2 | Ghi kết quả | Task đó `failed`; tạo task tương đương mới, **thừa hưởng `debt_since`**; nợ giữ nguyên |
+| DEBT-06 | Hôm nay user trả 1 task nợ | Kiểm tra đủ quota hôm nay | Task nợ không được tính vào quota hôm nay |
+| DEBT-07 | Một task của D thành nợ lúc quyết toán | User làm và đạt vào ngày D+1 | Được phép, tính là trả nợ (`DEBT-03`), không tính vào quota của D hay D+1 |
+| DEBT-08 | Bất kỳ lúc nào | Kiểm tra bất biến | Tổng delta trong ledger bằng số task nợ đang mở |
+
+---
+
+## 6. Phá sản (`BANK`)
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| BANK-01 | `quotaRef` trong snapshot của D cho ngưỡng 6; sau khi cộng nợ lúc quyết toán, nợ = 6 | Quyết toán | Phá sản: mọi task nợ đang mở thành `cancelled` (`reason=bankrupt`); ledger `−6`; khóa phá sản trong `[T(D), T(D) + 48h)`; streak = 0; ghi `discipline_records`; event `BANKRUPTCY` |
+| BANK-02 | Ngưỡng 6, nợ = 5 | Quyết toán | Không phá sản |
+| BANK-03 | Trong ngày, nợ chạm 6 do task trượt | Ngay lúc đó | Chưa phá sản. Chỉ xét lúc quyết toán |
+| BANK-04 | Đang khóa phá sản | User yêu cầu mở khẩn cấp | Từ chối `LOCKDOWN_ACTIVE` |
+| BANK-05 | Đang khóa phá sản | Rollover chạy | Vẫn lập kế hoạch và giao task như bình thường |
+
+---
+
+## 7. Streak (`STREAK`)
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| STREAK-01 | Quota > 0, đủ quota, nợ = 0, và trong ngày D không có lần mở khẩn cấp nào được cấp | Quyết toán | +1 |
+| STREAK-02 | Quota > 0, thiếu quota | Quyết toán | 0 |
+| STREAK-03 | Quota > 0, đủ quota, nhưng còn nợ cũ | Quyết toán | 0 |
+| STREAK-04 | Quota = 0, nợ = 0, không có mở khẩn cấp | Quyết toán | Giữ nguyên |
+| STREAK-05 | Quota = 0, nợ > 0 | Quyết toán | 0 |
+| STREAK-06 | Mở khẩn cấp được cấp lúc 18:00 ngày D, cuối ngày đủ quota và nợ = 0 | Lúc cấp và lúc quyết toán D | Về 0 ngay lúc cấp; quyết toán D **không** cộng +1. Ngày D kết thúc với streak 0 |
+| STREAK-07 | Phá sản | Ngay lúc đó | 0 |
+
+---
+
+## 8. Trạng thái chặn (`ENF`)
+
+`computeEnforcement(state, now)` trả về trạng thái đầu tiên khớp:
+
+1. `LOCKDOWN_WHITELIST` (phiên nhốt)
+2. `LOCKDOWN_BANKRUPT`
+3. `EMERGENCY`
+4. `DEBT_LOCK`
+5. `WINDOW_LOCK` hoặc `BUDGET`: chỉ khi đang trong một khung giờ của snapshot hôm nay và `quota(hôm nay) > 0`
+6. `FREE`
+
+**Chính sách chặn** (`blockPolicy(state, contract)`)
+
+| Trạng thái | Hợp đồng dùng danh sách đen | Hợp đồng dùng danh sách trắng |
+|---|---|---|
+| `FREE`, `EMERGENCY`, `BUDGET` | Không chặn | Không chặn |
+| `WINDOW_LOCK` | Chặn danh sách đen | Chặn mọi domain ngoài danh sách trắng |
+| `DEBT_LOCK`, `LOCKDOWN_BANKRUPT` | Chặn danh sách đen | Chặn danh sách đen |
+| `LOCKDOWN_WHITELIST` | Chặn mọi domain ngoài danh sách trắng | Chặn mọi domain ngoài danh sách trắng |
+
+- **Mọi trạng thái** đều luôn cho phép `ALWAYS_ALLOW`.
+- **Trong phiên làm**, `allowedDomains` của task đang `active` luôn được cho phép, kể cả khi nằm trong danh sách đen. Việc lạc đề do `SESS` xử lý.
+- **Mọi hợp đồng bắt buộc có danh sách đen** (ít nhất 1 mục), kể cả khi dùng chế độ danh sách trắng. Danh sách trắng bắt buộc khi dùng chế độ trắng.
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| ENF-01 | Đang trong phiên nhốt | Tính | `LOCKDOWN_WHITELIST` |
+| ENF-02 | Đang khóa phá sản, ngoài khung giờ, nợ 0 | Tính | `LOCKDOWN_BANKRUPT` |
+| ENF-03 | Phiên nhốt và khóa phá sản cùng lúc | Tính | `LOCKDOWN_WHITELIST` |
+| ENF-04 | Đang mở khẩn cấp, nợ > 0 | Tính | `EMERGENCY` |
+| ENF-05 | Nợ > 0, ngoài khung giờ | Tính | `DEBT_LOCK` |
+| ENF-06 | Ngày nghỉ, nợ > 0 | Tính | `DEBT_LOCK` |
+| ENF-07 | Ngày nghỉ hoặc ngày ốm, nợ 0 | Tính | `FREE` |
+| ENF-08 | Trong khung giờ, chưa đủ quota, nợ 0 | Tính | `WINDOW_LOCK` |
+| ENF-09 | Trong khung giờ, đủ quota, nợ 0, đã dùng 20/60 phút ngân sách | Tính | `BUDGET` |
+| ENF-10 | Trong khung giờ, đủ quota, đã dùng 60/60 phút | Tính | `WINDOW_LOCK` |
+| ENF-11 | Ngoài khung giờ, nợ 0 | Tính | `FREE` |
+| ENF-12 | Đang `BUDGET`, user ở trên domain thuộc danh sách đen | Mỗi phút | Ngân sách đã dùng +1. Ngoài `BUDGET` thì không đếm. Ngân sách reset lúc quyết toán |
+| ENF-13 | Hết 15 phút mở khẩn cấp | Tính | Quay về trạng thái theo thứ tự ưu tiên; event `EMERGENCY_EXPIRED` |
+| ENF-14 | Hợp đồng dùng danh sách trắng, nợ > 0, ngoài khung giờ | Tính chính sách | `DEBT_LOCK`, chỉ chặn danh sách đen; domain không nằm trong danh sách đen vẫn mở |
+| ENF-15 | Bất kỳ trạng thái nào | Truy cập origin của web app, API hoặc trang của extension | Luôn được mở |
+| ENF-16 | Đang trong phiên làm của task có `allowedDomains = [youtube.com]`, và youtube.com nằm trong danh sách đen | Tính chính sách | youtube.com được mở trong phiên; hết phiên thì chặn lại theo trạng thái |
+| ENF-17 | Ngày không có khung giờ (quota 0), nợ 0 | Tính | `FREE` |
+| ENF-18 | Đang trong khoảng hở do đổi múi giờ về phía tây (`TZ-06`) | Tính | `FREE` nếu nợ 0; `DEBT_LOCK` nếu nợ > 0 |
+| ENF-19 | Validate danh sách chặn | — | Danh sách đen rỗng: `BLACKLIST_REQUIRED`. Chế độ trắng mà danh sách trắng rỗng: `WHITELIST_REQUIRED`. Một domain nằm ở cả hai danh sách: `DOMAIN_CONFLICT` |
+
+---
+
+## 9. Mở khẩn cấp (`EMG`)
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| EMG-01 | Không khóa toàn bộ, 0 lần được cấp trong 7 ngày | Yêu cầu lúc 20:00; xác nhận lúc 20:35 với đúng câu cam kết | Được cấp, mở trong `[20:35, 20:50)`; streak = 0; ghi `discipline_records`; event `EMERGENCY_GRANTED` |
+| EMG-02 | Đã yêu cầu lúc 20:00 | Xác nhận lúc 20:20 | Từ chối `NOT_YET_ELIGIBLE` |
+| EMG-03 | Đã yêu cầu lúc 20:00 (cửa sổ xác nhận là `[20:30, 20:40)`) | Xác nhận lúc đúng 20:40 | Từ chối `REQUEST_EXPIRED` |
+| EMG-04 | Đang trong cửa sổ xác nhận | Gõ sai câu cam kết | Từ chối `SENTENCE_MISMATCH`; yêu cầu vẫn còn hiệu lực đến hết cửa sổ |
+| EMG-05 | Đã được cấp 2 lần trong 7 ngày trượt | Yêu cầu mới | Từ chối `LIMIT_REACHED` |
+| EMG-06 | Lần được cấp gần nhất cách đây đúng 168h | Yêu cầu mới | Lần đó không còn tính vào giới hạn |
+| EMG-07 | Các yêu cầu đã hết hạn mà không được cấp | Kiểm tra giới hạn | Không tính vào giới hạn |
+| EMG-08 | Đang có một yêu cầu chờ | Yêu cầu thêm | Từ chối `REQUEST_PENDING` |
+| EMG-09 | Đang ở bất kỳ trạng thái khóa toàn bộ nào | Yêu cầu | Từ chối `LOCKDOWN_ACTIVE` |
+| EMG-10 | Được cấp khi nợ > 0 | Sau khi cấp | Nợ không đổi |
+
+---
+
+## 10. Phiên làm và lượt nộp (`SESS`, `ATT`)
+
+Nhắc bắt đầu và vi phạm `late_start` tính **theo khung giờ**, không theo từng task. Bắt đầu một task nợ cũng được tính là đã bắt đầu.
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| SESS-01 | Đang có một task `active` | Bắt đầu task khác | Từ chối `ANOTHER_TASK_ACTIVE` |
+| SESS-02 | Khung 20:00–22:00; từ 20:00 user chưa bắt đầu task nào (thường hay nợ) | Lúc 20:15 | Event `REMIND_START` |
+| SESS-03 | Như trên | Lúc 20:30 | Vi phạm `late_start`, tối đa 1 lần mỗi khung giờ |
+| SESS-04 | Đang trong phiên, mở domain lạc đề | Ghi nhận | Vi phạm `off_task`; đếm 1, 2, … |
+| SESS-05 | Phiên có 2 vi phạm `off_task` | Vi phạm thứ 3 | Phiên bị hủy; task về `scheduled`; đồng hồ reset; số lượt nộp không đổi; event `SESSION_VOIDED` |
+| SESS-06 | Không có phiên nào đang chạy | Mở domain lạc đề | Không tính vi phạm (việc chặn do `ENF` lo) |
+| SESS-07 | Timebox 35 phút | Thời gian làm đạt 70 phút | Event `OVERTIME_FLAGGED` (hệ số ≥ 2), planner dùng để giảm độ khó lần sau; không phạt |
+| SESS-08 | Hết timebox, chưa hết ngày | Nộp bài | Được phép |
+| SESS-09 | Còn nợ; lúc 20:10 user bắt đầu một task nợ | — | Tính là đã bắt đầu khung giờ: không có `REMIND_START`, không có `late_start` |
+| SESS-10 | Trong khung giờ, xong một task lúc 20:40, còn task phải làm, không có task nào `active` | Lúc 20:55 | Event `IDLE_REMIND`; không tính vi phạm |
+| SESS-11 | Trong khung giờ, không còn task nào phải làm (kể cả nợ) | — | Không nhắc gì |
+| ATT-01 | Lần nộp thứ 1 trượt | Ghi kết quả | `attempts = 1/2`; task về `active` |
+| ATT-02 | Lần nộp thứ 2 trượt | Ghi kết quả | Task `failed`; áp dụng `DEBT-04` hoặc `DEBT-05` |
+| ATT-03 | Thử lại một task có quiz | Bắt đầu lần thử lại | Phải dùng bộ quiz mới (`quiz_version + 1`) |
+| ATT-04 | Verifier gồm `leetcode_ac` rồi `quiz` | AC đạt nhưng quiz trượt | Cả lần nộp tính là trượt |
+
+---
+
+## 11. Sửa hợp đồng (`CHG`)
+
+**Nhóm field**
+
+- **Nhóm lịch:** khung giờ, `tasksPerHour`, deadline, mục tiêu, playbook.
+- **Nhóm chặn:** danh sách đen, danh sách trắng, chế độ chặn, ngân sách giải trí.
+- **Giờ không được đụng tới:** không thuộc nhóm nào (xem `CHG-09`).
+
+**Thời điểm có hiệu lực**
+
+| | Siết | Nới |
+|---|---|---|
+| Nhóm lịch | Từ ngày kế tiếp (lần lập kế hoạch tiếp theo) | Từ 00:00 của ngày đầu tiên bắt đầu ở hoặc sau `now + 72h` |
+| Nhóm chặn | Ngay lập tức | Đúng `now + 72h` |
+
+**Hợp đồng đang có hiệu lực** tại `now` = hợp đồng gốc, áp lần lượt các thay đổi chưa hủy có `effective_at ≤ now`. Core tính trực tiếp như vậy, nên kết quả không phụ thuộc lúc job `apply-changes` chạy. Job chỉ ghi kết quả vào DB (`applied_at`) và chạy kiểm tra khả thi.
+
+**Phân loại**
+
+| Thay đổi | Loại |
+|---|---|
+| Tăng `tasksPerHour` | Siết |
+| Giảm `tasksPerHour` | Nới |
+| Thêm hoặc kéo dài khung giờ | Siết |
+| Xóa hoặc rút ngắn khung giờ | Nới |
+| Dời khung giờ sang giờ khác (giữ nguyên độ dài) | Nới |
+| Kéo deadline sớm hơn | Siết |
+| Lùi deadline | Nới |
+| Đổi nội dung hoặc chỉ tiêu của mục tiêu | Nới |
+| Đổi playbook (task nợ cũ vẫn giữ và vẫn phải trả) | Nới |
+| Giảm ngân sách giải trí | Siết |
+| Tăng ngân sách giải trí | Nới |
+| Thêm domain vào danh sách đen / bỏ khỏi danh sách trắng | Siết |
+| Bỏ domain khỏi danh sách đen / thêm vào danh sách trắng | Nới |
+| Danh sách đen → danh sách trắng | Siết |
+| Danh sách trắng → danh sách đen | Nới |
+| Bất kỳ field nào không có trong bảng | Nới |
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| CHG-01 | Patch chỉ gồm thay đổi siết thuộc nhóm chặn | Gửi | Áp dụng ngay; event `CHANGE_APPLIED` |
+| CHG-02 | Patch chỉ gồm thay đổi nới thuộc nhóm chặn | Gửi | Lên lịch `effective_at = now + 72h`; event `CHANGE_SCHEDULED` |
+| CHG-03 | Patch lẫn lộn | Gửi | Tách thành các bản ghi theo cặp (nhóm, loại); mỗi bản ghi có thời điểm hiệu lực riêng theo bảng trên |
+| CHG-04 | Đang có một thay đổi nới chờ | User hủy | Hủy ngay, không có cooldown |
+| CHG-05 | Thay đổi nới đã qua `effective_at` | Job `apply-changes` chạy | Ghi vào hợp đồng (`applied_at`); chạy lại kiểm tra khả thi và lưu kết quả (không chặn). Chạy lại thì không làm gì (idempotent) |
+| CHG-06 | Thay đổi (siết hay nới) làm một ngày vượt 8 giờ cam kết | Gửi | Từ chối `DAILY_CAP` |
+| CHG-07 | 15:00 ngày D, thêm một khung giờ (siết, nhóm lịch) | Gửi | Có hiệu lực từ D+1; quota và khung giờ của D không đổi (`PLAN-03`) |
+| CHG-08 | Thứ Hai 15:00, xóa một khung giờ (nới, nhóm lịch) | Gửi | `now + 72h` = Thứ Năm 15:00, nên hiệu lực từ 00:00 Thứ Sáu |
+| CHG-09 | Thêm giờ không được đụng tới | Gửi | Nếu đè lên khung giờ đang có hoặc đang chờ hiệu lực: từ chối `OVERLAPS_WINDOW`. Nếu không đè: áp dụng ngay. Xóa hoặc thu hẹp giờ không được đụng tới: luôn áp dụng ngay |
+| CHG-10 | Patch có field không có trong bảng phân loại | Gửi | Coi là Nới |
+| CHG-11 | Thay đổi nới nhóm chặn có `effective_at` = 15:00; job `apply-changes` chạy lúc 15:40 | Tính trạng thái chặn lúc 15:05 | Dùng giá trị mới, vì hợp đồng có hiệu lực đã gồm thay đổi này |
+
+---
+
+## 12. Ngày nghỉ (`REST`)
+
+Giới hạn mỗi tháng (`REST_DAYS_PER_MONTH`, `SICK_DAYS_PER_MONTH`) đếm theo **tháng của ngày nghỉ**, không theo ngày gửi yêu cầu. Ngày nghỉ đã hủy không tính.
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| REST-01 | Thứ Hai 19:00 | Xin nghỉ Thứ Năm (53 giờ trước 00:00 Thứ Năm) | Được duyệt; event `REST_DAY_APPROVED` |
+| REST-02 | Thứ Hai 19:00 | Xin nghỉ Thứ Tư (29 giờ) | Từ chối `NOTICE_TOO_SHORT` |
+| REST-03 | Đã có 2 ngày nghỉ trong tháng | Xin thêm | Từ chối `MONTHLY_LIMIT` |
+| REST-04 | Xin nghỉ một ngày trong quá khứ | Gửi | Từ chối `RETROACTIVE` |
+| REST-05 | 15:00, xin ngày ốm cho hôm nay | Gửi | Được duyệt ngay; các task thường chưa đạt của hôm nay thành `cancelled` (không thành nợ); quota hôm nay = 0; ghi `discipline_records` (`sick_day`) |
+| REST-06 | Đã dùng 1 ngày ốm trong tháng | Xin thêm | Từ chối `MONTHLY_LIMIT` |
+| REST-07 | Đang có nợ | Ngày nghỉ hoặc ngày ốm | Nợ không đổi; task nợ vẫn phải trả; `ENF-06` áp dụng |
+| REST-08 | Ngày nghỉ đã duyệt chưa tới | User hủy | Hủy được (`status = cancelled`); lượt nghỉ của tháng được hoàn lại |
+| REST-09 | Thứ Hai 00:00 | Xin nghỉ Thứ Tư (đúng 48 giờ) | Được duyệt |
+| REST-10 | Ngày 30/11; tháng 12 đã có 2 ngày nghỉ, tháng 11 chưa có ngày nào | Xin nghỉ 03/12 | Từ chối `MONTHLY_LIMIT` (đếm theo tháng 12) |
+
+---
+
+## 13. Phiên nhốt (`LOCK`)
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| LOCK-01 | — | Bắt đầu phiên nhốt 0,5 giờ hoặc 13 giờ | Từ chối `INVALID_DURATION` (1 giờ và 12 giờ đều hợp lệ) |
+| LOCK-02 | — | Bắt đầu phiên nhốt 3 giờ | Bắt đầu ngay; event `LOCKDOWN_STARTED` |
+| LOCK-03 | Đang trong phiên nhốt | User hủy | Từ chối `CANNOT_CANCEL` |
+| LOCK-04 | Đang trong phiên nhốt | Bắt đầu phiên nhốt mới | Từ chối `ALREADY_LOCKED` |
+| LOCK-05 | Hợp đồng dùng danh sách đen, danh sách trắng rỗng | Bắt đầu phiên nhốt | Hợp lệ. Trong phiên chỉ mở `ALWAYS_ALLOW` và `allowedDomains` của task đang làm. UI phải cảnh báo điều này trước khi bắt đầu |
+
+---
+
+## 14. Khiếu nại (`APL`)
+
+Cửa sổ khiếu nại đóng tại mốc quyết toán. **Không bao giờ quyết toán lại một ngày.**
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| APL-01 | Lần nộp gần nhất bị AI chấm trượt (`ai_text`, `ai_image`, `ai_audio`); chưa khiếu nại trong 7 ngày | Khiếu nại | Chấm lại bằng model khác. Nếu lật kết quả: lần nộp tính là đạt; mọi hệ quả của lần trượt đó bị đảo ngược (task tương đương bị `cancelled` với `cancel_reason = appeal`; nếu lần trượt là của task thường và đã cộng nợ ở `DEBT-04` thì ledger `−1 reason=appeal`). Event `APPEAL_RESOLVED` |
+| APL-02 | Đã khiếu nại trong 7 ngày trượt | Khiếu nại | Từ chối `APPEAL_LIMIT` |
+| APL-03 | Kết quả từ `leetcode_ac`, `github_commit` hoặc `quiz` | Khiếu nại | Từ chối `NOT_APPEALABLE` |
+| APL-04 | Sau lần trượt đó, user đã bắt đầu task khác, **hoặc** đã qua `T(D)` của ngày chứa lần nộp | Khiếu nại | Từ chối `APPEAL_WINDOW_CLOSED` |
+| APL-05 | Khiếu nại gửi lúc 23:58 ngày D | Quyết toán D | Quyết toán chờ kết quả khiếu nại tối đa 15 phút (như `SETTLE-07`). Có kết quả trong thời gian đó thì áp dụng; không có thì khiếu nại coi như thua và không xét lại |
+| APL-06 | Task nợ trượt lần 2 (`DEBT-05` đã tạo task tương đương, nợ giữ nguyên); khiếu nại thắng | Ghi kết quả | Task nợ gốc `failed → passed`; task tương đương `cancelled` (`cancel_reason = appeal`); nợ −1; ledger `−1 reason=paid`; events `DEBT_PAID` và `APPEAL_RESOLVED` |
+
+---
+
+## 15. Kiểm tra khả thi (`FEAS`)
+
+**Công thức**
+
+- `days` = số ngày lịch từ ngày hiệu lực đến deadline (tính cả hai đầu)
+- `scheduledHours` = tổng số giờ khung giờ theo lịch tuần của từng ngày trong khoảng đó
+- `restDays = REST_DAYS_PER_MONTH × days / 30` (giữ phần lẻ, không làm tròn)
+- `avgWorkDayHours` = tổng giờ khung trong lịch tuần / số ngày có khung trong lịch tuần
+- `committedHours = scheduledHours − restDays × avgWorkDayHours`
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| FEAS-01 | Ước tính `[100, 200]`, `committedHours = 90` | Kiểm tra | `reject` |
+| FEAS-02 | Ước tính `[100, 200]`, `committedHours = 120` | Kiểm tra | `ok_with_warning` (điểm giữa = 150) |
+| FEAS-03 | Ước tính `[100, 200]`, `committedHours = 150` | Kiểm tra | `ok` |
+| FEAS-04 | Một ngày có tổng khung giờ 8,5 giờ | Kiểm tra | `reject` với `DAILY_CAP` |
+| FEAS-05 | Khung giờ đè lên giờ không được đụng tới | Kiểm tra | `reject` với `OVERLAPS_PROTECTED` |
+| FEAS-06 | Ước tính không hợp lệ (`min > max` hoặc âm) | Kiểm tra | Lỗi `INVALID_ESTIMATE` (lỗi phía AI, gọi lại) |
+| FEAS-07 | Từ 2027-01-04 (Thứ Hai) đến 2027-01-31; Thứ Hai đến Thứ Sáu mỗi ngày 2 giờ | Tính `committedHours` | `days = 28`, `scheduledHours = 40`, `restDays = 1,8667`, `avgWorkDayHours = 2`, `committedHours ≈ 36,27` |
+| FEAS-08 | Một ngày có tổng khung giờ đúng 8,0 giờ | Kiểm tra | Hợp lệ |
+
+---
+
+## 16. Múi giờ (`TZ`)
+
+**Ngày đầu tiên theo múi giờ mới.** Gọi `T` là mốc quyết toán của ngày D theo múi giờ cũ. Việc đổi múi giờ có hiệu lực tại `T`.
+
+- Ngày đầu tiên theo múi giờ mới mang nhãn **D+1**.
+- Ngày đó bắt đầu tại `max(T, 00:00 của D+1 theo múi mới)` và kết thúc tại 00:00 của D+2 theo múi mới.
+- Khung giờ của D+1 có giờ bắt đầu trước mốc bắt đầu ngày thì bị bỏ khỏi snapshot, kể cả khung vắt qua mốc (không cắt ngắn khung).
+- Nếu `T` sớm hơn 00:00 của D+1 theo múi mới (đổi về phía tây), khoảng giữa hai mốc **không thuộc ngày nào**: không có quota, không có khung giờ.
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| TZ-01 | Hồ sơ `Asia/Ho_Chi_Minh`; lúc 15:00 ngày D yêu cầu đổi múi giờ | Gửi | Ghi vào `timezone_changes` với hiệu lực tại `T`; event `TZ_CHANGE_SCHEDULED`. Ngày D vẫn quyết toán theo múi giờ cũ |
+| TZ-02 | Đã đổi 2 lần trong tháng | Đổi lần 3 | Từ chối `TZ_LIMIT` |
+| TZ-03 | Extension thấy múi giờ của máy khác hồ sơ | Ghi nhận | Event `TZ_MISMATCH` (hỏi user), không tự đổi |
+| TZ-04 | `tz = America/New_York`, ngày chuyển giờ mùa hè | Tính mốc quyết toán và thời điểm thực của khung giờ | Đúng theo giờ địa phương thực tế (ngày đó dài 23 hoặc 25 giờ). Quota vẫn theo độ dài danh nghĩa (`QUOTA-14`, `QUOTA-15`) |
+| TZ-05 | Đổi từ Việt Nam sang `Asia/Tokyo`, D = 2026-12-07 | Lập kế hoạch 08/12 | `T = 2026-12-07T17:00Z` = 02:00 ngày 08/12 giờ Tokyo. Ngày 08/12 bắt đầu tại `T` (còn 22 giờ) và kết thúc tại `2026-12-08T15:00Z`. Khung 01:00–02:00 của 08/12 bị bỏ; khung 20:00–21:00 giữ nguyên |
+| TZ-06 | Đổi từ Việt Nam sang `Europe/London`, D = 2026-12-07 | Lập kế hoạch 08/12 | `T = 2026-12-07T17:00Z`. Ngày 08/12 bắt đầu lúc 00:00 giờ London = `2026-12-08T00:00Z`. Khoảng 7 giờ `[17:00Z, 00:00Z)` không thuộc ngày nào; chặn theo `ENF-18` |
+| TZ-07 | Như `TZ-05` (ngày 08/12 giờ Tokyo bắt đầu lúc 02:00); lịch có khung 01:30–02:30 | Lập kế hoạch 08/12 | Bỏ cả khung 01:30–02:30, không cắt thành 02:00–02:30 |
+
+---
+
+## 17. Heartbeat và thoát (`HB`, `EXIT`)
+
+**Khung giờ bị bỏ lỡ** là khung giờ cam kết đã kết thúc mà trong suốt khung đó không có heartbeat nào. Khung trong ngày nghỉ hoặc ngày ốm đã duyệt không tính.
+
+**Phát hiện khoảng mất heartbeat** ở hai chỗ: (1) lúc nhận heartbeat, nếu phần giao giữa khoảng từ heartbeat trước đến giờ và một khung giờ dài ≥ 15 phút; (2) lúc watchdog chạy, cho khoảng mất đang diễn ra. Mỗi khoảng mất chỉ ghi một vi phạm.
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| HB-01 | Đang trong khung giờ, mất heartbeat ≥ 15 phút | Watchdog chạy | Vi phạm `heartbeat_gap` (mỗi khoảng mất tối đa 1 lần) |
+| HB-02 | Mất heartbeat ≥ 72 giờ và có ≥ 2 khung giờ bị bỏ lỡ; hợp đồng `active`; `last_warning_sent_at` trống | Watchdog chạy | Trong cùng một lần chuyển trạng thái: `status = abandoned`, ghi `last_warning_sent_at`, phát `CONTRACT_ABANDONED` và `LAST_WARNING` (gửi qua email, được miễn khỏi bộ lọc) |
+| HB-03 | Mất heartbeat 80 giờ nhưng chỉ có 1 khung giờ bị bỏ lỡ | Watchdog chạy | Chưa coi là bỏ |
+| HB-04 | Các khung giờ bị bỏ lỡ đều nằm trong ngày nghỉ đã duyệt | Watchdog chạy | Không tính |
+| HB-05 | Khung 20:00–22:00; heartbeat lúc 20:10 rồi 20:40; watchdog chạy lúc 20:00 và 21:00 | Nhận heartbeat lúc 20:40 | Ghi vi phạm `heartbeat_gap` ngay lúc đó; watchdog lúc 21:00 không ghi thêm |
+| EXIT-01 | Hợp đồng `active` | User kết thúc trong app (sau màn last warning) | `status = terminated`; ghi `last_warning_sent_at`; trạng thái chặn về `FREE`; event `CONTRACT_TERMINATED` |
+| EXIT-02 | Hợp đồng `active` | Trang `/exit` được mở với token hợp lệ | `status = abandoned`; ghi `last_warning_sent_at`; trang này chính là last warning, không gửi email |
+| EXIT-03 | `last_warning_sent_at` đã có giá trị | Bất kỳ kênh nào kích hoạt | Không gửi thêm warning |
+| EXIT-04 | Hợp đồng không còn `active` | Bất kỳ thông báo, email hay báo cáo nào | Bị bộ lọc chặn, **trừ** đúng một `LAST_WARNING` phát ra cùng lúc với lần chuyển trạng thái |
+| EXIT-05 | Token sai hoặc đã dùng | Mở `/exit` | Không làm gì; trang hiển thị trung tính |
+| EXIT-06 | Email `LAST_WARNING` của `HB-02` bị gửi lại do retry | Gửi | Không tạo bản thứ hai (idempotent theo `contract_id` + `kind`) |

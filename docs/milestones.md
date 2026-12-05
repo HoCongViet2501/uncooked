@@ -1,0 +1,226 @@
+# Uncooked — Milestones Phase 1 (MVP: web + Chrome extension)
+
+> Mỗi milestone có kích thước khoảng một PR, làm trong một phiên Claude Code. Làm **theo thứ tự**, trừ khi phần "Phụ thuộc" cho phép làm song song.
+>
+> Đánh dấu `[x]` khi hoàn thành. Việc phát sinh ngoài phạm vi thì ghi vào mục "Ghi chú" của milestone đó, không tự làm.
+
+## Cách giao việc cho Claude Code
+
+```
+Đọc CLAUDE.md, docs/plan.md (các mục liên quan), docs/rules-spec.md và milestone M<x> trong docs/milestones.md.
+Lập kế hoạch thực hiện M<x>: các file sẽ tạo hoặc sửa, thứ tự làm, các test sẽ viết. Chờ tôi duyệt rồi mới code.
+Chỉ làm trong phạm vi M<x>. Chỗ nào spec mơ hồ hoặc mâu thuẫn thì hỏi, không tự đoán.
+Xong thì chạy typecheck, lint, test, đánh dấu checklist của M<x> và tóm tắt những gì còn lại.
+```
+
+## Việc bạn cần chuẩn bị trước
+
+- [ ] Supabase project (và cài Supabase CLI + Docker để chạy local)
+- [ ] Tài khoản Cloudflare, cài `wrangler`
+- [ ] Gemini API key (AI Studio), OpenRouter API key
+- [ ] GitHub OAuth app, Google OAuth client (cấu hình trong Supabase Auth)
+- [ ] Tài khoản dịch vụ email (ví dụ Resend)
+- [ ] Origin cố định cho web app (lúc đầu dùng subdomain `workers.dev` hoặc `pages.dev` cũng được)
+- [ ] Một tài khoản LeetCode và một repo GitHub để test
+
+---
+
+## M0 — Spikes (giảm rủi ro)
+
+**Mục tiêu:** kiểm chứng các giả định kỹ thuật rủi ro nhất trước khi xây thật. Code nằm trong `spikes/`, được phép bỏ đi sau đó.
+
+- [ ] **S1. LeetCode từ Cloudflare Workers:** gọi `recentAcSubmissionList` và `matchedUser { profile { aboutMe } }`. Nếu bị chặn, thử gọi từ background của extension (có host permission) và ghi lại phương án.
+- [ ] **S2. DNR:** dùng rule động để chuyển hướng domain về trang của extension; làm chế độ danh sách trắng (chặn mọi `main_frame` trừ các domain cho phép); cập nhật rule khi đang chạy.
+- [ ] **S3. Gemini qua AI SDK:** structured output theo schema `DayPlan` (Zod), chạy 20 lần và đo tỷ lệ hợp lệ; thử fallback sang OpenRouter `:free`.
+- [ ] **S4 (không bắt buộc). Gemini Nano trong extension:** phân loại "tiêu đề + domain có liên quan đến task không".
+- [ ] **S5. Cron trên Workers free:** gọi Supabase bằng service role; đo CPU time và số subrequest cho một batch giả lập 50 user; thử rollover dạng state machine chạy qua nhiều lần cron 5 phút (mỗi lần một lô) và tìm kích thước lô tối đa.
+
+**Hoàn thành khi:** có `docs/spikes.md` ghi kết quả và quyết định cho từng spike. Nếu S1 thất bại cả hai cách, dừng lại bàn lại phương án nghiệm thu cho LeetCode.
+
+---
+
+## M1 — Khung monorepo
+
+**Phụ thuộc:** M0
+
+- [ ] pnpm workspaces + Turborepo, TypeScript strict (`tsconfig` dùng chung), Biome (lint + format), Vitest
+- [ ] `apps/web`: Vite + React + TanStack Router, trang hello
+- [ ] `apps/api`: Hono trên Workers, `GET /health`, `wrangler.toml`
+- [ ] `apps/extension`: WXT, popup hello
+- [ ] `packages/{core,playbooks,ai,verifiers,voice,config,db}` rỗng nhưng build và test được
+- [ ] `packages/config`: `APP_NAME = "Uncooked"`, `PERSONA_NAME = "Chef"`, toàn bộ hằng số ở mục 1 của rules-spec
+- [ ] `.env.example`, GitHub Actions chạy typecheck, lint, test
+- [ ] Các script trong `package.json` gốc: `dev`, `build`, `test`, `typecheck`, `lint`
+
+**Hoàn thành khi:** `pnpm i && pnpm typecheck && pnpm lint && pnpm test` chạy xanh trên CI; ba app chạy được ở chế độ dev.
+
+---
+
+## M2a — Core: quota, quyết toán, nợ, phá sản, streak, trạng thái chặn
+
+**Phụ thuộc:** M1
+
+- [ ] Kiểu dữ liệu domain (Contract, Window, Task, DebtState, …) trong `packages/core`
+- [ ] Tiện ích thời gian với Luxon: mốc quyết toán, khung giờ theo `tz`
+- [ ] `QUOTA-*`, `PLAN-*`, `SETTLE-*`, `DEBT-*`, `BANK-*`, `STREAK-*`, `ENF-*` (gồm cả `blockPolicy`)
+- [ ] Mỗi ID có test; test chạy với ít nhất 2 múi giờ
+
+**Hoàn thành khi:** mọi ID trong các nhóm trên có test xanh; độ phủ dòng của `packages/core` ≥ 90%; không có I/O trong core.
+
+---
+
+## M2b — Core: mở khẩn cấp, phiên làm, sửa hợp đồng, ngày nghỉ, phiên nhốt, khiếu nại, khả thi, múi giờ, thoát
+
+**Phụ thuộc:** M2a
+
+- [ ] `EMG-*`, `SESS-*`, `ATT-*`, `CHG-*`, `REST-*`, `LOCK-*`, `APL-*`, `FEAS-*`, `TZ-*`, `HB-*`, `EXIT-*`
+
+**Hoàn thành khi:** toàn bộ ID trong rules-spec có test xanh.
+
+---
+
+## M3 — Playbooks
+
+**Phụ thuộc:** M1 (có thể làm song song với M2)
+
+- [ ] Schema Zod (`VerifyMethod`, `TaskType`, `Rubric`, `Playbook`) theo mục 10 của plan
+- [ ] 3 playbook: `dev-leetcode`, `dev-ai-oss`, `student-exam` (có rubric cho `ai_image` và `ai_text`)
+- [ ] Test: mọi playbook parse được; mọi `taskType` có ít nhất 1 verifier tự động; mọi `rubricId` được tham chiếu đều tồn tại
+
+---
+
+## M4 — Database
+
+**Phụ thuộc:** M2a (để khớp kiểu dữ liệu)
+
+- [ ] Migrations cho toàn bộ bảng ở mục 17 của plan (v0.5, gồm `day_plans`, `protected_blocks`, `timezone_changes`, `notifications`; mọi bảng dữ liệu user có `user_id`)
+- [ ] Ràng buộc DB: unique `(contract_id, date)` trên `day_plans`; unique `(contract_id, kind)` cho `last_warning` trên `notifications`; tối đa 1 hợp đồng `active` mỗi user; trên `violations`, unique cho `late_start` theo khung giờ và cho `heartbeat_gap` theo khoảng mất
+- [ ] RLS cho mọi bảng có dữ liệu user; bảng `quizzes` không có policy đọc cho client
+- [ ] Seed dữ liệu dev; sinh type vào `packages/db`
+- [ ] Test RLS trên Supabase local: user A không đọc hoặc ghi được dữ liệu của user B
+
+---
+
+## M5 — Auth, khung ứng dụng, i18n
+
+**Phụ thuộc:** M4
+
+- [ ] Supabase Auth: magic link email, GitHub, Google
+- [ ] Layout web, routing, trạng thái đăng nhập
+- [ ] i18n vi/en (key dùng chung với `packages/voice`); mặc định vi
+- [ ] Xác nhận đủ 18 tuổi; hồ sơ tự nhận múi giờ (cho sửa)
+
+---
+
+## M6 — Onboarding phần 1 (bước 1–4)
+
+**Phụ thuộc:** M3, M5
+
+- [ ] Bước 1: cổng vào, nói rõ app căng
+- [ ] Bước 2: chuẩn hóa mục tiêu qua `packages/ai` (Zod), hỏi lại khi mơ hồ
+- [ ] Bước 3: kết nối LeetCode (xác minh qua `aboutMe` theo kết quả S1), GitHub; upload PDF → trích dàn ý; dựng lộ trình theo tuần
+- [ ] Bước 4: bài kiểm tra đầu vào theo `placement` của playbook
+
+---
+
+## M7 — Onboarding phần 2 (bước 5–8)
+
+**Phụ thuộc:** M6, M2b
+
+- [ ] Bước 5: UI khung giờ theo tuần và các giờ không được đụng tới; validate theo `QUOTA-03`, `QUOTA-10` đến `QUOTA-13`, `FEAS-04`, `FEAS-05`, `FEAS-08`
+- [ ] Bước 6: kiểm tra khả thi (AI ước tính + `FEAS-*`)
+- [ ] Bước 7: preset chặn, chế độ danh sách đen/trắng; kiểm tra đã cài extension và bật incognito (tạm dùng cờ giả lập cho đến M11)
+- [ ] Bước 8: tóm tắt, gõ câu cam kết, ký hợp đồng
+
+---
+
+## M8 — Task engine
+
+**Phụ thuộc:** M3, M4, M0-S3
+
+- [ ] Candidate pools: LeetCode, Hugging Face, GitHub, tài liệu user; job `refresh-pools` (cache dùng chung)
+- [ ] Prompt planner (có version), schema `DayPlan`, kiểm tra `candidateId`
+- [ ] Chuỗi dự phòng: Gemini Flash → Flash-Lite → OpenRouter `:free` → task mẫu
+- [ ] Job `rollover-day` (cron 5 phút, state machine trên `day_plans`: quyết toán rồi lập kế hoạch, theo `PLAN-*`), rải lời gọi LLM trong `PLAN_SPREAD_MIN` phút; ghi snapshot vào `day_plans`; xếp task vào khung giờ theo `QUOTA-*`
+- [ ] Job `plan-guard` sinh task mẫu khi khung giờ sắp bắt đầu mà chưa có kế hoạch (`PLAN-04`)
+- [ ] Test với LLM giả lập: output sai schema, ID lạ, mọi provider lỗi đều vẫn ra đủ task
+
+---
+
+## M9 — Verifiers
+
+**Phụ thuộc:** M8
+
+- [ ] `leetcode_ac` (theo phương án của S1), `github_commit`
+- [ ] `quiz`: sinh, lưu đáp án ở server, giới hạn thời gian mỗi câu, bộ mới cho lần thử lại
+- [ ] `ai_text`: editor ghi nhận thao tác dán; prompt grader + rubric
+- [ ] `ai_image`: chụp bằng camera, mã phiên viết tay, grader kiểm tra có mã
+- [ ] Test bằng fixture cho từng verifier
+
+---
+
+## M10 — Luồng làm task trên web
+
+**Phụ thuộc:** M9, M2b
+
+- [ ] Danh sách hôm nay (nợ xếp đầu), bắt đầu, nộp, quiz, khiếu nại
+- [ ] Trang nợ và hồ sơ kỷ luật
+- [ ] API gọi core cho mọi luật; không có logic nghiệp vụ trong route handler
+
+---
+
+## M11 — Extension: lõi
+
+**Phụ thuộc:** M10, M0-S2
+
+- [ ] Đăng nhập qua `externally_connectable`
+- [ ] Đồng bộ trạng thái (`GET /me/state` + `chrome.alarms`), cache để chạy offline
+- [ ] Gọi `computeEnforcement` từ core; rule DNR cho danh sách đen/trắng
+- [ ] Trang chặn: task hiện tại, nợ, đồng hồ, luồng mở khẩn cấp
+- [ ] Đếm ngân sách giải trí (`ENF-12`)
+
+---
+
+## M12 — Extension: phiên làm và tín hiệu
+
+**Phụ thuộc:** M11
+
+- [ ] Theo dõi tab: `allowedDomains` → Gemini Nano (nếu S4 ổn) → phân loại phía server
+- [ ] Gửi vi phạm theo lô; heartbeat mỗi 5 phút
+- [ ] Thông báo bằng template của `packages/voice`
+- [ ] `setUninstallURL` với token; kiểm tra incognito; nối vào bước 7 của onboarding
+
+---
+
+## M13 — Jobs và luật end-to-end
+
+**Phụ thuộc:** M12
+
+- [ ] Nối phần quyết toán của `rollover-day` với core (`SETTLE-*`, `BANK-*`, `STREAK-*`); các job `apply-changes`, `heartbeat-watchdog`; tất cả idempotent
+- [ ] Outbox `notifications` và bộ lọc thông báo (`EXIT-04`, `EXIT-06`)
+- [ ] Endpoint mở khẩn cấp, ngày nghỉ, ngày ốm, phiên nhốt, sửa hợp đồng, đổi múi giờ
+- [ ] UI tương ứng trên web
+
+---
+
+## M14 — Báo cáo và thoát
+
+**Phụ thuộc:** M13
+
+- [ ] Báo cáo tuần, dự báo, gương thời gian
+- [ ] Tích hợp dịch vụ email
+- [ ] Ba luồng thoát (`EXIT-*`, `HB-02`), dùng outbox và bộ lọc thông báo đã làm ở M13
+
+---
+
+## M15 — Hoàn thiện và phát hành
+
+**Phụ thuộc:** M14
+
+- [ ] Privacy policy, luồng xóa tài khoản
+- [ ] Sentry, PostHog
+- [ ] E2E Playwright: onboarding → làm task → quyết toán → nợ → trả nợ
+- [ ] Hồ sơ Chrome Web Store: mô tả, ảnh, giải trình quyền
+- [ ] Tự dùng 14 ngày với hợp đồng thật; chỉnh prompt, rubric, ngưỡng; ghi kết quả vào `docs/dogfood.md`
+
+**Hoàn thành khi:** đạt toàn bộ tiêu chí hoàn thành MVP ở mục 21 của plan.
