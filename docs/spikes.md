@@ -8,7 +8,7 @@
 |---|---|---|
 | S1 | Worker gọi LeetCode GraphQL được (70/70 OK, colo SIN), không bị chặn | Verifier chạy ở server, dùng query `raw` |
 | S2 | Chặn đen/trắng, `ENF-16`, cập nhật rule khi đang chạy đều chạy được; tab đang mở phải điều hướng lại | Dynamic rules + quét tab + redirect bằng regex |
-| S3 | | |
+| S3 | 39/39 response hợp lệ; Flash hay 503, Flash-Lite nhanh nhưng 7/20 lần mất dấu tiếng Việt | Giữ chuỗi dự phòng, thêm retry 503 và kiểm tra ngôn ngữ |
 | S4 | Không chạy tự động được; chờ chạy trong Chrome thật | `PENDING (user)` |
 | S5 | Logic state machine và idempotency đúng (local); `rpc` tốn 3 subrequest/lô so với `rest` ~3/user | `PENDING (user)`: đo trên Workers thật |
 
@@ -79,13 +79,32 @@
 
 **Câu hỏi:** Structured output theo schema `DayPlan` hợp lệ bao nhiêu phần trăm trong 20 lần? Fallback sang OpenRouter `:free` có dùng được không?
 
-**Cách làm:**
+**Cách làm:** `spikes/s3-gemini/`. Schema `DayPlan` chép nguyên từ plan §11. Pool giả lập có 30 bài LeetCode thật, context có điểm yếu two-pointers và dp, nợ 1, cần 2 task. `generateText` + `Output.object` (AI SDK 7.1, `@ai-sdk/google` 4, `@openrouter/ai-sdk-provider` 3), `maxRetries: 0`. Mọi output qua `validateDayPlan`: Zod, đối chiếu `candidateId` với pool, đúng số task, không trùng candidate. Model chọn qua `models.ts` (06/12/2026): Flash mới nhất `gemini-3.8-flash`, Flash-Lite mới nhất `gemini-3.5-flash-lite`, và OpenRouter `:free` có `structured_outputs`. Kiểm tra thêm: gọi Gemini từ Worker đã deploy.
 
 **Kết quả:**
 
-**Quyết định:**
+| Model | Lần gọi | Hợp lệ | Lỗi | p50 / p95 | Token vào / ra |
+|---|---|---|---|---|---|
+| `gemini-3.8-flash` (`thinkingLevel: low`) | 20 | 12 | 7 × HTTP 503 "high demand", 1 × 429 quota | 16 s / 54 s | 1.800 / 930 |
+| `gemini-3.5-flash-lite` | 21 | **21** | — | 3,5 s / 4,5 s | 1.800 / 830 |
+| `nvidia/nemotron-3.5-super-vl:free` | 5 | 5 | — | 39 s / 80 s | 1.900 / 4.700 (3.900 là reasoning) |
+| `baidu/ernie-5.5-flash-preview:free` | 3 | 1 | 2 × 429 upstream (dừng sớm) | 19 s | 2.100 / 4.900 |
 
-**Ảnh hưởng tới milestone:**
+- **Mọi response trả về đều hợp lệ** (39/39): không lần nào sai schema, vượt độ dài, sai số task hay bịa `candidateId`. Mọi lỗi đều do model không sẵn sàng (503, 429), không do output.
+- `gemini-3.8-flash` với thinking mặc định mất 72 s một lần; `thinkingLevel: "minimal"` không được hỗ trợ (HTTP 400). Mức `low` vẫn ra kết quả tốt.
+- **Chất lượng:** Flash-Lite có **7/20 kế hoạch viết tiếng Việt không dấu**, và đôi chỗ lặp chữ ("That baibai bai"). Flash và hai model OpenRouter không bị (0/18). Flash chọn bài hợp lý hơn: Two Sum II để củng cố two-pointers trước khi quay lại 3Sum. Flash-Lite thì giao lại đúng bài 3Sum vừa trượt.
+- **Vấn đề prompt:** `instructions` đang lộ luôn lời giải (ví dụ ghi sẵn công thức truy hồi `dp[i] = max(...)`). M8 phải cấm điều này trong prompt.
+- Gọi Gemini từ Worker đã deploy (colo SIN): 3/3 HTTP 200, khoảng 350–500 ms với prompt ngắn. Không bị chặn theo region.
+- Free tier: gặp 429 "exceeded your current quota" ở lần gọi thứ 22 trong ngày với Flash, nhưng lần ngay sau lại thành công, nên đây giống giới hạn theo phút hơn là theo ngày. Giới hạn RPD chính xác: `PENDING (user)` (xem trong AI Studio).
+
+**Quyết định:**
+- Giữ thứ tự chuỗi dự phòng Flash → Flash-Lite → OpenRouter `:free` → task mẫu. Riêng Flash thêm **retry có backoff khi gặp 503**, vì lỗi 503 đến theo cụm và chỉ tạm thời.
+- Validator của M8 thêm kiểm tra **đúng ngôn ngữ** (với `vi`: phải có dấu tiếng Việt). Không đạt thì coi là không hợp lệ và rơi xuống lựa chọn tiếp theo.
+- Gemini 3.x dùng `thinkingLevel: "low"`.
+- OpenRouter `:free` dùng được nhưng chậm (40–80 s) và hay bị 429. Chỉ dùng làm dự phòng.
+- Rollover phải chịu được latency tới khoảng 60 s mỗi lời gọi. Wall time của cron Worker không phải vấn đề, vì thời gian chờ mạng không tính vào CPU.
+
+**Ảnh hưởng tới milestone:** M8 (chuỗi dự phòng, retry 503, kiểm tra ngôn ngữ, prompt cấm lộ lời giải, `thinkingLevel`). Ước tính số user mà free tier gánh được chờ số RPD.
 
 ---
 
