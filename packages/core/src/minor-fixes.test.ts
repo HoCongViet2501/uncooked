@@ -18,7 +18,7 @@ describe("M2a review minors", () => {
     const day = makeDay("2026-12-07", VN);
     const open = makeTask();
     const r = settleDay(
-      { ...makeSettleState(day, [open]), unlocks: [] },
+      { ...makeSettleState(day, [open]), unlocks: [], appeals: [] },
       addMinutes(day.endsAt, 20),
     );
     expect(r.ok && r.value.state.ledger).toEqual([

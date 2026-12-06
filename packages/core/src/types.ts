@@ -80,7 +80,7 @@ export type Session = {
   overtimeAt: Instant | null;
 };
 
-export type LedgerReason = "unfinished" | "failed" | "paid" | "bankrupt";
+export type LedgerReason = "unfinished" | "failed" | "paid" | "bankrupt" | "appeal";
 export type LedgerEntry = {
   id?: string;
   taskId: string | null;
@@ -104,6 +104,16 @@ export type Unlock = {
   eligibleAt: Instant;
   grantedAt: Instant | null;
   expiresAt: Instant | null;
+};
+
+/** An appeal of a failing AI verdict, identified by (taskId, attemptNo). */
+export type Appeal = {
+  id?: string;
+  taskId: string;
+  attemptNo: number;
+  requestedAt: Instant;
+  result: "won" | "lost" | null;
+  resolvedAt: Instant | null;
 };
 
 export type StreakState = { current: number; best: number };
@@ -203,6 +213,7 @@ export type CoreEvent =
   | { type: "EMERGENCY_GRANTED"; unlockId: string; expiresAt: Instant }
   | { type: "EMERGENCY_EXPIRED"; unlockId: string }
   | { type: "LOCKDOWN_STARTED"; endsAt: Instant }
+  | { type: "APPEAL_RESOLVED"; taskId: string; won: boolean }
   | { type: "CHANGE_APPLIED"; group: ChangeGroup | "protected"; kind: ChangeKind | null }
   | { type: "CHANGE_SCHEDULED"; group: ChangeGroup; kind: ChangeKind; effectiveAt: Instant }
   | { type: "REST_DAY_APPROVED"; date: LocalDate; kind: RestDay["kind"] }

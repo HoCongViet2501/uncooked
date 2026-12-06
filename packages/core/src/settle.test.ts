@@ -9,7 +9,7 @@ const VN = "Asia/Ho_Chi_Minh";
 const NY = "America/New_York";
 
 function input(day: DayPlanState, tasks: Task[], extra: Partial<SettleInput> = {}): SettleInput {
-  return { ...makeSettleState(day, tasks), unlocks: [], ...extra };
+  return { ...makeSettleState(day, tasks), unlocks: [], appeals: [], ...extra };
 }
 
 function settleOk(i: SettleInput, now: string) {

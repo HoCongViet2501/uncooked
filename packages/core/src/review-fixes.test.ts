@@ -14,7 +14,7 @@ const T = day.endsAt;
 const evening = "2026-12-07T13:10:00.000Z";
 
 function input(tasks: Task[]): SettleInput {
-  return { ...makeSettleState(day, tasks), unlocks: [] };
+  return { ...makeSettleState(day, tasks), unlocks: [], appeals: [] };
 }
 
 describe("review fixes: settlement cutoffs", () => {
@@ -225,7 +225,7 @@ describe("review fixes: DEBT-08 long chain", () => {
     ).state;
     check(s);
     s = { ...s, tasks: s.tasks.map((t) => (t.id === undefined ? { ...t, id: "variant-x" } : t)) };
-    const settled = settleDay({ ...s, unlocks: [] }, addMinutes(T, 15));
+    const settled = settleDay({ ...s, unlocks: [], appeals: [] }, addMinutes(T, 15));
     if (!settled.ok) throw new Error(settled.code);
     s = settled.value.state;
     check(s);

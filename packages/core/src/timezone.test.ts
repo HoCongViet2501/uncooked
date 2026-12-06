@@ -39,6 +39,7 @@ function rollover(
         passed("2026-12-07T13:10:00.000Z", "2026-12-07T13:10:00.000Z", { date: day.date }),
       ]),
       unlocks: [],
+      appeals: [],
     },
     next: null,
     terms: { base: over.terms ?? BASE_TERMS, changes: over.changes ?? [] },
@@ -191,7 +192,7 @@ describe("timezone changes", () => {
       windows: [],
     });
     if (next === null) return;
-    const settled = settleDay({ ...makeSettleState(next, []), unlocks: [] }, t);
+    const settled = settleDay({ ...makeSettleState(next, []), unlocks: [], appeals: [] }, t);
     expect(settled.ok && settled.value.state.day.quotaMet).toBe(true);
   });
 });
