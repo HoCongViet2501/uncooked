@@ -212,5 +212,7 @@ export type CoreEvent =
     }
   | { type: "VIOLATION"; kind: "late_start"; key: string; date: LocalDate; windowId: string }
   | { type: "VIOLATION"; kind: "heartbeat_gap"; key: string; gapStartedAt: Instant }
+  | { type: "REMIND_START"; date: LocalDate; windowId: string; key: string }
+  | { type: "IDLE_REMIND"; date: LocalDate; windowId: string; key: string }
   | { type: "SESSION_VOIDED"; taskId: string }
   | { type: "OVERTIME_FLAGGED"; taskId: string };
