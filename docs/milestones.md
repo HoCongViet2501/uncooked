@@ -49,7 +49,7 @@ Xong thì chạy typecheck, lint, test, đánh dấu checklist của M<x> và t�
 - [x] `apps/extension`: WXT, popup hello
 - [x] `packages/{core,playbooks,ai,verifiers,voice,config,db}` rỗng nhưng build và test được
 - [x] `packages/config`: `APP_NAME = "Uncooked"`, `PERSONA_NAME = "Chef"`, toàn bộ hằng số ở mục 1 của rules-spec
-- [ ] `.env.example`, GitHub Actions chạy typecheck, lint, test
+- [x] `.env.example`, GitHub Actions chạy typecheck, lint, test
 - [x] Các script trong `package.json` gốc: `dev`, `build`, `test`, `typecheck`, `lint`
 
 **Hoàn thành khi:** `pnpm i && pnpm typecheck && pnpm lint && pnpm test` chạy xanh trên CI; ba app chạy được ở chế độ dev.
