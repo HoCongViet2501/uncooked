@@ -22,9 +22,13 @@ export function windowAlerts(input: AlertInput, now: Instant): CoreEvent[] {
   if (!workLeft) return [];
 
   const key = `${today.date}:${w.id}`;
+  const running = (s: Session) => tasks.some((t) => t.id === s.taskId && t.status === "active");
+  // An unended session counts only while its task is active; otherwise it is stale.
   const startedBefore = (at: Instant) =>
     sessions.some(
-      (s) => isBefore(s.startedAt, at) && (s.endedAt === null || isBefore(w.startsAt, s.endedAt)),
+      (s) =>
+        isBefore(s.startedAt, at) &&
+        (s.endedAt === null ? running(s) : isBefore(w.startsAt, s.endedAt)),
     );
   const events: CoreEvent[] = [];
   const lateAt = addMinutes(w.startsAt, RULES.START_VIOLATION_MIN);

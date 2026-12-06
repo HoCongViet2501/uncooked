@@ -24,6 +24,13 @@ export function sessionAllowedDomains(state: WorkState): string[] {
   return state.tasks.find((t) => t.id === session?.taskId)?.allowedDomains ?? [];
 }
 
+/** End the unended sessions of the given tasks at `at` (their task left `active`). */
+export function closeSessions(sessions: Session[], taskIds: Set<string>, at: Instant): Session[] {
+  return sessions.map((s) =>
+    s.endedAt === null && taskIds.has(s.taskId) ? { ...s, endedAt: at } : s,
+  );
+}
+
 function replaceTask(tasks: Task[], task: Task): Task[] {
   return tasks.map((t) => (t.id === task.id ? task : t));
 }
@@ -55,7 +62,10 @@ export function startTask(
   const order = checkStartOrder(task, state.tasks);
   if (!order.ok) return err(order.code);
 
-  const sessions = state.sessions.map((s) => (s.endedAt === null ? { ...s, endedAt: now } : s));
+  // A stale session's real end is unknown: close it at its start so it covers no window (SESS-03).
+  const sessions = state.sessions.map((s) =>
+    s.endedAt === null ? { ...s, endedAt: s.startedAt } : s,
+  );
   sessions.push({ taskId, startedAt: now, endedAt: null, violationCount: 0, overtimeAt: null });
   const started: Task = { ...task, status: "active", quizVersion: task.attempts + 1 };
   return ok({ state: { tasks: replaceTask(state.tasks, started), sessions }, events: [] });
@@ -142,7 +152,7 @@ export function combineVerifierResults(results: { verifier: string; verdict: "pa
   verdict: "pass" | "fail";
   verifier: string | null;
 } {
-  if (results.length === 0) return { verdict: "fail", verifier: null };
+  if (results.length === 0) throw new Error("A submission needs at least one verifier result");
   const failed = results.find((r) => r.verdict === "fail");
   return failed
     ? { verdict: "fail", verifier: failed.verifier }

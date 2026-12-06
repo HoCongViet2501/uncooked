@@ -108,6 +108,7 @@ export function makeSettleState(
     streak: { current: 3, best: 5 },
     lockdowns: [],
     discipline: [],
+    sessions: [],
     ...overrides,
   };
 }

@@ -28,8 +28,9 @@ export function requestTimezoneChange(
   now: Instant,
 ): Result<
   Output<TimezoneChange[]>,
-  "INVALID_TIMEZONE" | "SAME_TIMEZONE" | "CHANGE_PENDING" | "TZ_LIMIT"
+  "NOT_TODAY" | "INVALID_TIMEZONE" | "SAME_TIMEZONE" | "CHANGE_PENDING" | "TZ_LIMIT"
 > {
+  if (!isBefore(now, input.today.endsAt)) return err("NOT_TODAY");
   if (!IANAZone.isValidZone(toTz)) return err("INVALID_TIMEZONE");
   const current = timezoneAt(input.baseTz, input.changes, now);
   if (toTz === current) return err("SAME_TIMEZONE");

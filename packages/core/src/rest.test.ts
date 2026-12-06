@@ -120,7 +120,13 @@ describe("sick days", () => {
 
   it("REST-05: a sick day today cancels today's unfinished regular tasks and zeroes the day", () => {
     const r = requestSickDay(
-      { restDays: [], today, tasks: [scheduled, active, waiting, done, debt], discipline },
+      {
+        restDays: [],
+        today,
+        tasks: [scheduled, active, waiting, done, debt],
+        discipline,
+        sessions: [],
+      },
       MON_15,
     );
     if (!r.ok) throw new Error(r.code);
@@ -144,14 +150,17 @@ describe("sick days", () => {
 
   it("REST-06: a second sick day in the month is rejected", () => {
     const r = requestSickDay(
-      { restDays: [approved("2026-12-02", "sick")], today, tasks: [], discipline },
+      { restDays: [approved("2026-12-02", "sick")], today, tasks: [], discipline, sessions: [] },
       MON_15,
     );
     expect(r).toEqual({ ok: false, code: "MONTHLY_LIMIT" });
   });
 
   it("REST-07: debt stays on a sick or rest day and still locks the blacklist", () => {
-    const r = requestSickDay({ restDays: [], today, tasks: [debt], discipline }, MON_15);
+    const r = requestSickDay(
+      { restDays: [], today, tasks: [debt], discipline, sessions: [] },
+      MON_15,
+    );
     if (!r.ok) throw new Error(r.code);
     expect(r.value.state.tasks).toEqual([debt]);
     const status = computeEnforcement(
@@ -171,7 +180,7 @@ describe("sick days", () => {
 
   it("a sick day on a day that is already a rest day is rejected", () => {
     const r = requestSickDay(
-      { restDays: [approved("2026-12-07")], today, tasks: [], discipline },
+      { restDays: [approved("2026-12-07")], today, tasks: [], discipline, sessions: [] },
       MON_15,
     );
     expect(r).toEqual({ ok: false, code: "ALREADY_REQUESTED" });

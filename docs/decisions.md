@@ -2,6 +2,17 @@
 
 Short log of decisions: date, decision, reason. Newest first.
 
+## 2026-12-06 — M2b review fixes
+
+| Decision | Reason |
+|---|---|
+| Sick day, bankruptcy and a won appeal end the open session of the task they take out of `active`; an unended session of a non-active task never counts as "started"; `startTask` closes such a session at its own start | Stale sessions silenced `late_start` and reminders on later days |
+| Cancelling a pending relax re-validates the schedule and blocklist at every pending point | A later request may rely on the relax; cancelling it could leave overlapping windows or a day over 8 hours |
+| `requestSickDay` and `requestTimezoneChange` reject a `today` that has already ended (`NOT_TODAY`) | During the settlement wait a sick day for the ended day would cancel tasks that should become debt |
+| An appeal result at exactly `T(D) + 15 min` counts; settlement waits only for appeals sent during D | Same inclusive bound as verdicts; an old unresolved appeal must not delay every settlement |
+| A pending tighten can be withdrawn by re-requesting the current value | Follows Q5c (newest request wins); the value in force never loosens |
+| `ROLLING_WINDOW_H = 168` in config; `combineVerifierResults([])` throws | Rule constants live in config; an empty verifier list is a programming error, not a non-appealable fail |
+
 ## 2026-12-06 — M2b spec questions (rules-spec v3.2)
 
 | Decision | Reason |

@@ -139,6 +139,8 @@ export type SettleState = {
   streak: StreakState;
   lockdowns: Lockdown[];
   discipline: DisciplineRecord[];
+  /** Work sessions; bankruptcy closes the sessions of the tasks it cancels. */
+  sessions: Session[];
 };
 
 export type BlockMode = "blacklist" | "whitelist";

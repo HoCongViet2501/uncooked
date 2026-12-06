@@ -2,13 +2,12 @@ import { APPEALABLE_VERIFIERS, RULES } from "@repo/config";
 import { dayFor } from "./days";
 import type { DebtState } from "./debt";
 import { err, type Output, ok, type Result } from "./result";
+import { closeSessions } from "./session";
 import { addHours, addMinutes, isBefore } from "./time";
 import type { Appeal, CoreEvent, DaySnapshot, Instant, LedgerEntry, Session, Task } from "./types";
 
 export type AppealState = DebtState & { appeals: Appeal[]; sessions: Session[] };
 export type AppealContext = { days: DaySnapshot[] };
-
-const HOURS_7D = 168;
 
 /** T of the day containing the submission (APL-04): the appeal window closes there. */
 function windowEnd(submittedAt: Instant, days: DaySnapshot[]): Instant {
@@ -53,7 +52,7 @@ export function requestAppeal(
   ) {
     return err("APPEAL_WINDOW_CLOSED");
   }
-  const since = addHours(now, -HOURS_7D);
+  const since = addHours(now, -RULES.ROLLING_WINDOW_H);
   if (state.appeals.some((a) => isBefore(since, a.requestedAt))) return err("APPEAL_LIMIT");
   return ok({
     state: {
@@ -132,5 +131,6 @@ export function resolveAppeal(
     }
   }
   events.push(resolved);
-  return { state: { ...state, tasks, ledger, appeals }, events };
+  const sessions = closeSessions(state.sessions, new Set([r.taskId]), r.resolvedAt);
+  return { state: { ...state, tasks, ledger, appeals, sessions }, events };
 }

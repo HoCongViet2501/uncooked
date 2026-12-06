@@ -30,7 +30,12 @@ export function canSettle(input: SettleInput, now: Instant): boolean {
   const T = input.day.endsAt;
   if (isBefore(now, T)) return false;
   if (!isBefore(now, addMinutes(T, RULES.SETTLE_PENDING_GRACE_MIN))) return true;
-  const pendingAppeal = input.appeals.some((a) => a.result === null && isBefore(a.requestedAt, T));
+  const pendingAppeal = input.appeals.some(
+    (a) =>
+      a.result === null &&
+      !isBefore(a.requestedAt, input.day.startsAt) &&
+      isBefore(a.requestedAt, T),
+  );
   return (
     !pendingAppeal && !input.tasks.some((t) => ownsDay(t, input.day.date) && awaitingVerdict(t, T))
   );
@@ -68,6 +73,7 @@ export function settleDay(
     streak: input.streak,
     lockdowns: input.lockdowns,
     discipline: input.discipline,
+    sessions: input.sessions,
   };
   const openDebtAfter = openDebts(tasks).length;
   const bankruptcy = applyBankruptcy(state, T);

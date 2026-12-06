@@ -12,8 +12,6 @@ export type EmergencyState = {
   discipline: DisciplineRecord[];
 };
 
-const HOURS_7D = 168;
-
 function confirmDeadline(u: Unlock): Instant {
   return addMinutes(u.eligibleAt, RULES.EMERGENCY_CONFIRM_WINDOW_MIN);
 }
@@ -39,7 +37,7 @@ export function requestEmergency(
 ): Result<Output<EmergencyState>, "LOCKDOWN_ACTIVE" | "REQUEST_PENDING" | "LIMIT_REACHED"> {
   if (activeLockdown(state.lockdowns, now) !== null) return err("LOCKDOWN_ACTIVE");
   if (state.unlocks.some((u) => stillPending(u, now))) return err("REQUEST_PENDING");
-  const since = addHours(now, -HOURS_7D);
+  const since = addHours(now, -RULES.ROLLING_WINDOW_H);
   const grants = state.unlocks.filter((u) => u.grantedAt !== null && isBefore(since, u.grantedAt));
   if (grants.length >= RULES.EMERGENCY_MAX_PER_7D) return err("LIMIT_REACHED");
   const eligibleAt = addMinutes(now, RULES.EMERGENCY_WAIT_MIN);

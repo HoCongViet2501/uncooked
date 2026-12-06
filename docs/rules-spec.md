@@ -19,6 +19,11 @@
 - Sửa hợp đồng: phân loại so với hợp đồng đang có hiệu lực; sửa khung giờ chỉ là siết khi cùng thứ và khoảng mới chứa khoảng cũ; yêu cầu mới nhất trên một field thay thế các yêu cầu cũ hơn còn đang chờ; field lạ thuộc nhóm lịch.
 - Ngày ốm chỉ cho hôm nay và bỏ cả khung giờ của hôm nay.
 - Các tín hiệu "đến hạn" (`REMIND_START`, `IDLE_REMIND`, `late_start`, `heartbeat_gap`, `PLAN_MISSING`) mang `key`; API ghi idempotent theo `key`.
+- Hằng số `ROLLING_WINDOW_H = 168` cho "7 ngày trượt".
+- Task rời `active` (ngày ốm, phá sản, khiếu nại thắng) thì phiên mở của nó kết thúc ngay lúc đó. Phiên còn mở của task không còn `active` không được tính là "đã bắt đầu".
+- Hủy một thay đổi nới chờ (`CHG-04`) cũng phải giữ lịch hợp lệ ở mọi mốc; không thì từ chối với mã lỗi của lịch.
+- Ngày ốm và đổi múi giờ chỉ nhận khi `now` còn thuộc ngày được truyền vào (`NOT_TODAY`).
+- Kết quả khiếu nại đến đúng `T(D) + 15 phút` vẫn được tính, giống kết quả chấm (`SETTLE-07`). Quyết toán chỉ chờ khiếu nại gửi trong ngày D.
 
 ### Thay đổi ở v3.1
 
@@ -114,6 +119,7 @@ Khi hợp đồng không còn `active`, mọi thông báo, email và báo cáo �
 | Hằng số | Giá trị |
 |---|---|
 | `MIN_WINDOW_MIN` | 30 (ngắn hơn thì từ chối khi validate) |
+| `ROLLING_WINDOW_H` | 168 (7 ngày trượt, §0) |
 | `EARLIEST_WINDOW_START` | 01:00 |
 | `MAX_COMMIT_HOURS_PER_DAY` | 8 |
 | `SETTLE_LOCAL_TIME` | 00:00 |
@@ -399,7 +405,7 @@ Nhắc bắt đầu và vi phạm `late_start` tính **theo khung giờ**, khôn
 
 - Sửa một khung giờ chỉ là **siết** khi cùng thứ và khoảng mới chứa khoảng cũ (thuần kéo dài). Mọi kiểu dời khác, kể cả dời kèm kéo dài, là **nới**.
 - Field không có trong bảng thuộc nhóm lịch.
-- Yêu cầu mới nhất trên một field (một khung giờ, một domain, một giá trị) **thay thế** mọi yêu cầu cũ hơn của field đó chưa có hiệu lực lúc yêu cầu mới được gửi. Một yêu cầu đã bị hủy vẫn thay thế.
+- Yêu cầu mới nhất trên một field (một khung giờ, một domain, một giá trị) **thay thế** mọi yêu cầu cũ hơn của field đó chưa có hiệu lực lúc yêu cầu mới được gửi. Một yêu cầu đã bị hủy vẫn thay thế. Vì vậy một thay đổi siết **chưa có hiệu lực** có thể bị rút lại bằng cách gửi lại giá trị hiện tại (giá trị đang áp dụng không bao giờ lỏng ra); `CHG-04` chỉ nói về nút hủy.
 - Lịch được validate ở mọi mốc hiệu lực đang chờ (`CHG-06`); danh sách chặn được validate ở trạng thái cuối cùng.
 
 | Thay đổi | Loại |

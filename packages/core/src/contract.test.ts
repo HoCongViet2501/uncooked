@@ -118,12 +118,18 @@ describe("contract changes", () => {
       ...request({ ...base, budgetMin: 90 }, MON_15).state[0],
       id: "c1",
     } as ContractChange;
-    const cancelled = cancelChange([relax], "c1", addHours(MON_15, 1));
+    const cancelled = cancelChange(
+      { base, changes: [relax], protectedBlocks: [] },
+      "c1",
+      addHours(MON_15, 1),
+    );
     expect(cancelled.ok && cancelled.value.state[0]?.cancelledAt).toBe(addHours(MON_15, 1));
     expect(
       cancelled.ok && effectiveTerms(base, cancelled.value.state, addHours(MON_15, 80)).budgetMin,
     ).toBe(60);
-    expect(cancelChange([relax], "c1", addHours(MON_15, 72))).toEqual({
+    expect(
+      cancelChange({ base, changes: [relax], protectedBlocks: [] }, "c1", addHours(MON_15, 72)),
+    ).toEqual({
       ok: false,
       code: "ALREADY_EFFECTIVE",
     });
@@ -131,8 +137,13 @@ describe("contract changes", () => {
       ...request({ ...base, tasksPerHour: 3 }, MON_15).state[0],
       id: "c2",
     } as ContractChange;
-    expect(cancelChange([tighten], "c2", MON_15)).toEqual({ ok: false, code: "NOT_CANCELLABLE" });
-    expect(cancelChange([tighten], "nope", MON_15)).toEqual({ ok: false, code: "NOT_FOUND" });
+    expect(cancelChange({ base, changes: [tighten], protectedBlocks: [] }, "c2", MON_15)).toEqual({
+      ok: false,
+      code: "NOT_CANCELLABLE",
+    });
+    expect(cancelChange({ base, changes: [tighten], protectedBlocks: [] }, "nope", MON_15)).toEqual(
+      { ok: false, code: "NOT_FOUND" },
+    );
   });
 
   it("CHG-05: applyDueChanges marks due changes applied once", () => {

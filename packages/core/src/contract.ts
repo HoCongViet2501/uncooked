@@ -314,30 +314,45 @@ export function requestChange(
   }
 
   const all = [...input.changes, ...created];
-  for (const point of changePoints(all, now)) {
-    const terms = effectiveTerms(input.base, all, point);
-    const schedule = validateSchedule(terms.schedule, input.protectedBlocks);
-    if (!schedule.ok) return err(schedule.code);
-  }
-  const blocklist = validateBlocklist(effectiveTerms(input.base, all, null));
-  if (!blocklist.ok) return err(blocklist.code);
+  const invalid = validateChanges({ ...input, changes: all }, now);
+  if (invalid !== null) return err(invalid);
   return ok({ state: all, events });
 }
 
-/** CHG-04: cancel a pending relax; tightens cannot be cancelled. */
+/** R11: the schedule at every pending change point and the final blocklist must be valid. */
+function validateChanges(
+  input: Omit<ChangeInput, "tz">,
+  now: Instant,
+): ScheduleError | BlocklistError | null {
+  for (const point of changePoints(input.changes, now)) {
+    const terms = effectiveTerms(input.base, input.changes, point);
+    const schedule = validateSchedule(terms.schedule, input.protectedBlocks);
+    if (!schedule.ok) return schedule.code;
+  }
+  const blocklist = validateBlocklist(effectiveTerms(input.base, input.changes, null));
+  return blocklist.ok ? null : blocklist.code;
+}
+
+/**
+ * CHG-04: cancel a pending relax; tightens cannot be cancelled. The remaining pending changes must
+ * still give a valid schedule and blocklist (R11), since later requests may rely on this one.
+ */
 export function cancelChange(
-  changes: ContractChange[],
+  input: Omit<ChangeInput, "tz">,
   changeId: string,
   now: Instant,
-): Result<Output<ContractChange[]>, "NOT_FOUND" | "NOT_CANCELLABLE" | "ALREADY_EFFECTIVE"> {
-  const change = changes.find((c) => c.id === changeId && c.cancelledAt === null);
+): Result<
+  Output<ContractChange[]>,
+  "NOT_FOUND" | "NOT_CANCELLABLE" | "ALREADY_EFFECTIVE" | ScheduleError | BlocklistError
+> {
+  const change = input.changes.find((c) => c.id === changeId && c.cancelledAt === null);
   if (change === undefined) return err("NOT_FOUND");
   if (change.kind === "tighten") return err("NOT_CANCELLABLE");
   if (!isBefore(now, change.effectiveAt)) return err("ALREADY_EFFECTIVE");
-  return ok({
-    state: changes.map((c) => (c === change ? { ...c, cancelledAt: now } : c)),
-    events: [],
-  });
+  const changes = input.changes.map((c) => (c === change ? { ...c, cancelledAt: now } : c));
+  const invalid = validateChanges({ ...input, changes }, now);
+  if (invalid !== null) return err(invalid);
+  return ok({ state: changes, events: [] });
 }
 
 /** CHG-05: record due changes as applied (the effective contract already includes them). Idempotent. */

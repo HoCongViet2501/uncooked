@@ -1,7 +1,16 @@
 import { RULES } from "@repo/config";
 import { err, type Output, ok, type Result } from "./result";
-import { addHours, isBefore, localDate, localMidnight } from "./time";
-import type { DayPlanState, DisciplineRecord, Instant, LocalDate, RestDay, Task } from "./types";
+import { closeSessions } from "./session";
+import { addHours, inHalfOpen, isBefore, localDate, localMidnight } from "./time";
+import type {
+  DayPlanState,
+  DisciplineRecord,
+  Instant,
+  LocalDate,
+  RestDay,
+  Session,
+  Task,
+} from "./types";
 
 const month = (date: LocalDate): string => date.slice(0, 7);
 
@@ -50,6 +59,7 @@ export type SickDayState = {
   today: DayPlanState;
   tasks: Task[];
   discipline: DisciplineRecord[];
+  sessions: Session[];
 };
 
 const UNFINISHED: Task["status"][] = ["scheduled", "active", "submitted"];
@@ -61,22 +71,25 @@ const UNFINISHED: Task["status"][] = ["scheduled", "active", "submitted"];
 export function requestSickDay(
   state: SickDayState,
   now: Instant,
-): Result<Output<SickDayState>, "ALREADY_REQUESTED" | "MONTHLY_LIMIT"> {
+): Result<Output<SickDayState>, "NOT_TODAY" | "ALREADY_REQUESTED" | "MONTHLY_LIMIT"> {
   const { date } = state.today;
+  if (!inHalfOpen(now, state.today.startsAt, state.today.endsAt)) return err("NOT_TODAY");
   if (approvedOn(state.restDays, date)) return err("ALREADY_REQUESTED");
   if (usedInMonth(state.restDays, "sick", date) >= RULES.SICK_DAYS_PER_MONTH)
     return err("MONTHLY_LIMIT");
-  const tasks = state.tasks.map((t) =>
-    t.date === date && !t.isDebt && UNFINISHED.includes(t.status)
-      ? { ...t, status: "cancelled" as const, cancelReason: "sick" as const }
-      : t,
-  );
+  const cancelled = new Set<string>();
+  const tasks = state.tasks.map((t) => {
+    if (t.date !== date || t.isDebt || !UNFINISHED.includes(t.status)) return t;
+    if (t.id !== undefined) cancelled.add(t.id);
+    return { ...t, status: "cancelled" as const, cancelReason: "sick" as const };
+  });
   return ok({
     state: {
       restDays: [...state.restDays, { date, kind: "sick", status: "approved", requestedAt: now }],
       today: { ...state.today, quota: 0, windows: [] },
       tasks,
       discipline: [...state.discipline, { kind: "sick_day", at: now }],
+      sessions: closeSessions(state.sessions, cancelled, now),
     },
     events: [{ type: "REST_DAY_APPROVED", date, kind: "sick" }],
   });
