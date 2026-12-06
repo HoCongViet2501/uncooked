@@ -60,10 +60,12 @@ Xong thì chạy typecheck, lint, test, đánh dấu checklist của M<x> và t�
 
 **Phụ thuộc:** M1
 
-- [ ] Kiểu dữ liệu domain (Contract, Window, Task, DebtState, …) trong `packages/core`
-- [ ] Tiện ích thời gian với Luxon: mốc quyết toán, khung giờ theo `tz`
-- [ ] `QUOTA-*`, `PLAN-*`, `SETTLE-*`, `DEBT-*`, `BANK-*`, `STREAK-*`, `ENF-*` (gồm cả `blockPolicy`)
-- [ ] Mỗi ID có test; test chạy với ít nhất 2 múi giờ
+- [x] Kiểu dữ liệu domain (Contract, Window, Task, DebtState, …) trong `packages/core`
+- [x] Tiện ích thời gian với Luxon: mốc quyết toán, khung giờ theo `tz`
+- [x] `QUOTA-*`, `PLAN-*`, `SETTLE-*`, `DEBT-*`, `BANK-*`, `STREAK-*`, `ENF-*` (gồm cả `blockPolicy`)
+- [x] Mỗi ID có test; test chạy với ít nhất 2 múi giờ
+
+**Ghi chú:** `validateSchedule` đã trả `DAILY_CAP` và `OVERLAPS_PROTECTED` (test `FEAS-04/05/08` nằm ở M2a); `applyVerdict` đã cài, M2b thêm test `ATT-*`. `buildDaySnapshot` đã nhận `startsAt` cho các luật `TZ-05..07`; `rolloverStep` thì chưa (xem ghi chú M2b).
 
 **Hoàn thành khi:** mọi ID trong các nhóm trên có test xanh; độ phủ dòng của `packages/core` ≥ 90%; không có I/O trong core.
 
@@ -74,6 +76,11 @@ Xong thì chạy typecheck, lint, test, đánh dấu checklist của M<x> và t�
 **Phụ thuộc:** M2a
 
 - [ ] `EMG-*`, `SESS-*`, `ATT-*`, `CHG-*`, `REST-*`, `LOCK-*`, `APL-*`, `FEAS-*`, `TZ-*`, `HB-*`, `EXIT-*`
+
+**Ghi chú (từ review M2a):**
+- `TZ-05..07`: `rolloverStep` cần nhận múi giờ mới và **core** tính `startsAt = max(T, 00:00 của D+1 theo múi mới)`, không để API tự tính.
+- `SESS`: một task nợ trượt lượt 1 sau nửa đêm (`SETTLE-07`) chuyển sang `active` khi user không ở trong phiên. Không suy ra "đang trong phiên" từ `status = active`; dùng bản ghi `sessions` riêng và để core suy ra `sessionAllowed`. Bước nộp bài (`ATT`) phải tự tăng `attempts`.
+- `EMG-05/07`: đếm giới hạn theo `granted_at`, vì `Unlock.status = expired` đang dùng cho cả "yêu cầu hết hạn" lẫn "đã cấp rồi hết giờ".
 
 **Hoàn thành khi:** toàn bộ ID trong rules-spec có test xanh.
 
