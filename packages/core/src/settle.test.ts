@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { applyVerdict, ledgerBalance, openDebts } from "./debt";
 import { canSettle, type SettleInput, settleDay } from "./settle";
-import { makeDay, makeSettleState, makeTask, passed, submitted } from "./testing";
+import { daysIn, makeDay, makeSettleState, makeTask, passed, submitted } from "./testing";
 import { addMillis, addMinutes } from "./time";
 import type { DayPlanState, Task } from "./types";
 
@@ -9,7 +9,7 @@ const VN = "Asia/Ho_Chi_Minh";
 const NY = "America/New_York";
 
 function input(day: DayPlanState, tasks: Task[], extra: Partial<SettleInput> = {}): SettleInput {
-  return { ...makeSettleState(day, tasks), unlocks: [], ...extra };
+  return { ...makeSettleState(day, tasks), unlocks: [], appeals: [], ...extra };
 }
 
 function settleOk(i: SettleInput, now: string) {
@@ -113,7 +113,7 @@ describe("settleDay", () => {
     const paid = applyVerdict(
       out.state,
       { taskId: pending.id ?? "", attemptNo: 1, verdict: "pass", verdictAt: addMinutes(T, 20) },
-      { tz: VN },
+      { days: daysIn(VN) },
     );
     expect(paid.events).toEqual([{ type: "DEBT_PAID", taskId: pending.id }]);
     expect(ledgerBalance(paid.state.ledger)).toBe(0);
@@ -145,7 +145,13 @@ describe("settleDay", () => {
             status: "submitted" as const,
             attempts: 1,
             submissions: [
-              { attemptNo: 1, submittedAt: addMinutes(T, 1), verdict: null, verdictAt: null },
+              {
+                attemptNo: 1,
+                submittedAt: addMinutes(T, 1),
+                verdict: null,
+                verdictAt: null,
+                verifier: null,
+              },
             ],
           }
         : t,
@@ -153,7 +159,7 @@ describe("settleDay", () => {
     const paid = applyVerdict(
       { ...out.state, tasks: resubmitted },
       { taskId: task.id ?? "", attemptNo: 1, verdict: "pass", verdictAt: addMinutes(T, 3) },
-      { tz: VN },
+      { days: daysIn(VN) },
     );
     expect(paid.events).toEqual([{ type: "DEBT_PAID", taskId: task.id }]);
   });
@@ -171,6 +177,8 @@ describe("settleDay", () => {
       {
         id: "u1",
         status: "expired" as const,
+        requestedAt: "2026-12-07T10:25:00.000Z",
+        eligibleAt: "2026-12-07T10:55:00.000Z",
         grantedAt: "2026-12-07T11:00:00.000Z",
         expiresAt: "2026-12-07T11:15:00.000Z",
       },

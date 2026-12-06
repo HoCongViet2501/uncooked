@@ -54,7 +54,9 @@ describe("plan", () => {
     const next = newDayPlan(snapshot(VN), null);
     const first = next.windows[0]?.startsAt ?? "";
     expect(checkPlanMissing(next, addMinutes(first, -1))).toEqual([]);
-    expect(checkPlanMissing(next, first)).toEqual([{ type: "PLAN_MISSING", date: "2026-12-08" }]);
+    expect(checkPlanMissing(next, first)).toEqual([
+      { type: "PLAN_MISSING", date: "2026-12-08", key: "2026-12-08" },
+    ]);
     expect(checkPlanMissing({ ...next, plannedAt: first }, first)).toEqual([]);
   });
 

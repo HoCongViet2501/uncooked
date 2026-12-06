@@ -13,7 +13,14 @@ const base = {
 };
 
 function granted(at: string): Unlock {
-  return { id: `u-${at}`, status: "expired", grantedAt: at, expiresAt: at };
+  return {
+    id: `u-${at}`,
+    status: "expired",
+    requestedAt: at,
+    eligibleAt: at,
+    grantedAt: at,
+    expiresAt: at,
+  };
 }
 
 describe("streak", () => {
@@ -57,7 +64,19 @@ describe("streak", () => {
     expect(emergencyInDay([granted(day.endsAt)], day)).toBe(false);
     expect(emergencyInDay([granted(day.startsAt)], day)).toBe(true);
     expect(
-      emergencyInDay([{ id: "p", status: "pending", grantedAt: null, expiresAt: null }], day),
+      emergencyInDay(
+        [
+          {
+            id: "p",
+            status: "pending",
+            requestedAt: "2026-12-07T10:00:00.000Z",
+            eligibleAt: "2026-12-07T10:30:00.000Z",
+            grantedAt: null,
+            expiresAt: null,
+          },
+        ],
+        day,
+      ),
     ).toBe(false);
   });
 

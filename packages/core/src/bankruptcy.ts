@@ -1,6 +1,7 @@
 import { RULES } from "@repo/config";
 import { openDebts, taskId } from "./debt";
 import type { Output } from "./result";
+import { closeSessions } from "./session";
 import { addHours } from "./time";
 import type { Instant, SettleState } from "./types";
 
@@ -27,6 +28,7 @@ export function applyBankruptcy(state: SettleState, at: Instant): Output<SettleS
         ...[...ids].map((id) => ({ taskId: id, delta: -1, reason: "bankrupt" as const, at })),
       ],
       lockdowns: [...state.lockdowns, { kind: "bankrupt", startsAt: at, endsAt: lockdownEndsAt }],
+      sessions: closeSessions(state.sessions, ids, at),
       discipline: [...state.discipline, { kind: "bankruptcy", at }],
       streak: { ...state.streak, current: 0 },
     },

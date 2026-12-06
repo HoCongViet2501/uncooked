@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { expireUnlocks } from "./emergency";
 import {
   blockPolicy,
   computeEnforcement,
   type EnforcementInput,
-  expireEmergency,
   isDomainBlocked,
   tickBudget,
   validateBlocklist,
@@ -33,13 +33,24 @@ const bankrupt: Lockdown = {
 const emergency: Unlock = {
   id: "u1",
   status: "granted",
+  requestedAt: "2026-12-07T09:15:00.000Z",
+  eligibleAt: "2026-12-07T09:45:00.000Z",
   grantedAt: "2026-12-07T09:50:00.000Z",
   expiresAt: "2026-12-07T10:05:00.000Z",
 };
 
 function enf(over: Partial<EnforcementInput>, now: string): EnforcementStatus {
   return computeEnforcement(
-    { today, tasks: [], lockdowns: [], unlocks: [], budgetUsedMin: 0, budgetMin: 60, ...over },
+    {
+      today,
+      tasks: [],
+      lockdowns: [],
+      unlocks: [],
+      budgetUsedMin: 0,
+      budgetMin: 60,
+      contractStatus: "active",
+      ...over,
+    },
     now,
   );
 }
@@ -96,7 +107,15 @@ describe("computeEnforcement", () => {
     const ny = makeDay("2026-11-01", "America/New_York"); // 20:00–21:00 EST = 01:00Z–02:00Z next day
     expect(
       computeEnforcement(
-        { today: ny, tasks: [], lockdowns: [], unlocks: [], budgetUsedMin: 0, budgetMin: 60 },
+        {
+          today: ny,
+          tasks: [],
+          lockdowns: [],
+          unlocks: [],
+          budgetUsedMin: 0,
+          budgetMin: 60,
+          contractStatus: "active",
+        },
         "2026-11-02T01:30:00.000Z",
       ),
     ).toBe("WINDOW_LOCK");
@@ -139,16 +158,16 @@ describe("computeEnforcement", () => {
     expect(enf({ unlocks: [emergency], tasks: [debt] }, "2026-12-07T10:05:00.000Z")).toBe(
       "DEBT_LOCK",
     );
-    expect(expireEmergency(emergency, "2026-12-07T10:04:00.000Z")).toEqual({
-      state: emergency,
+    expect(expireUnlocks([emergency], "2026-12-07T10:04:00.000Z")).toEqual({
+      state: [emergency],
       events: [],
     });
-    const expired = expireEmergency(emergency, "2026-12-07T10:05:00.000Z");
+    const expired = expireUnlocks([emergency], "2026-12-07T10:05:00.000Z");
     expect(expired).toEqual({
-      state: { ...emergency, status: "expired" },
+      state: [{ ...emergency, status: "expired" }],
       events: [{ type: "EMERGENCY_EXPIRED", unlockId: "u1" }],
     });
-    expect(expireEmergency(expired.state, "2026-12-07T10:06:00.000Z")).toEqual({
+    expect(expireUnlocks(expired.state, "2026-12-07T10:06:00.000Z")).toEqual({
       state: expired.state,
       events: [],
     });

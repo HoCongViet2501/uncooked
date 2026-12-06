@@ -1,7 +1,8 @@
 import { RULES } from "@repo/config";
+import { dayFor } from "./days";
 import { err, type Output, ok, type Result } from "./result";
-import { addMinutes, isBefore, localDate, settlementInstant, toMillis } from "./time";
-import type { CoreEvent, Instant, LedgerEntry, Task, TaskStatus } from "./types";
+import { addMinutes, isBefore, toMillis } from "./time";
+import type { CoreEvent, DaySnapshot, Instant, LedgerEntry, Task, TaskStatus } from "./types";
 
 const CLOSED: TaskStatus[] = ["passed", "failed", "cancelled"];
 
@@ -9,14 +10,20 @@ export function isOpen(task: Task): boolean {
   return !CLOSED.includes(task.status);
 }
 
-/** Open debt tasks, oldest first: debt_since, then created_at (DEBT-02). */
+function compareDebtSince(a: string | null, b: string | null): number {
+  if (a === b) return 0;
+  if (a === null) return 1;
+  if (b === null) return -1;
+  return a < b ? -1 : 1;
+}
+
+/** Open debt tasks, oldest first: debt_since (missing last), then created_at (DEBT-02). */
 export function openDebts(tasks: Task[]): Task[] {
   return tasks
     .filter((t) => t.isDebt && isOpen(t))
     .sort(
       (a, b) =>
-        (a.debtSince ?? "").localeCompare(b.debtSince ?? "") ||
-        toMillis(a.createdAt) - toMillis(b.createdAt),
+        compareDebtSince(a.debtSince, b.debtSince) || toMillis(a.createdAt) - toMillis(b.createdAt),
     );
 }
 
@@ -48,7 +55,24 @@ export type Verdict = {
   attemptNo: number;
   verdict: "pass" | "fail";
   verdictAt: Instant;
+  /** Verifier that decided a failing verdict (ATT-04); defaults to null. */
+  verifier?: string | null;
 };
+
+/** Day snapshots around a verdict: the task's own day and the day containing the verdict time. */
+export type VerdictContext = { days: DaySnapshot[] };
+
+function snapshotOf(date: string, days: DaySnapshot[]): DaySnapshot {
+  const day = days.find((d) => d.date === date);
+  if (day === undefined) throw new Error(`No day snapshot for ${date}`);
+  return day;
+}
+
+function dayLabelAt(at: Instant, days: DaySnapshot[]): string {
+  const day = dayFor(at, days);
+  if (day === null) throw new Error(`No day snapshot for ${at}`);
+  return day.date;
+}
 
 /**
  * A day-D task whose submission came at or after T(D), or whose verdict came after the settlement
@@ -59,10 +83,10 @@ function lateForItsDay(
   task: Task,
   submittedAt: Instant,
   verdictAt: Instant,
-  tz: string,
+  days: DaySnapshot[],
 ): Instant | null {
   if (task.isDebt) return null;
-  const T = settlementInstant(task.date, tz);
+  const T = snapshotOf(task.date, days).endsAt;
   const late =
     !isBefore(submittedAt, T) || isBefore(addMinutes(T, RULES.SETTLE_PENDING_GRACE_MIN), verdictAt);
   return late ? T : null;
@@ -76,7 +100,7 @@ function lateForItsDay(
 export function applyVerdict<S extends DebtState>(
   state: S,
   v: Verdict,
-  ctx: { tz: string },
+  ctx: VerdictContext,
 ): Output<S> {
   const index = state.tasks.findIndex((t) => t.id === v.taskId);
   const original = state.tasks[index];
@@ -86,7 +110,9 @@ export function applyVerdict<S extends DebtState>(
   if (original === undefined || submission === undefined) return { state, events: [] };
 
   const submissions = original.submissions.map((s, i) =>
-    i === pending ? { ...s, verdict: v.verdict, verdictAt: v.verdictAt } : s,
+    i === pending
+      ? { ...s, verdict: v.verdict, verdictAt: v.verdictAt, verifier: v.verifier ?? null }
+      : s,
   );
   const tasks = [...state.tasks];
   if (original.status === "cancelled") {
@@ -98,7 +124,7 @@ export function applyVerdict<S extends DebtState>(
   const ledger = [...state.ledger];
   const events: CoreEvent[] = [];
   let task = original;
-  const T = lateForItsDay(task, submission.submittedAt, v.verdictAt, ctx.tz);
+  const T = lateForItsDay(task, submission.submittedAt, v.verdictAt, ctx.days);
   if (T !== null) {
     task = { ...task, isDebt: true, debtSince: task.date };
     ledger.push({ taskId: v.taskId, delta: 1, reason: "unfinished", at: T });
@@ -119,7 +145,7 @@ export function applyVerdict<S extends DebtState>(
     return { state: { ...state, tasks, ledger }, events };
   }
 
-  const today = localDate(v.verdictAt, ctx.tz);
+  const today = dayLabelAt(v.verdictAt, ctx.days);
   const debtSince = task.isDebt ? (task.debtSince ?? today) : today;
   tasks[index] = { ...task, submissions, status: "failed" };
   tasks.push({
@@ -134,6 +160,8 @@ export function applyVerdict<S extends DebtState>(
     passedAt: null,
     allowedDomains: task.allowedDomains,
     submissions: [],
+    timeboxMin: task.timeboxMin,
+    quizVersion: 0,
   });
   if (!task.isDebt) ledger.push({ taskId: v.taskId, delta: 1, reason: "failed", at: v.verdictAt });
   events.push({ type: "TASK_VARIANT_REQUESTED", originTaskId: v.taskId, debtSince });
