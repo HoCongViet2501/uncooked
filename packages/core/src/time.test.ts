@@ -30,6 +30,12 @@ describe("time helpers", () => {
     );
   });
 
+  it("ambiguous local time picks the earlier occurrence (QUOTA-14)", () => {
+    // 2026-11-01 01:00 happens twice in New York: 05:00Z (EDT) and 06:00Z (EST).
+    expect(localTimeToInstant("2026-11-01", "01:00", NY)).toBe("2026-11-01T05:00:00.000Z");
+    expect(localTimeToInstant("2026-11-01", "02:00", NY)).toBe("2026-11-01T07:00:00.000Z");
+  });
+
   it("24:00 means the next local midnight", () => {
     expect(localTimeToInstant("2026-12-07", "24:00", VN)).toBe(settlementInstant("2026-12-07", VN));
   });
