@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { activeLockdown } from "./lockdown";
 import { completePlan, type RolloverInput, rolloverStep } from "./plan";
-import { DAILY_SCHEDULE, makeDay, makeSettleState, makeTask, passed } from "./testing";
+import { BASE_TERMS, makeDay, makeSettleState, makeTask, passed } from "./testing";
 import { addMillis, addMinutes } from "./time";
 
 const VN = "Asia/Ho_Chi_Minh";
@@ -16,7 +16,9 @@ function rollover(
     userId: "user-1",
     settle: { ...makeSettleState(day, tasks), unlocks: [] },
     next: null,
-    nextConfig: { tz, schedule: DAILY_SCHEDULE, tasksPerHour: 2, restDay: false },
+    terms: { base: BASE_TERMS, changes: [] },
+    timezone: { base: tz, changes: [] },
+    restDays: [],
   };
 }
 

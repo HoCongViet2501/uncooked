@@ -2,6 +2,7 @@
 import { buildDaySnapshot, newDayPlan } from "./plan";
 import { addDays } from "./time";
 import type {
+  ContractTerms,
   DayPlanState,
   DaySnapshot,
   ScheduleWindow,
@@ -115,3 +116,17 @@ export function daysIn(tz: string, from = "2026-10-20", to = "2026-12-31"): DayS
   for (let d = from; d <= to; d = addDays(d, 1)) days.push(makeDay(d, tz));
   return days;
 }
+
+/** Contract terms matching DAILY_SCHEDULE at 2 tasks/hour. */
+export const BASE_TERMS: ContractTerms = {
+  schedule: DAILY_SCHEDULE,
+  tasksPerHour: 2,
+  deadline: "2027-03-31",
+  goal: { text: "Solve 300 problems" },
+  playbook: { slug: "dev-leetcode", version: 1 },
+  blockMode: "blacklist",
+  blacklist: ["youtube.com", "facebook.com"],
+  whitelist: [],
+  budgetMin: 60,
+  extra: { level: "beginner" },
+};

@@ -1,26 +1,34 @@
 import { RULES } from "@repo/config";
+import { effectiveTerms } from "./contract";
 import { quotaRef, tasksForWindow } from "./quota";
+import { isRestDay } from "./rest";
 import { err, type Output, ok, type Result } from "./result";
 import { type SettleInput, settleDay } from "./settle";
 import {
   addDays,
   addMillis,
   isBefore,
+  localDate,
   localMidnight,
   localTimeToInstant,
   minutesOfDay,
   settlementInstant,
   weekdayOf,
 } from "./time";
+import { timezoneAt } from "./timezone";
 import type {
+  ContractChange,
+  ContractTerms,
   CoreEvent,
   DayPlanState,
   DaySnapshot,
   Instant,
   LocalDate,
+  RestDay,
   ScheduleWindow,
   SettleState,
   SnapshotWindow,
+  TimezoneChange,
 } from "./types";
 
 const MS_PER_MINUTE = 60_000;
@@ -117,13 +125,51 @@ export function checkPlanMissing(next: DayPlanState, now: Instant): CoreEvent[] 
   return [{ type: "PLAN_MISSING", date: next.date, key: next.date }];
 }
 
-export type RolloverInput = {
+/** Raw contract history; core derives the effective contract, zone and rest days from it. */
+export type ContractSetup = {
   userId: string;
+  terms: { base: ContractTerms; changes: ContractChange[] };
+  timezone: { base: string; changes: TimezoneChange[] };
+  restDays: RestDay[];
+};
+
+export type RolloverInput = ContractSetup & {
   /** settle.day is day D. */
   settle: SettleInput;
   next: DayPlanState | null;
-  nextConfig: { tz: string; schedule: ScheduleWindow[]; tasksPerHour: number; restDay: boolean };
 };
+
+/**
+ * Snapshot of `date` (PLAN-02): zone in force at `dayStart`, contract in force at `now`. The day
+ * starts at max(dayStart, local 00:00) and never after its own end (TZ rules, rules-spec §16).
+ */
+function snapshotFor(
+  setup: ContractSetup,
+  date: LocalDate,
+  dayStart: Instant,
+  now: Instant,
+): DaySnapshot {
+  const tz = timezoneAt(setup.timezone.base, setup.timezone.changes, dayStart);
+  const terms = effectiveTerms(setup.terms.base, setup.terms.changes, now);
+  const midnight = localMidnight(date, tz);
+  const endsAt = settlementInstant(date, tz);
+  const start = isBefore(midnight, dayStart) ? dayStart : midnight;
+  return buildDaySnapshot({
+    date,
+    tz,
+    schedule: terms.schedule,
+    tasksPerHour: terms.tasksPerHour,
+    restDay: isRestDay(setup.restDays, date),
+    startsAt: isBefore(endsAt, start) ? endsAt : start,
+  });
+}
+
+/** Q1 (rules-spec §3): the first day is the day after signing, planned right away. */
+export function startContract(setup: ContractSetup, signedAt: Instant): DayPlanState {
+  const tz = timezoneAt(setup.timezone.base, setup.timezone.changes, signedAt);
+  const date = addDays(localDate(signedAt, tz), 1);
+  return newDayPlan(snapshotFor(setup, date, signedAt, signedAt), signedAt);
+}
 
 export type RolloverState = {
   settle: SettleState;
@@ -149,7 +195,7 @@ export function rolloverStep(input: RolloverInput, now: Instant): Output<Rollove
   let next = input.next;
   const settledAt = settle.day.settledAt;
   if (next === null && settledAt !== null) {
-    const snapshot = buildDaySnapshot({ date: addDays(settle.day.date, 1), ...input.nextConfig });
+    const snapshot = snapshotFor(input, addDays(settle.day.date, 1), settle.day.endsAt, now);
     next = newDayPlan(snapshot, planAfter(input.userId, settledAt));
   }
   const needsPlanning =

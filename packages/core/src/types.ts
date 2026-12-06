@@ -131,6 +131,15 @@ export type ContractTerms = {
   extra: Record<string, unknown>;
 };
 
+export type TimezoneChange = {
+  id?: string;
+  fromTz: string;
+  toTz: string;
+  requestedAt: Instant;
+  /** T(D) of the day the request was made, in the old zone (TZ-01). */
+  effectiveAt: Instant;
+};
+
 export type ChangeGroup = "schedule" | "blocking";
 export type ChangeKind = "tighten" | "relax";
 
@@ -177,4 +186,6 @@ export type CoreEvent =
   | { type: "EMERGENCY_EXPIRED"; unlockId: string }
   | { type: "CHANGE_APPLIED"; group: ChangeGroup | "protected"; kind: ChangeKind | null }
   | { type: "CHANGE_SCHEDULED"; group: ChangeGroup; kind: ChangeKind; effectiveAt: Instant }
-  | { type: "REST_DAY_APPROVED"; date: LocalDate; kind: RestDay["kind"] };
+  | { type: "REST_DAY_APPROVED"; date: LocalDate; kind: RestDay["kind"] }
+  | { type: "TZ_CHANGE_SCHEDULED"; toTz: string; effectiveAt: Instant }
+  | { type: "TZ_MISMATCH"; profileTz: string; deviceTz: string };
