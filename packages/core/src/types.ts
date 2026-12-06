@@ -79,7 +79,6 @@ export type Lockdown = {
   kind: "bankrupt" | "voluntary";
   startsAt: Instant;
   endsAt: Instant;
-  whitelist: string[];
 };
 
 export type Unlock = {

@@ -31,7 +31,7 @@ describe("bankruptcy", () => {
     expect(ledgerBalance(out.state.ledger)).toBe(0);
     expect(openDebts(out.state.tasks)).toHaveLength(0);
     expect(out.state.lockdowns).toEqual([
-      { kind: "bankrupt", startsAt: T, endsAt: "2026-12-09T17:00:00.000Z", whitelist: [] },
+      { kind: "bankrupt", startsAt: T, endsAt: "2026-12-09T17:00:00.000Z" },
     ]);
     expect(out.state.discipline).toEqual([{ kind: "bankruptcy", at: T }]);
     expect(out.state.streak).toEqual({ current: 0, best: 5 });
@@ -86,7 +86,6 @@ describe("bankruptcy", () => {
       kind: "bankrupt" as const,
       startsAt: "2026-12-07T17:00:00.000Z",
       endsAt: "2026-12-09T17:00:00.000Z",
-      whitelist: [],
     };
     expect(activeLockdown([lockdown], "2026-12-08T09:00:00.000Z")).toEqual(lockdown);
     expect(activeLockdown([lockdown], "2026-12-09T17:00:00.000Z")).toBeNull();
