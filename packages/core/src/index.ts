@@ -1,1 +1,2 @@
-export const PACKAGE = "@repo/core" as const;
+// Public API of @repo/core. Filled in as modules land.
+export {};
