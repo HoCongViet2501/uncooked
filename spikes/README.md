@@ -5,7 +5,7 @@ Throwaway code that checks risky technical assumptions. Results and decisions li
 Requires Node 22 (`nvm use`). Secrets come from the repo root `.env` and are never printed.
 
 ```
-pnpm -C spikes install
+pnpm -C spikes install --ignore-workspace   # spikes/ is not part of the root workspace
 pnpm -C spikes test
 pnpm -C spikes typecheck
 ```

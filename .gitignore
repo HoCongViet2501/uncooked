@@ -24,3 +24,6 @@ supabase/.temp/
 
 # Agent scratch
 .superpowers/
+
+# Build output
+.wxt/

@@ -1,0 +1,39 @@
+/** Local wall-clock time "HH:mm"; parsed with Luxon in packages/core. */
+export type LocalTime = `${number}${number}:${number}${number}`;
+
+/** Default rule constants. Source of truth: docs/rules-spec.md §1 (kept in sync by rules.test.ts). */
+export const RULES = {
+  MIN_WINDOW_MIN: 30,
+  EARLIEST_WINDOW_START: "01:00" as LocalTime,
+  MAX_COMMIT_HOURS_PER_DAY: 8,
+  SETTLE_LOCAL_TIME: "00:00" as LocalTime,
+  SETTLE_PENDING_GRACE_MIN: 15,
+  PLAN_SPREAD_MIN: 30,
+  BANKRUPTCY_MULTIPLIER: 3,
+  BANKRUPTCY_LOCKDOWN_H: 48,
+  ATTEMPTS_PER_TASK: 2,
+  OFFTASK_VOID_THRESHOLD: 3,
+  START_REMIND_MIN: 15,
+  START_VIOLATION_MIN: 30,
+  IDLE_REMIND_MIN: 15,
+  OVERTIME_FACTOR: 2,
+  EMERGENCY_WAIT_MIN: 30,
+  EMERGENCY_CONFIRM_WINDOW_MIN: 10,
+  EMERGENCY_OPEN_MIN: 15,
+  EMERGENCY_MAX_PER_7D: 2,
+  BUDGET_DEFAULT_MIN: 60,
+  RELAX_COOLDOWN_H: 72,
+  REST_NOTICE_H: 48,
+  REST_DAYS_PER_MONTH: 2,
+  SICK_DAYS_PER_MONTH: 1,
+  LOCKDOWN_MIN_H: 1,
+  LOCKDOWN_MAX_H: 12,
+  APPEALS_PER_7D: 1,
+  TZ_CHANGES_PER_MONTH: 2,
+  HEARTBEAT_INTERVAL_MIN: 5,
+  HEARTBEAT_GAP_VIOLATION_MIN: 15,
+  ABANDON_GAP_H: 72,
+  ABANDON_MIN_MISSED_WINDOWS: 2,
+} as const;
+
+export type Rules = typeof RULES;

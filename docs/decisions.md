@@ -2,6 +2,19 @@
 
 Short log of decisions: date, decision, reason. Newest first.
 
+## 2026-12-06 — M1 monorepo
+
+| Decision | Reason |
+|---|---|
+| Start M1 while M0 Phase B (user-driven measurements) is still open | M1 uses no spike result; Phase B only waits on user actions |
+| Internal packages export TypeScript source (`exports` → `src/index.ts`), no build step | Vite, Wrangler and WXT all bundle TS; no build output that can drift |
+| TypeScript `latest` (7.x) unless WXT/Vite tooling breaks; fall back to 6.x then | Native compiler; some tools may still need the old compiler API |
+| Time-of-day constants stay as `"HH:mm"` strings with the spec names (`EARLIEST_WINDOW_START`, `SETTLE_LOCAL_TIME`) | Matches `rules-spec.md` §1 one-to-one; core parses them with Luxon |
+| `ALWAYS_ALLOW` (`packages/config/blocking.ts`) moves to M11 | It depends on per-environment origins; M1 only needs §1 constants |
+| Extension popup uses React via `@wxt-dev/module-react` | Popup and blocked page (M11) share React with the web app |
+| React tests use `react-dom/server` `renderToString` | Enough for hello pages; no jsdom or testing-library yet |
+| Dependencies outside the chosen-library list: `@vitejs/plugin-react` (React support for Vite), `@wxt-dev/module-react` (React support for WXT), `@cloudflare/workers-types` (Workers types), `@types/react`, `@types/react-dom`, `@types/node` (types only) | Required glue for the chosen libraries; no runtime alternatives |
+
 ## 2026-12-06 — Tooling
 
 | Decision | Reason |

@@ -39,14 +39,20 @@ docs/
 Các lệnh dưới đây được tạo ở M1. Đổi lệnh nào thì cập nhật lại mục này.
 
 ```
+nvm use                           # Node 22 (.nvmrc); pnpm install refuses older Node
 pnpm install
-pnpm dev                          # chạy tất cả app
+pnpm dev                          # chạy tất cả app (api :8787, web :5173, extension wxt)
 pnpm test | pnpm typecheck | pnpm lint
+pnpm build
+pnpm format                       # Biome format --write
 pnpm --filter @repo/core test
-supabase start                    # Postgres + Auth local
 pnpm --filter api dev             # wrangler dev
-pnpm --filter extension dev       # wxt dev
+pnpm --filter web dev             # vite
+pnpm --filter extension dev       # wxt; Chrome 137+ không tự load extension: load .output/chrome-mv3-dev bằng tay
+supabase start                    # Postgres + Auth local (từ M4)
 ```
+
+Ghi chú: file config của tool (ví dụ `vite.config.ts`) không import `@repo/*` qua tên package, vì Node không nạp được source TS của package; dùng đường dẫn tương đối như trong `apps/web/vite.config.ts`. Spike cài riêng: `pnpm -C spikes install --ignore-workspace`.
 
 ## Quy ước code
 
