@@ -91,7 +91,19 @@ export type Unlock = {
 };
 
 export type StreakState = { current: number; best: number };
-export type DisciplineRecord = { id?: string; kind: "bankruptcy"; at: Instant };
+export type DisciplineRecord = {
+  id?: string;
+  kind: "bankruptcy" | "emergency_unlock" | "abandoned" | "sick_day";
+  at: Instant;
+};
+
+export type RestDay = {
+  id?: string;
+  date: LocalDate;
+  kind: "planned" | "sick";
+  status: "approved" | "cancelled";
+  requestedAt: Instant;
+};
 
 /** State changed by settlement (rules-spec §4–§7). */
 export type SettleState = {
@@ -164,4 +176,5 @@ export type CoreEvent =
   | { type: "STREAK_CHANGED"; from: number; to: number }
   | { type: "EMERGENCY_EXPIRED"; unlockId: string }
   | { type: "CHANGE_APPLIED"; group: ChangeGroup | "protected"; kind: ChangeKind | null }
-  | { type: "CHANGE_SCHEDULED"; group: ChangeGroup; kind: ChangeKind; effectiveAt: Instant };
+  | { type: "CHANGE_SCHEDULED"; group: ChangeGroup; kind: ChangeKind; effectiveAt: Instant }
+  | { type: "REST_DAY_APPROVED"; date: LocalDate; kind: RestDay["kind"] };
