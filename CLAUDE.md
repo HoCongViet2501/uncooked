@@ -39,14 +39,20 @@ docs/
 Các lệnh dưới đây được tạo ở M1. Đổi lệnh nào thì cập nhật lại mục này.
 
 ```
+nvm use                           # Node 22 (.nvmrc); pnpm install refuses older Node
 pnpm install
-pnpm dev                          # chạy tất cả app
+pnpm dev                          # chạy tất cả app (api :8787, web :5173, extension wxt)
 pnpm test | pnpm typecheck | pnpm lint
+pnpm build
+pnpm format                       # Biome format --write
 pnpm --filter @repo/core test
-supabase start                    # Postgres + Auth local
 pnpm --filter api dev             # wrangler dev
-pnpm --filter extension dev       # wxt dev
+pnpm --filter web dev             # vite --configLoader runner
+pnpm --filter extension dev       # wxt; Chrome 137+ không tự load extension: load .output/chrome-mv3-dev bằng tay
+supabase start                    # Postgres + Auth local (từ M4)
 ```
+
+Ghi chú: Vite và Vitest của `apps/web` chạy với `--configLoader runner` vì `vite.config.ts` import `@repo/config` (package xuất source TS).
 
 ## Quy ước code
 

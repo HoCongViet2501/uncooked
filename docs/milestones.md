@@ -43,14 +43,14 @@ Xong thì chạy typecheck, lint, test, đánh dấu checklist của M<x> và t�
 
 **Phụ thuộc:** M0
 
-- [ ] pnpm workspaces + Turborepo, TypeScript strict (`tsconfig` dùng chung), Biome (lint + format), Vitest
-- [ ] `apps/web`: Vite + React + TanStack Router, trang hello
-- [ ] `apps/api`: Hono trên Workers, `GET /health`, `wrangler.toml`
-- [ ] `apps/extension`: WXT, popup hello
-- [ ] `packages/{core,playbooks,ai,verifiers,voice,config,db}` rỗng nhưng build và test được
-- [ ] `packages/config`: `APP_NAME = "Uncooked"`, `PERSONA_NAME = "Chef"`, toàn bộ hằng số ở mục 1 của rules-spec
+- [x] pnpm workspaces + Turborepo, TypeScript strict (`tsconfig` dùng chung), Biome (lint + format), Vitest
+- [x] `apps/web`: Vite + React + TanStack Router, trang hello
+- [x] `apps/api`: Hono trên Workers, `GET /health`, `wrangler.toml`
+- [x] `apps/extension`: WXT, popup hello
+- [x] `packages/{core,playbooks,ai,verifiers,voice,config,db}` rỗng nhưng build và test được
+- [x] `packages/config`: `APP_NAME = "Uncooked"`, `PERSONA_NAME = "Chef"`, toàn bộ hằng số ở mục 1 của rules-spec
 - [ ] `.env.example`, GitHub Actions chạy typecheck, lint, test
-- [ ] Các script trong `package.json` gốc: `dev`, `build`, `test`, `typecheck`, `lint`
+- [x] Các script trong `package.json` gốc: `dev`, `build`, `test`, `typecheck`, `lint`
 
 **Hoàn thành khi:** `pnpm i && pnpm typecheck && pnpm lint && pnpm test` chạy xanh trên CI; ba app chạy được ở chế độ dev.
 
@@ -178,6 +178,8 @@ Xong thì chạy typecheck, lint, test, đánh dấu checklist của M<x> và t�
 - [ ] Gọi `computeEnforcement` từ core; rule DNR cho danh sách đen/trắng
 - [ ] Trang chặn: task hiện tại, nợ, đồng hồ, luồng mở khẩn cấp
 - [ ] Đếm ngân sách giải trí (`ENF-12`)
+
+**Ghi chú:** `ALWAYS_ALLOW` (`packages/config/blocking.ts`) chuyển từ M1 sang đây vì phụ thuộc origin theo môi trường (decisions 2026-12-06).
 
 ---
 
