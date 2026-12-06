@@ -41,7 +41,16 @@ const emergency: Unlock = {
 
 function enf(over: Partial<EnforcementInput>, now: string): EnforcementStatus {
   return computeEnforcement(
-    { today, tasks: [], lockdowns: [], unlocks: [], budgetUsedMin: 0, budgetMin: 60, ...over },
+    {
+      today,
+      tasks: [],
+      lockdowns: [],
+      unlocks: [],
+      budgetUsedMin: 0,
+      budgetMin: 60,
+      contractStatus: "active",
+      ...over,
+    },
     now,
   );
 }
@@ -98,7 +107,15 @@ describe("computeEnforcement", () => {
     const ny = makeDay("2026-11-01", "America/New_York"); // 20:00–21:00 EST = 01:00Z–02:00Z next day
     expect(
       computeEnforcement(
-        { today: ny, tasks: [], lockdowns: [], unlocks: [], budgetUsedMin: 0, budgetMin: 60 },
+        {
+          today: ny,
+          tasks: [],
+          lockdowns: [],
+          unlocks: [],
+          budgetUsedMin: 0,
+          budgetMin: 60,
+          contractStatus: "active",
+        },
         "2026-11-02T01:30:00.000Z",
       ),
     ).toBe("WINDOW_LOCK");

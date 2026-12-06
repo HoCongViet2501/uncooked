@@ -143,6 +143,17 @@ export type SettleState = {
 
 export type BlockMode = "blacklist" | "whitelist";
 
+export type ContractStatus = "draft" | "active" | "terminated" | "abandoned";
+/** Lifecycle fields of a contract (rules-spec §17). */
+export type ContractLife = {
+  status: ContractStatus;
+  signedAt: Instant;
+  lastWarningSentAt: Instant | null;
+};
+
+/** An outbox row; `key` dedupes due signals (rules-spec §0). */
+export type Notification = { id?: string; kind: string; key: string | null; createdAt: Instant };
+
 export type ContractTerms = {
   schedule: ScheduleWindow[];
   tasksPerHour: number;
@@ -214,6 +225,9 @@ export type CoreEvent =
   | { type: "EMERGENCY_EXPIRED"; unlockId: string }
   | { type: "LOCKDOWN_STARTED"; endsAt: Instant }
   | { type: "APPEAL_RESOLVED"; taskId: string; won: boolean }
+  | { type: "CONTRACT_ABANDONED" }
+  | { type: "CONTRACT_TERMINATED" }
+  | { type: "LAST_WARNING"; channel: "email" | "page" }
   | { type: "CHANGE_APPLIED"; group: ChangeGroup | "protected"; kind: ChangeKind | null }
   | { type: "CHANGE_SCHEDULED"; group: ChangeGroup; kind: ChangeKind; effectiveAt: Instant }
   | { type: "REST_DAY_APPROVED"; date: LocalDate; kind: RestDay["kind"] }

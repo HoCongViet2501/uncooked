@@ -5,6 +5,7 @@ import { err, ok, type Result } from "./result";
 import { inHalfOpen } from "./time";
 import type {
   BlockMode,
+  ContractStatus,
   DaySnapshot,
   EnforcementStatus,
   Instant,
@@ -22,6 +23,8 @@ export type EnforcementInput = {
   /** Budget minutes used on `today` (stored per day, so a new day starts at 0). */
   budgetUsedMin: number;
   budgetMin: number;
+  /** A contract that is no longer active blocks nothing (EXIT-01). */
+  contractStatus: ContractStatus;
 };
 
 function emergencyActive(unlocks: Unlock[], now: Instant): boolean {
@@ -36,6 +39,7 @@ function emergencyActive(unlocks: Unlock[], now: Instant): boolean {
 
 /** First matching state in priority order (rules-spec §8). */
 export function computeEnforcement(input: EnforcementInput, now: Instant): EnforcementStatus {
+  if (input.contractStatus !== "active") return "FREE";
   const lockdown = activeLockdown(input.lockdowns, now);
   if (lockdown?.kind === "voluntary") return "LOCKDOWN_WHITELIST";
   if (lockdown?.kind === "bankrupt") return "LOCKDOWN_BANKRUPT";

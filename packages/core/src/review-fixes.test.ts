@@ -125,6 +125,7 @@ describe("review fixes: countQuotaMet conditions (rules-spec §4)", () => {
       unlocks: [],
       budgetUsedMin: 0,
       budgetMin: 60,
+      contractStatus: "active" as const,
     };
     expect(computeEnforcement(input, "2026-12-07T13:30:00.000Z")).toBe("WINDOW_LOCK");
     expect(computeEnforcement(input, "2026-12-07T13:50:00.000Z")).toBe("BUDGET");

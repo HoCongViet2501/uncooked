@@ -161,6 +161,7 @@ describe("timezone changes", () => {
           unlocks: [],
           budgetUsedMin: 0,
           budgetMin: 60,
+          contractStatus: "active",
         },
         gap,
       );

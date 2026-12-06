@@ -202,6 +202,7 @@ describe("ENF-20", () => {
     unlocks: [],
     budgetUsedMin: 0,
     budgetMin: 60,
+    contractStatus: "active",
   });
   const ctx = { alwaysAllow: ["app.example"], sessionAllowed: [] };
 

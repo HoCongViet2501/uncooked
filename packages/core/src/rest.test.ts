@@ -162,6 +162,7 @@ describe("sick days", () => {
         unlocks: [],
         budgetUsedMin: 0,
         budgetMin: 60,
+        contractStatus: "active",
       },
       "2026-12-07T13:30:00.000Z",
     );
