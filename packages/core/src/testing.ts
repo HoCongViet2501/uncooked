@@ -28,6 +28,8 @@ export function makeTask(overrides: Partial<Task> = {}): Task {
     passedAt: null,
     allowedDomains: [],
     submissions: [],
+    timeboxMin: 35,
+    quizVersion: 0,
     ...overrides,
   };
 }

@@ -65,6 +65,19 @@ export type Task = {
   passedAt: Instant | null;
   allowedDomains: string[];
   submissions: Submission[];
+  timeboxMin: number;
+  /** Quiz set of the current attempt; a retry starts with attempts + 1 (ATT-03). */
+  quizVersion: number;
+};
+
+/** A work session; open while endedAt is null and its task is active (rules-spec §0). */
+export type Session = {
+  id?: string;
+  taskId: string;
+  startedAt: Instant;
+  endedAt: Instant | null;
+  violationCount: number;
+  overtimeAt: Instant | null;
 };
 
 export type LedgerReason = "unfinished" | "failed" | "paid" | "bankrupt";
@@ -188,4 +201,16 @@ export type CoreEvent =
   | { type: "CHANGE_SCHEDULED"; group: ChangeGroup; kind: ChangeKind; effectiveAt: Instant }
   | { type: "REST_DAY_APPROVED"; date: LocalDate; kind: RestDay["kind"] }
   | { type: "TZ_CHANGE_SCHEDULED"; toTz: string; effectiveAt: Instant }
-  | { type: "TZ_MISMATCH"; profileTz: string; deviceTz: string };
+  | { type: "TZ_MISMATCH"; profileTz: string; deviceTz: string }
+  | {
+      type: "VIOLATION";
+      kind: "off_task";
+      key: string;
+      taskId: string;
+      domain: string;
+      count: number;
+    }
+  | { type: "VIOLATION"; kind: "late_start"; key: string; date: LocalDate; windowId: string }
+  | { type: "VIOLATION"; kind: "heartbeat_gap"; key: string; gapStartedAt: Instant }
+  | { type: "SESSION_VOIDED"; taskId: string }
+  | { type: "OVERTIME_FLAGGED"; taskId: string };

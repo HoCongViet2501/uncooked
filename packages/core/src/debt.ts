@@ -160,6 +160,8 @@ export function applyVerdict<S extends DebtState>(
     passedAt: null,
     allowedDomains: task.allowedDomains,
     submissions: [],
+    timeboxMin: task.timeboxMin,
+    quizVersion: 0,
   });
   if (!task.isDebt) ledger.push({ taskId: v.taskId, delta: 1, reason: "failed", at: v.verdictAt });
   events.push({ type: "TASK_VARIANT_REQUESTED", originTaskId: v.taskId, debtSince });
