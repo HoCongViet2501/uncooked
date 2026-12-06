@@ -106,6 +106,8 @@ Xong thì chạy typecheck, lint, test, đánh dấu checklist của M<x> và t�
 - [ ] Seed dữ liệu dev; sinh type vào `packages/db`
 - [ ] Test RLS trên Supabase local: user A không đọc hoặc ghi được dữ liệu của user B
 
+**Ghi chú (từ M2b):** thêm `sessions.overtime_at`; `notifications.dedupe_key` với unique `(user_id, kind, dedupe_key)`; `debt_ledger.reason` có thêm `appeal`; `submissions.verifier` là verifier trượt đầu tiên; core định danh lần nộp bằng `(task_id, attempt_no)` nên `appeals` cần map sang `submission_id`.
+
 ---
 
 ## M5 — Auth, khung ứng dụng, i18n

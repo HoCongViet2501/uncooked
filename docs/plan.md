@@ -211,15 +211,15 @@ Hàm `computeEnforcement(state, now)` trả về trạng thái đầu tiên kh�
 | 1 | `LOCKDOWN_WHITELIST` | Đang trong phiên nhốt | Chỉ mở các domain trong danh sách trắng và domain của task |
 | 2 | `LOCKDOWN_BANKRUPT` | Đang trong 48 giờ sau phá sản | Khóa danh sách đen, không có mở khẩn cấp |
 | 3 | `EMERGENCY` | Đang trong 15 phút mở khẩn cấp | Mở |
-| 4 | `DEBT_LOCK` | Nợ > 0 | Khóa danh sách đen 24/7 |
-| 5 | `WINDOW_LOCK` | Trong khung giờ, chưa đủ quota hoặc hết ngân sách | Khóa theo chế độ của hợp đồng |
+| 4 | `DEBT_LOCK` | Nợ > 0, ngoài khung giờ | Khóa danh sách đen 24/7 |
+| 5 | `WINDOW_LOCK` | Trong khung giờ, còn nợ, chưa đủ quota hoặc hết ngân sách | Khóa theo chế độ của hợp đồng |
 | 6 | `BUDGET` | Trong khung giờ, đủ quota, còn ngân sách | Mở và đếm phút đã dùng |
 | 7 | `FREE` | Ngoài khung giờ, ngày nghỉ, ngày có quota 0 | Mở |
 
 **Chính sách chặn**
 
 - **Danh sách đen:** mọi hợp đồng bắt buộc có (ít nhất 1 mục), kể cả khi dùng chế độ danh sách trắng.
-- **Chế độ danh sách trắng:** chỉ áp dụng ở `WINDOW_LOCK` và `LOCKDOWN_WHITELIST`. `DEBT_LOCK` và `LOCKDOWN_BANKRUPT` luôn chỉ chặn danh sách đen, nên còn nợ thì user vẫn dùng được các trang bình thường ngoài khung giờ.
+- **Chế độ danh sách trắng:** chỉ áp dụng ở `WINDOW_LOCK` và `LOCKDOWN_WHITELIST`. Trong khung giờ có quota, còn nợ vẫn là `WINDOW_LOCK` nên danh sách trắng vẫn áp dụng. `DEBT_LOCK` (nợ, ngoài khung giờ) và `LOCKDOWN_BANKRUPT` chỉ chặn danh sách đen, nên còn nợ thì user vẫn dùng được các trang bình thường ngoài khung giờ.
 - **Luôn cho phép, ở mọi trạng thái:** origin của web app, API, trang của extension và domain đăng nhập OAuth (`ALWAYS_ALLOW`).
 - **Trong phiên làm:** `allowedDomains` của task đang làm luôn được mở, kể cả khi nằm trong danh sách đen.
 
@@ -596,7 +596,7 @@ Mọi bảng chứa dữ liệu user đều có cột `user_id`, kể cả bản
 | `tasks` | id, contract_id, user_id, date, window_id, task_type, candidate_id, title, why, instructions (jsonb), timebox_min, difficulty, acceptance (jsonb), verify (jsonb), status, attempts, quiz_version, is_debt, debt_since, origin_task_id, cancel_reason, session_code, started_at, due_at, passed_at, model, prompt_version | |
 | `quizzes` | id, task_id, user_id, version, items (jsonb, có đáp án), answers (jsonb), score, passed | Không trả đáp án về client. Mỗi lần thử lại tạo một `version` mới |
 | `submissions` | id, task_id, user_id, attempt_no, kind, payload (jsonb), storage_path, submitted_at, verdict, verdict_at, score, feedback, verifier | `submitted_at` dùng để xét đủ quota |
-| `sessions` | id, task_id, user_id, started_at, ended_at, violation_count | |
+| `sessions` | id, task_id, user_id, started_at, ended_at, violation_count, overtime_at | Phiên mở = `ended_at` trống và task đang `active`. `overtime_at` gắn cờ quá giờ một lần mỗi phiên |
 | `violations` | id, user_id, session_id (nullable), kind, domain, window_date, window_id, gap_started_at, at | Chỉ lưu domain, không lưu URL đầy đủ. `session_id` để trống với `late_start` và `heartbeat_gap`. Unique `(user_id, window_date, window_id)` khi `kind = late_start`; unique `(user_id, gap_started_at)` khi `kind = heartbeat_gap` |
 | `debt_ledger` | id, contract_id, user_id, task_id, delta, reason, at | Nhật ký kiểm toán. Tổng các delta phải luôn bằng số task nợ đang mở |
 | `unlocks` | id, user_id, kind (`emergency`), status (`pending`/`granted`/`expired`), requested_at, eligible_at, granted_at, expires_at | |
@@ -607,7 +607,7 @@ Mọi bảng chứa dữ liệu user đều có cột `user_id`, kể cả bản
 | `usage_daily` | user_id, date, distraction_minutes, budget_used_min | Dùng cho gương thời gian và báo cáo |
 | `weekly_reports` | id, user_id, week_start, stats (jsonb), forecast (jsonb), message | |
 | `appeals` | id, user_id, submission_id, requested_at, result, resolved_at | Khiếu nại 1 lần trong 7 ngày trượt |
-| `notifications` | id, user_id, contract_id, kind, channel, payload (jsonb), status, created_at, sent_at | Outbox. Bộ lọc chặn mọi thông báo của hợp đồng không còn `active`, trừ đúng một `last_warning`. Unique `(contract_id, kind)` khi `kind = last_warning` |
+| `notifications` | id, user_id, contract_id, kind, dedupe_key, channel, payload (jsonb), status, created_at, sent_at | Outbox. Bộ lọc chặn mọi thông báo của hợp đồng không còn `active`, trừ đúng một `last_warning`. Unique `(contract_id, kind)` khi `kind = last_warning`; unique `(user_id, kind, dedupe_key)` khi `dedupe_key` có giá trị (nhắc theo khung giờ, `PLAN_MISSING`) |
 
 ---
 
