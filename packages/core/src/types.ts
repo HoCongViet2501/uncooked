@@ -104,6 +104,46 @@ export type SettleState = {
 };
 
 export type BlockMode = "blacklist" | "whitelist";
+
+export type ContractTerms = {
+  schedule: ScheduleWindow[];
+  tasksPerHour: number;
+  deadline: LocalDate;
+  goal: unknown;
+  playbook: { slug: string; version: number };
+  blockMode: BlockMode;
+  blacklist: string[];
+  whitelist: string[];
+  budgetMin: number;
+  /** Fields outside the CHG classification table (CHG-10), e.g. level. */
+  extra: Record<string, unknown>;
+};
+
+export type ChangeGroup = "schedule" | "blocking";
+export type ChangeKind = "tighten" | "relax";
+
+export type ChangeOp =
+  | { op: "setWindow"; window: ScheduleWindow }
+  | { op: "removeWindow"; windowId: string }
+  | { op: "set"; field: "tasksPerHour"; value: number }
+  | { op: "set"; field: "deadline"; value: LocalDate }
+  | { op: "set"; field: "goal"; value: unknown }
+  | { op: "set"; field: "playbook"; value: { slug: string; version: number } }
+  | { op: "set"; field: "blockMode"; value: BlockMode }
+  | { op: "set"; field: "budgetMin"; value: number }
+  | { op: "setExtra"; key: string; value: unknown }
+  | { op: "addDomain" | "removeDomain"; list: "blacklist" | "whitelist"; domain: string };
+
+export type ContractChange = {
+  id?: string;
+  group: ChangeGroup;
+  kind: ChangeKind;
+  ops: ChangeOp[];
+  requestedAt: Instant;
+  effectiveAt: Instant;
+  appliedAt: Instant | null;
+  cancelledAt: Instant | null;
+};
 export type EnforcementStatus =
   | "LOCKDOWN_WHITELIST"
   | "LOCKDOWN_BANKRUPT"
@@ -122,4 +162,6 @@ export type CoreEvent =
   | { type: "TASK_VARIANT_REQUESTED"; originTaskId: string; debtSince: LocalDate }
   | { type: "BANKRUPTCY"; date: LocalDate; cancelledTaskIds: string[]; lockdownEndsAt: Instant }
   | { type: "STREAK_CHANGED"; from: number; to: number }
-  | { type: "EMERGENCY_EXPIRED"; unlockId: string };
+  | { type: "EMERGENCY_EXPIRED"; unlockId: string }
+  | { type: "CHANGE_APPLIED"; group: ChangeGroup | "protected"; kind: ChangeKind | null }
+  | { type: "CHANGE_SCHEDULED"; group: ChangeGroup; kind: ChangeKind; effectiveAt: Instant };
