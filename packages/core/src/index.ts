@@ -1,5 +1,22 @@
-// Public API of @repo/core: pure rule functions (rules-spec v3.1). No I/O, no clock.
+// Public API of @repo/core: pure rule functions (rules-spec v3.2). No I/O, no clock.
+export { type AlertInput, windowAlerts } from "./alerts";
+export {
+  type AppealContext,
+  type AppealResult,
+  type AppealState,
+  requestAppeal,
+  resolveAppeal,
+} from "./appeal";
 export { applyBankruptcy, bankruptcyThreshold } from "./bankruptcy";
+export {
+  applyDueChanges,
+  type ChangeInput,
+  cancelChange,
+  changeProtectedBlocks,
+  effectiveTerms,
+  requestChange,
+} from "./contract";
+export { dayAt, dayFor } from "./days";
 export {
   applyVerdict,
   checkStartOrder,
@@ -7,7 +24,14 @@ export {
   ledgerBalance,
   openDebts,
   type Verdict,
+  type VerdictContext,
 } from "./debt";
+export {
+  confirmEmergency,
+  type EmergencyState,
+  expireUnlocks,
+  requestEmergency,
+} from "./emergency";
 export {
   type BlockContract,
   type BlockPolicy,
@@ -18,9 +42,26 @@ export {
   tickBudget,
   validateBlocklist,
 } from "./enforcement";
-export { activeLockdown } from "./lockdown";
+export {
+  canSend,
+  checkAbandonment,
+  type ExitState,
+  enqueueNotification,
+  exitViaUninstall,
+  type HeartbeatInput,
+  heartbeatGap,
+  terminateContract,
+} from "./exit";
+export {
+  checkFeasibility,
+  committedHours,
+  type Feasibility,
+  type FeasibilityInput,
+} from "./feasibility";
+export { activeLockdown, cancelLockdown, startLockdown } from "./lockdown";
 export {
   buildDaySnapshot,
+  type ContractSetup,
   checkPlanMissing,
   completePlan,
   newDayPlan,
@@ -29,8 +70,10 @@ export {
   type RolloverState,
   rolloverStep,
   type SnapshotInput,
+  startContract,
 } from "./plan";
 export {
+  isValidWindowTime,
   quotaForDay,
   quotaRef,
   type ScheduleError,
@@ -38,8 +81,27 @@ export {
   validateSchedule,
 } from "./quota";
 export { countQuotaMet } from "./quota-met";
+export {
+  cancelRestDay,
+  isRestDay,
+  type RestInput,
+  requestRestDay,
+  requestSickDay,
+  type SickDayState,
+} from "./rest";
 export type { Output, Result } from "./result";
+export {
+  combineVerifierResults,
+  openSession,
+  recordOffTask,
+  sessionAllowedDomains,
+  sessionTick,
+  startTask,
+  submitTask,
+  type WorkState,
+} from "./session";
 export { canSettle, type SettleInput, settleDay } from "./settle";
 export { emergencyInDay, nextStreak, type StreakInput, streakOnEmergencyGranted } from "./streak";
 export { localDate, settlementInstant } from "./time";
+export { checkTimezoneMismatch, requestTimezoneChange, timezoneAt } from "./timezone";
 export type * from "./types";
