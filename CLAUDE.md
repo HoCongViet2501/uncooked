@@ -47,12 +47,12 @@ pnpm build
 pnpm format                       # Biome format --write
 pnpm --filter @repo/core test
 pnpm --filter api dev             # wrangler dev
-pnpm --filter web dev             # vite --configLoader runner
+pnpm --filter web dev             # vite
 pnpm --filter extension dev       # wxt; Chrome 137+ không tự load extension: load .output/chrome-mv3-dev bằng tay
 supabase start                    # Postgres + Auth local (từ M4)
 ```
 
-Ghi chú: Vite và Vitest của `apps/web` chạy với `--configLoader runner` vì `vite.config.ts` import `@repo/config` (package xuất source TS).
+Ghi chú: file config của tool (ví dụ `vite.config.ts`) không import `@repo/*` qua tên package, vì Node không nạp được source TS của package; dùng đường dẫn tương đối như trong `apps/web/vite.config.ts`. Spike cài riêng: `pnpm -C spikes install --ignore-workspace`.
 
 ## Quy ước code
 
