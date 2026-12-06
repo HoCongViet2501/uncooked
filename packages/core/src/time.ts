@@ -79,6 +79,10 @@ export function nominalMinutes(start: LocalTime, end: LocalTime): number {
   return minutesOfDay(end) - minutesOfDay(start);
 }
 
+export function addMillis(at: Instant, ms: number): Instant {
+  return toInstant(fromInstant(at).plus({ milliseconds: ms }));
+}
+
 export function addMinutes(at: Instant, minutes: number): Instant {
   return toInstant(fromInstant(at).plus({ minutes }));
 }
