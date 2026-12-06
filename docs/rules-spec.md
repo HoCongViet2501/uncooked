@@ -17,6 +17,8 @@
 - "Đủ quota hôm nay" trong ngày (`ENF-08`, `ENF-09`) dùng cùng định nghĩa ở §4 với mốc là `now`.
 - Ngân sách giải trí lưu theo ngày; ngày mới bắt đầu từ 0 (`ENF-12`).
 - Khung giờ được kết thúc lúc nửa đêm, ghi là `24:00` (`QUOTA-16`); `00:00` ở giờ kết thúc là vắt qua nửa đêm.
+- Giờ địa phương xuất hiện hai lần lấy lần đầu (`QUOTA-14`).
+- Kết quả chấm chỉ tính cho D nếu đến trước `T(D) + 15 phút`, kể cả khi quyết toán chạy muộn hơn; task của D nhận kết quả "muộn" (nộp từ `T(D)` trở đi hoặc kết quả sau `T(D) + 15 phút`) được coi là nợ từ `T(D)` dù quyết toán đã chạy hay chưa (`SETTLE-07`, `SETTLE-10`).
 - `validateSchedule` trả cả `DAILY_CAP` và `OVERLAPS_PROTECTED` (test mang ID `FEAS-04`, `FEAS-05`, `FEAS-08`).
 
 ### Thay đổi ở v3
@@ -145,7 +147,7 @@ Ngoài ra, tổng thời lượng khung giờ của một ngày tối đa 8 gi�
 **Công thức**
 
 - `tasksForWindow(w) = max(1, floor(hours(w) × tasksPerHour))`, trong đó `hours(w)` là **độ dài danh nghĩa** theo lịch tuần (`end_time − start_time`), không phụ thuộc giờ mùa hè.
-- Thời điểm thực của khung (dùng cho chặn, nhắc, heartbeat) tính bằng Luxon; giờ địa phương không tồn tại được dời tới theo cách của Luxon.
+- Thời điểm thực của khung (dùng cho chặn, nhắc, heartbeat) tính bằng Luxon; giờ địa phương không tồn tại được dời tới theo cách của Luxon. Giờ địa phương xuất hiện hai lần (ngày đổi về giờ chuẩn) lấy **lần đầu**, để khung giữ đúng độ dài thực như `QUOTA-14`.
 - `quota(D)` = 0 nếu D là ngày nghỉ hoặc ngày ốm đã duyệt; ngược lại bằng tổng `tasksForWindow` của các khung trong snapshot của D.
 - `quotaRef(D) = max(1, ceil(Σ quota của 7 ngày trong lịch tuần đang áp dụng cho D / 7))`
 

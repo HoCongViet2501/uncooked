@@ -112,7 +112,7 @@ describe("settleDay", () => {
     });
     const paid = applyVerdict(
       out.state,
-      { taskId: pending.id ?? "", verdict: "pass", verdictAt: addMinutes(T, 20) },
+      { taskId: pending.id ?? "", attemptNo: 1, verdict: "pass", verdictAt: addMinutes(T, 20) },
       { tz: VN },
     );
     expect(paid.events).toEqual([{ type: "DEBT_PAID", taskId: pending.id }]);
@@ -152,7 +152,7 @@ describe("settleDay", () => {
     );
     const paid = applyVerdict(
       { ...out.state, tasks: resubmitted },
-      { taskId: task.id ?? "", verdict: "pass", verdictAt: addMinutes(T, 3) },
+      { taskId: task.id ?? "", attemptNo: 1, verdict: "pass", verdictAt: addMinutes(T, 3) },
       { tz: VN },
     );
     expect(paid.events).toEqual([{ type: "DEBT_PAID", taskId: task.id }]);

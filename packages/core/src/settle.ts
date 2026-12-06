@@ -42,7 +42,9 @@ export function settleDay(
   if (!canSettle(input, now)) return err("WAITING_FOR_VERDICT");
 
   const events: CoreEvent[] = [];
-  const quotaMet = countQuotaMet(day, input.tasks, T, now) >= day.quota;
+  const graceEnd = addMinutes(T, RULES.SETTLE_PENDING_GRACE_MIN);
+  const verdictBy = isBefore(now, graceEnd) ? now : graceEnd;
+  const quotaMet = countQuotaMet(day, input.tasks, T, verdictBy) >= day.quota;
 
   const newLedger: LedgerEntry[] = [];
   const tasks = input.tasks.map((t) => {

@@ -59,12 +59,18 @@ const DST_SHIFTS_MIN = [60, 30];
  */
 export function localTimeToInstant(date: LocalDate, time: LocalTime, tz: string): Instant {
   if (time === MIDNIGHT_END) return localMidnight(addDays(date, 1), tz);
-  const wall = `${date}T${time}`;
-  const dt = DateTime.fromISO(wall, { zone: tz });
-  if (!dt.isValid) throw new Error(`Invalid local time ${wall} in ${tz}`);
+  const dt = DateTime.fromISO(`${date}T${time}`, { zone: tz });
+  if (!dt.isValid) throw new Error(`Invalid local time ${date}T${time} in ${tz}`);
   for (const shift of DST_SHIFTS_MIN) {
-    const earlier = dt.minus({ minutes: shift });
-    if (earlier.toFormat("yyyy-MM-dd'T'HH:mm") === wall) return toInstant(earlier);
+    const earlier: DateTime = dt.minus({ minutes: shift });
+    // Numeric comparison: formatted strings depend on the default locale's digits.
+    if (
+      earlier.toISODate() === dt.toISODate() &&
+      earlier.hour === dt.hour &&
+      earlier.minute === dt.minute
+    ) {
+      return toInstant(earlier);
+    }
   }
   return toInstant(dt);
 }

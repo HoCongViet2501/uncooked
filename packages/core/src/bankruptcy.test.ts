@@ -74,7 +74,12 @@ describe("bankruptcy", () => {
     const state = makeSettleState(makeDay("2026-12-07", VN), [...debts(5), failing]);
     const out = applyVerdict(
       state,
-      { taskId: failing.id ?? "", verdict: "fail", verdictAt: "2026-12-07T11:05:00.000Z" },
+      {
+        taskId: failing.id ?? "",
+        attemptNo: 2,
+        verdict: "fail",
+        verdictAt: "2026-12-07T11:05:00.000Z",
+      },
       { tz: VN },
     );
     expect(openDebts(out.state.tasks)).toHaveLength(6);

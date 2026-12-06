@@ -63,7 +63,12 @@ describe("applyVerdict", () => {
     const debt = submitted("2026-12-08T10:00:00.000Z", { isDebt: true, debtSince: "2026-12-07" });
     const out = applyVerdict(
       { tasks: [debt], ledger: [] },
-      { taskId: debt.id ?? "", verdict: "pass", verdictAt: "2026-12-08T10:05:00.000Z" },
+      {
+        taskId: debt.id ?? "",
+        attemptNo: 1,
+        verdict: "pass",
+        verdictAt: "2026-12-08T10:05:00.000Z",
+      },
       { tz: VN },
     );
     expect(out.state.tasks[0]).toMatchObject({
@@ -78,10 +83,15 @@ describe("applyVerdict", () => {
 
   it("DEBT-04: a regular task failing its second attempt becomes a debt variant (Vietnam)", () => {
     // 2026-12-07T17:30Z is 00:30 on 2026-12-08 in Vietnam.
-    const task = failedOnce("2026-12-07T17:00:00.000Z");
+    const task = failedOnce("2026-12-07T17:00:00.000Z", { date: "2026-12-08" });
     const out = applyVerdict(
       { tasks: [task], ledger: [] },
-      { taskId: task.id ?? "", verdict: "fail", verdictAt: "2026-12-07T17:30:00.000Z" },
+      {
+        taskId: task.id ?? "",
+        attemptNo: 2,
+        verdict: "fail",
+        verdictAt: "2026-12-07T17:30:00.000Z",
+      },
       { tz: VN },
     );
     expect(out.state.tasks[0]?.status).toBe("failed");
@@ -107,7 +117,12 @@ describe("applyVerdict", () => {
     const task = failedOnce("2026-12-07T17:00:00.000Z");
     const out = applyVerdict(
       { tasks: [task], ledger: [] },
-      { taskId: task.id ?? "", verdict: "fail", verdictAt: "2026-12-07T17:30:00.000Z" },
+      {
+        taskId: task.id ?? "",
+        attemptNo: 2,
+        verdict: "fail",
+        verdictAt: "2026-12-07T17:30:00.000Z",
+      },
       { tz: NY },
     );
     expect(out.state.tasks[1]?.debtSince).toBe("2026-12-07");
@@ -120,7 +135,12 @@ describe("applyVerdict", () => {
     ];
     const out = applyVerdict(
       { tasks: [debt], ledger },
-      { taskId: debt.id ?? "", verdict: "fail", verdictAt: "2026-12-08T10:05:00.000Z" },
+      {
+        taskId: debt.id ?? "",
+        attemptNo: 2,
+        verdict: "fail",
+        verdictAt: "2026-12-08T10:05:00.000Z",
+      },
       { tz: VN },
     );
     expect(out.state.tasks[1]).toMatchObject({
@@ -134,10 +154,15 @@ describe("applyVerdict", () => {
   });
 
   it("a failed first attempt returns the task to active", () => {
-    const task = submitted("2026-12-08T10:00:00.000Z");
+    const task = submitted("2026-12-08T10:00:00.000Z", { date: "2026-12-08" });
     const out = applyVerdict(
       { tasks: [task], ledger: [] },
-      { taskId: task.id ?? "", verdict: "fail", verdictAt: "2026-12-08T10:05:00.000Z" },
+      {
+        taskId: task.id ?? "",
+        attemptNo: 1,
+        verdict: "fail",
+        verdictAt: "2026-12-08T10:05:00.000Z",
+      },
       { tz: VN },
     );
     expect(out.state.tasks).toHaveLength(1);
@@ -149,24 +174,11 @@ describe("applyVerdict", () => {
     expect(out.events).toEqual([]);
   });
 
-  it("a verdict for a cancelled task is ignored (rules-spec §0)", () => {
-    const task = submitted("2026-12-08T10:00:00.000Z", {
-      status: "cancelled",
-      cancelReason: "sick",
-    });
-    const state = { tasks: [task], ledger: [] };
-    const out = applyVerdict(
-      state,
-      { taskId: task.id ?? "", verdict: "pass", verdictAt: "2026-12-08T10:05:00.000Z" },
-      { tz: VN },
-    );
-    expect(out).toEqual({ state, events: [] });
-  });
-
   it("the same verdict applied twice is a no-op the second time", () => {
     const debt = submitted("2026-12-08T10:00:00.000Z", { isDebt: true, debtSince: "2026-12-07" });
     const verdict = {
       taskId: debt.id ?? "",
+      attemptNo: 1,
       verdict: "pass" as const,
       verdictAt: "2026-12-08T10:05:00.000Z",
     };
@@ -208,7 +220,12 @@ describe("debt and quota", () => {
     expect(invariantHolds(state.tasks, state.ledger)).toBe(true);
     state = applyVerdict(
       state,
-      { taskId: regular.id ?? "", verdict: "fail", verdictAt: "2026-12-08T10:05:00.000Z" },
+      {
+        taskId: regular.id ?? "",
+        attemptNo: 2,
+        verdict: "fail",
+        verdictAt: "2026-12-08T10:05:00.000Z",
+      },
       { tz: VN },
     ).state;
     expect(invariantHolds(state.tasks, state.ledger)).toBe(true);
@@ -225,7 +242,7 @@ describe("debt and quota", () => {
     state = { ...state, tasks: [state.tasks[0] as Task, variant] };
     state = applyVerdict(
       state,
-      { taskId: "variant-1", verdict: "pass", verdictAt: "2026-12-08T12:05:00.000Z" },
+      { taskId: "variant-1", attemptNo: 1, verdict: "pass", verdictAt: "2026-12-08T12:05:00.000Z" },
       { tz: VN },
     ).state;
     expect(openDebts(state.tasks)).toHaveLength(0);

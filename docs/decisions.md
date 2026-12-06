@@ -15,6 +15,10 @@ Short log of decisions: date, decision, reason. Newest first.
 | Budget usage is stored per day; a new day starts at 0 | Matches `usage_daily`; "reset at settlement" needs no extra state |
 | `applyVerdict` (pass/fail with `ATTEMPTS_PER_TASK`) is built in M2a; ATT-* tests come in M2b | DEBT-03..05 need it |
 | A window may end at `24:00` (QUOTA-16); `00:00` as an end time means it crosses midnight | `[23:00, 24:00)` lies inside the day under half-open ranges |
+| Ambiguous local times (DST end) resolve to the earlier occurrence | QUOTA-14 requires 01:00–02:00 on the DST-end day to last 2 real hours; Luxon alone picks the later occurrence |
+| A verdict counts for D only if it arrives by `T(D) + 15 min`; a late verdict on a day-D task (submitted at or after `T(D)`, or graded after the wait) first turns the task into debt from `T(D)` (`+1 unfinished`, `TASK_DEBTED`), whether or not settlement has run | Settlement outcome and the ledger must not depend on cron timing or on which arrives first (review of M2a) |
+| `Verdict` carries `attemptNo`; a verdict for a cancelled task is recorded on its submission without changing status | Redelivered verdicts must not land on a later attempt; rules-spec §0 says cancelled tasks still record the result |
+| `@types/node` in packages/core is for tests (purity scan reads files) | Core source itself is barred from `node:*` by Biome |
 | Dependencies: `@types/luxon` (types for the chosen Luxon), `@vitest/coverage-v8` (M2a requires ≥ 90% line coverage of core) | Required by M2a |
 
 ## 2026-12-06 — M1 monorepo

@@ -1,6 +1,6 @@
 import { RULES } from "@repo/config";
 import { err, type Output, ok, type Result } from "./result";
-import { localDate, toMillis } from "./time";
+import { addMinutes, isBefore, localDate, settlementInstant, toMillis } from "./time";
 import type { CoreEvent, Instant, LedgerEntry, Task, TaskStatus } from "./types";
 
 const CLOSED: TaskStatus[] = ["passed", "failed", "cancelled"];
@@ -43,11 +43,35 @@ export function checkStartOrder(
 }
 
 export type DebtState = { tasks: Task[]; ledger: LedgerEntry[] };
-export type Verdict = { taskId: string; verdict: "pass" | "fail"; verdictAt: Instant };
+export type Verdict = {
+  taskId: string;
+  attemptNo: number;
+  verdict: "pass" | "fail";
+  verdictAt: Instant;
+};
 
 /**
- * Apply a grading result to the pending submission of a `submitted` task (DEBT-03..05).
- * Anything else (cancelled, closed, no pending submission) is ignored, so retries are no-ops.
+ * A day-D task whose submission came at or after T(D), or whose verdict came after the settlement
+ * wait, is a debt task by the time the verdict applies (SETTLE-07, SETTLE-10), whether or not
+ * settlement has run yet. Returns the settlement instant if so.
+ */
+function lateForItsDay(
+  task: Task,
+  submittedAt: Instant,
+  verdictAt: Instant,
+  tz: string,
+): Instant | null {
+  if (task.isDebt) return null;
+  const T = settlementInstant(task.date, tz);
+  const late =
+    !isBefore(submittedAt, T) || isBefore(addMinutes(T, RULES.SETTLE_PENDING_GRACE_MIN), verdictAt);
+  return late ? T : null;
+}
+
+/**
+ * Apply a grading result to one submission (matched by attemptNo) of a task (DEBT-03..05).
+ * Cancelled tasks only record the verdict (rules-spec §0). Anything already graded is a no-op,
+ * so retries and redeliveries change nothing.
  */
 export function applyVerdict<S extends DebtState>(
   state: S,
@@ -55,17 +79,31 @@ export function applyVerdict<S extends DebtState>(
   ctx: { tz: string },
 ): Output<S> {
   const index = state.tasks.findIndex((t) => t.id === v.taskId);
-  const task = state.tasks[index];
-  const pending = task?.submissions.findIndex((s) => s.verdict === null) ?? -1;
-  if (task === undefined || task.status !== "submitted" || pending < 0)
-    return { state, events: [] };
+  const original = state.tasks[index];
+  const pending =
+    original?.submissions.findIndex((s) => s.attemptNo === v.attemptNo && s.verdict === null) ?? -1;
+  const submission = original?.submissions[pending];
+  if (original === undefined || submission === undefined) return { state, events: [] };
 
-  const submissions = task.submissions.map((s, i) =>
+  const submissions = original.submissions.map((s, i) =>
     i === pending ? { ...s, verdict: v.verdict, verdictAt: v.verdictAt } : s,
   );
   const tasks = [...state.tasks];
+  if (original.status === "cancelled") {
+    tasks[index] = { ...original, submissions };
+    return { state: { ...state, tasks }, events: [] };
+  }
+  if (original.status !== "submitted") return { state, events: [] };
+
   const ledger = [...state.ledger];
   const events: CoreEvent[] = [];
+  let task = original;
+  const T = lateForItsDay(task, submission.submittedAt, v.verdictAt, ctx.tz);
+  if (T !== null) {
+    task = { ...task, isDebt: true, debtSince: task.date };
+    ledger.push({ taskId: v.taskId, delta: 1, reason: "unfinished", at: T });
+    events.push({ type: "TASK_DEBTED", taskId: v.taskId, debtSince: task.date });
+  }
 
   if (v.verdict === "pass") {
     tasks[index] = { ...task, submissions, status: "passed", passedAt: v.verdictAt };
@@ -78,7 +116,7 @@ export function applyVerdict<S extends DebtState>(
 
   if (task.attempts < RULES.ATTEMPTS_PER_TASK) {
     tasks[index] = { ...task, submissions, status: "active" };
-    return { state: { ...state, tasks }, events };
+    return { state: { ...state, tasks, ledger }, events };
   }
 
   const today = localDate(v.verdictAt, ctx.tz);
