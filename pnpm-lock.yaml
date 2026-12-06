@@ -21,11 +21,23 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11))
 
+  packages/ai: {}
+
   packages/config:
     devDependencies:
       '@types/node':
         specifier: ^26.6.11
         version: 26.6.11
+
+  packages/core: {}
+
+  packages/db: {}
+
+  packages/playbooks: {}
+
+  packages/verifiers: {}
+
+  packages/voice: {}
 
 packages:
 
