@@ -2,6 +2,21 @@
 
 Short log of decisions: date, decision, reason. Newest first.
 
+## 2026-12-06 — M2a spec questions (rules-spec v3.1)
+
+| Decision | Reason |
+|---|---|
+| Ledger reasons: `unfinished`, `failed` (DEBT-04), `paid`, `bankrupt` (BANK-01, one row per task) | Spec gave no reason for DEBT-04 and BANK-01; one row per task keeps `task_id` for audit |
+| A `submitted` task that becomes debt after the 15-min wait keeps `status = submitted` | The verdict can still arrive; it is then handled as a debt task |
+| Streak checks debt after the settlement's own new debt; emergency "in day D" means `granted_at ∈ [starts_at(D), T(D))` | One unambiguous rule; consistent with "a day with an emergency ends with streak 0" |
+| "Quota met" during the day (ENF-08/09) uses the §4 definition with `now` as the cutoff | Same counting rule everywhere |
+| DEBT-04 `debt_since` uses the tz of the snapshot that contains the verdict time | The day label must come from a snapshot, not the profile |
+| `validateSchedule` returns `DAILY_CAP` and `OVERLAPS_PROTECTED`; tests FEAS-04/05/08 live in M2a | The schedule validator needs them; M2b keeps the feasibility formula |
+| Budget usage is stored per day; a new day starts at 0 | Matches `usage_daily`; "reset at settlement" needs no extra state |
+| `applyVerdict` (pass/fail with `ATTEMPTS_PER_TASK`) is built in M2a; ATT-* tests come in M2b | DEBT-03..05 need it |
+| A window may end at `24:00` (QUOTA-16); `00:00` as an end time means it crosses midnight | `[23:00, 24:00)` lies inside the day under half-open ranges |
+| Dependencies: `@types/luxon` (types for the chosen Luxon), `@vitest/coverage-v8` (M2a requires ≥ 90% line coverage of core) | Required by M2a |
+
 ## 2026-12-06 — M1 monorepo
 
 | Decision | Reason |

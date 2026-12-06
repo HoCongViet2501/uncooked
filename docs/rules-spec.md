@@ -1,12 +1,23 @@
 # Uncooked — Rules spec
 
-> Nguồn sự thật cho `packages/core`. Phiên bản: **v3** · 05/12/2026
+> Nguồn sự thật cho `packages/core`. Phiên bản: **v3.1** · 06/12/2026
 
 **Cách dùng**
 
 - Mỗi luật có một ID (ví dụ `SETTLE-02`). **Mỗi ID phải có ít nhất một test, và tên test bắt đầu bằng ID đó.**
 - Khi code và spec lệch nhau: sửa spec trước (và ghi lý do vào `docs/decisions.md`), rồi mới sửa code.
 - Ví dụ trong file dùng múi giờ `Asia/Ho_Chi_Minh` (UTC+7, không có giờ mùa hè), trừ khi ghi khác.
+
+### Thay đổi ở v3.1
+
+- Ledger: `reason = failed` khi task thường trượt hết lượt (`DEBT-04`); `reason = bankrupt` khi phá sản (`BANK-01`). Tập `reason`: `unfinished`, `failed`, `paid`, `bankrupt`.
+- `DEBT-04`: `debt_since` là ngày địa phương theo `tz` của snapshot chứa thời điểm chấm.
+- `SETTLE-07`: task `submitted` thành nợ sau 15 phút chờ vẫn giữ `status = submitted`, chỉ bật `is_debt`.
+- Streak xét nợ **sau** khi cộng nợ của lần quyết toán đó; "mở khẩn cấp trong ngày D" là `granted_at ∈ [starts_at(D), T(D))`.
+- "Đủ quota hôm nay" trong ngày (`ENF-08`, `ENF-09`) dùng cùng định nghĩa ở §4 với mốc là `now`.
+- Ngân sách giải trí lưu theo ngày; ngày mới bắt đầu từ 0 (`ENF-12`).
+- Khung giờ được kết thúc lúc nửa đêm, ghi là `24:00` (`QUOTA-16`); `00:00` ở giờ kết thúc là vắt qua nửa đêm.
+- `validateSchedule` trả cả `DAILY_CAP` và `OVERLAPS_PROTECTED` (test mang ID `FEAS-04`, `FEAS-05`, `FEAS-08`).
 
 ### Thay đổi ở v3
 
@@ -129,7 +140,7 @@ Khi hợp đồng không còn `active`, mọi thông báo, email và báo cáo �
 - không chồng lên khung khác trong cùng ngày;
 - không đè lên giờ không được đụng tới.
 
-Ngoài ra, tổng thời lượng khung giờ của một ngày tối đa 8 giờ.
+Ngoài ra, tổng thời lượng khung giờ của một ngày tối đa 8 giờ (`DAILY_CAP`), và khung giờ không được đè lên giờ không được đụng tới (`OVERLAPS_PROTECTED`). Giờ kết thúc có thể là `24:00` (nửa đêm cuối ngày); `00:00` ở giờ kết thúc nghĩa là vắt qua nửa đêm.
 
 **Công thức**
 
@@ -155,6 +166,7 @@ Ngoài ra, tổng thời lượng khung giờ của một ngày tối đa 8 gi�
 | QUOTA-13 | Khung 20:00–21:00 và 21:00–22:00 cùng ngày | Validate lịch | Hợp lệ (nửa mở, không chồng) |
 | QUOTA-14 | `America/New_York`, ngày đổi về giờ chuẩn (01:00–02:00 diễn ra hai lần); khung 01:00–02:00, `tasksPerHour = 2` | Tính quota | 2 task: độ dài danh nghĩa là 1 giờ, dù thời gian thực là 2 giờ |
 | QUOTA-15 | `America/New_York`, ngày chuyển sang giờ mùa hè (02:00 không tồn tại); khung 02:00–03:00, `tasksPerHour = 2` | Tính quota và thời điểm thực | Quota 2 task. Theo Luxon, cả hai đầu khung rơi vào 03:00 nên khung dài 0 phút và không có giờ khóa; task vẫn phải xong trong ngày |
+| QUOTA-16 | Khung 23:00–24:00 | Validate lịch | Hợp lệ (kết thúc đúng nửa đêm, vẫn nằm trong ngày) |
 
 ---
 
@@ -193,7 +205,7 @@ Rollover chạy qua nhiều lần cron. Mỗi bước idempotent theo `day_plans
 | SETTLE-04 | Trong ngày D, một task thường đã trượt hết lượt (đã thành nợ ở `DEBT-04`) | Quyết toán D | Không cộng nợ lần nữa cho task đó |
 | SETTLE-05 | Còn 2 task nợ từ các ngày trước | Quyết toán D | Vẫn là 2, không đếm lại |
 | SETTLE-06 | Snapshot của D có `tz = Asia/Ho_Chi_Minh`, D = 2026-12-07 | Tính `T(D)` | `2026-12-07T17:00:00Z` |
-| SETTLE-07 | Lúc `T(D)` có một task `submitted` (nộp lúc 23:58) đang chờ AI chấm | Quyết toán | Chờ tối đa 15 phút. Có kết quả đạt trong thời gian chờ thì tính cho D. Hết 15 phút chưa có kết quả thì task thành nợ (`SETTLE-02`); nếu sau đó có kết quả đạt thì tính là trả nợ (`DEBT-03`) |
+| SETTLE-07 | Lúc `T(D)` có một task `submitted` (nộp lúc 23:58) đang chờ AI chấm | Quyết toán | Chờ tối đa 15 phút. Có kết quả đạt trong thời gian chờ thì tính cho D. Hết 15 phút chưa có kết quả thì task thành nợ (`SETTLE-02`), vẫn giữ `status = submitted`; nếu sau đó có kết quả đạt thì tính là trả nợ (`DEBT-03`) |
 | SETTLE-08 | Ngày D là ngày nghỉ, không có task | Quyết toán D | Nợ không đổi; streak theo `STREAK-04` hoặc `STREAK-05` |
 | SETTLE-09 | Quyết toán D đã chạy rồi (`day_plans.settled_at` đã có giá trị) | Chạy lại | Không thay đổi gì (idempotent) |
 | SETTLE-10 | Task của D nộp lúc 00:01 ngày D+1 và đạt | Quyết toán D | Không tính cho D. Task đã thành nợ lúc `T(D)`, nên lần đạt này tính là trả nợ |
@@ -207,7 +219,7 @@ Rollover chạy qua nhiều lần cron. Mỗi bước idempotent theo `day_plans
 | DEBT-01 | Nợ > 0 | User bắt đầu một task thường | Từ chối `DEBT_FIRST` |
 | DEBT-02 | Có task nợ với `debt_since` là D1 và D2 (D1 < D2) | User bắt đầu task nợ D2 | Từ chối `OLDEST_DEBT_FIRST`. Cùng `debt_since` thì xếp theo `created_at` |
 | DEBT-03 | Một task nợ được nghiệm thu đạt | Ghi kết quả | Nợ −1; ledger `−1 reason=paid`; event `DEBT_PAID` |
-| DEBT-04 | Một task thường trượt lần nộp thứ 2 | Ghi kết quả | Task gốc `failed`; tạo task tương đương (`origin_task_id`, `is_debt = true`, `debt_since` = ngày hiện tại, `scheduled`); nợ +1; event `TASK_VARIANT_REQUESTED` |
+| DEBT-04 | Một task thường trượt lần nộp thứ 2 | Ghi kết quả | Task gốc `failed`; tạo task tương đương (`origin_task_id`, `is_debt = true`, `debt_since` = ngày địa phương của lúc chấm theo `tz` của snapshot chứa thời điểm đó, `scheduled`); nợ +1; ledger `+1 reason=failed`; event `TASK_VARIANT_REQUESTED` |
 | DEBT-05 | Một task nợ trượt lần nộp thứ 2 | Ghi kết quả | Task đó `failed`; tạo task tương đương mới, **thừa hưởng `debt_since`**; nợ giữ nguyên |
 | DEBT-06 | Hôm nay user trả 1 task nợ | Kiểm tra đủ quota hôm nay | Task nợ không được tính vào quota hôm nay |
 | DEBT-07 | Một task của D thành nợ lúc quyết toán | User làm và đạt vào ngày D+1 | Được phép, tính là trả nợ (`DEBT-03`), không tính vào quota của D hay D+1 |
@@ -219,7 +231,7 @@ Rollover chạy qua nhiều lần cron. Mỗi bước idempotent theo `day_plans
 
 | ID | Given | When | Then |
 |---|---|---|---|
-| BANK-01 | `quotaRef` trong snapshot của D cho ngưỡng 6; sau khi cộng nợ lúc quyết toán, nợ = 6 | Quyết toán | Phá sản: mọi task nợ đang mở thành `cancelled` (`reason=bankrupt`); ledger `−6`; khóa phá sản trong `[T(D), T(D) + 48h)`; streak = 0; ghi `discipline_records`; event `BANKRUPTCY` |
+| BANK-01 | `quotaRef` trong snapshot của D cho ngưỡng 6; sau khi cộng nợ lúc quyết toán, nợ = 6 | Quyết toán | Phá sản: mọi task nợ đang mở thành `cancelled` (`reason=bankrupt`); ledger `−6 reason=bankrupt` (một dòng cho mỗi task); khóa phá sản trong `[T(D), T(D) + 48h)`; streak = 0; ghi `discipline_records`; event `BANKRUPTCY` |
 | BANK-02 | Ngưỡng 6, nợ = 5 | Quyết toán | Không phá sản |
 | BANK-03 | Trong ngày, nợ chạm 6 do task trượt | Ngay lúc đó | Chưa phá sản. Chỉ xét lúc quyết toán |
 | BANK-04 | Đang khóa phá sản | User yêu cầu mở khẩn cấp | Từ chối `LOCKDOWN_ACTIVE` |
@@ -228,6 +240,8 @@ Rollover chạy qua nhiều lần cron. Mỗi bước idempotent theo `day_plans
 ---
 
 ## 7. Streak (`STREAK`)
+
+Nợ trong các luật dưới đây là số nợ **sau** khi cộng nợ của chính lần quyết toán đó. "Mở khẩn cấp trong ngày D" là lần cấp có `granted_at ∈ [starts_at(D), T(D))`; ngày có mở khẩn cấp luôn kết thúc với streak 0, kể cả khi quota = 0.
 
 | ID | Given | When | Then |
 |---|---|---|---|
@@ -274,11 +288,11 @@ Rollover chạy qua nhiều lần cron. Mỗi bước idempotent theo `day_plans
 | ENF-05 | Nợ > 0, ngoài khung giờ | Tính | `DEBT_LOCK` |
 | ENF-06 | Ngày nghỉ, nợ > 0 | Tính | `DEBT_LOCK` |
 | ENF-07 | Ngày nghỉ hoặc ngày ốm, nợ 0 | Tính | `FREE` |
-| ENF-08 | Trong khung giờ, chưa đủ quota, nợ 0 | Tính | `WINDOW_LOCK` |
+| ENF-08 | Trong khung giờ, chưa đủ quota, nợ 0 | Tính | `WINDOW_LOCK`. "Đủ quota" dùng định nghĩa ở §4 với mốc `now` thay cho `T(D)` |
 | ENF-09 | Trong khung giờ, đủ quota, nợ 0, đã dùng 20/60 phút ngân sách | Tính | `BUDGET` |
 | ENF-10 | Trong khung giờ, đủ quota, đã dùng 60/60 phút | Tính | `WINDOW_LOCK` |
 | ENF-11 | Ngoài khung giờ, nợ 0 | Tính | `FREE` |
-| ENF-12 | Đang `BUDGET`, user ở trên domain thuộc danh sách đen | Mỗi phút | Ngân sách đã dùng +1. Ngoài `BUDGET` thì không đếm. Ngân sách reset lúc quyết toán |
+| ENF-12 | Đang `BUDGET`, user ở trên domain thuộc danh sách đen | Mỗi phút | Ngân sách đã dùng +1. Ngoài `BUDGET` thì không đếm. Ngân sách lưu theo ngày, nên reset lúc quyết toán: ngày mới bắt đầu từ 0 |
 | ENF-13 | Hết 15 phút mở khẩn cấp | Tính | Quay về trạng thái theo thứ tự ưu tiên; event `EMERGENCY_EXPIRED` |
 | ENF-14 | Hợp đồng dùng danh sách trắng, nợ > 0, ngoài khung giờ | Tính chính sách | `DEBT_LOCK`, chỉ chặn danh sách đen; domain không nằm trong danh sách đen vẫn mở |
 | ENF-15 | Bất kỳ trạng thái nào | Truy cập origin của web app, API hoặc trang của extension | Luôn được mở |
