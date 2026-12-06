@@ -92,6 +92,16 @@ export type Unlock = {
 export type StreakState = { current: number; best: number };
 export type DisciplineRecord = { id?: string; kind: "bankruptcy"; at: Instant };
 
+/** State changed by settlement (rules-spec §4–§7). */
+export type SettleState = {
+  day: DayPlanState;
+  tasks: Task[];
+  ledger: LedgerEntry[];
+  streak: StreakState;
+  lockdowns: Lockdown[];
+  discipline: DisciplineRecord[];
+};
+
 export type BlockMode = "blacklist" | "whitelist";
 export type EnforcementStatus =
   | "LOCKDOWN_WHITELIST"
