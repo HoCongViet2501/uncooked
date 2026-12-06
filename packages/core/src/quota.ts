@@ -35,6 +35,7 @@ export function quotaRef(schedule: ScheduleWindow[], tasksPerHour: number): numb
 }
 
 export type ScheduleError =
+  | "INVALID_TIME"
   | "WINDOW_TOO_SHORT"
   | "WINDOW_CROSSES_MIDNIGHT"
   | "WINDOW_TOO_EARLY"
@@ -53,7 +54,18 @@ function overlaps(a: Range, b: Range): boolean {
   return a.start < b.end && b.start < a.end;
 }
 
+const START_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+const MIDNIGHT_END = "24:00";
+
+/** QUOTA-17: "HH:mm" in 00:00–23:59; an end time may also be "24:00" (QUOTA-16). */
+export function isValidWindowTime(time: string, position: "start" | "end"): boolean {
+  return START_TIME.test(time) || (position === "end" && time === MIDNIGHT_END);
+}
+
 function windowError(w: ScheduleWindow): ScheduleError | null {
+  if (!isValidWindowTime(w.start, "start") || !isValidWindowTime(w.end, "end")) {
+    return "INVALID_TIME";
+  }
   const r = range(w.start, w.end);
   if (r.end <= r.start) return "WINDOW_CROSSES_MIDNIGHT";
   if (r.end - r.start < RULES.MIN_WINDOW_MIN) return "WINDOW_TOO_SHORT";

@@ -1,6 +1,14 @@
 // Test builders shared by core tests. Not exported from the package.
 import { buildDaySnapshot, newDayPlan } from "./plan";
-import type { DayPlanState, ScheduleWindow, SettleState, Submission, Task } from "./types";
+import { addDays } from "./time";
+import type {
+  DayPlanState,
+  DaySnapshot,
+  ScheduleWindow,
+  SettleState,
+  Submission,
+  Task,
+} from "./types";
 
 let seq = 0;
 
@@ -28,7 +36,13 @@ export function passed(
   verdictAt: string,
   overrides: Partial<Task> = {},
 ): Task {
-  const submission: Submission = { attemptNo: 1, submittedAt, verdict: "pass", verdictAt };
+  const submission: Submission = {
+    attemptNo: 1,
+    submittedAt,
+    verdict: "pass",
+    verdictAt,
+    verifier: null,
+  };
   return makeTask({
     status: "passed",
     attempts: 1,
@@ -39,7 +53,13 @@ export function passed(
 }
 
 export function submitted(submittedAt: string, overrides: Partial<Task> = {}): Task {
-  const submission: Submission = { attemptNo: 1, submittedAt, verdict: null, verdictAt: null };
+  const submission: Submission = {
+    attemptNo: 1,
+    submittedAt,
+    verdict: null,
+    verdictAt: null,
+    verifier: null,
+  };
   return makeTask({ status: "submitted", attempts: 1, submissions: [submission], ...overrides });
 }
 
@@ -87,4 +107,11 @@ export function makeSettleState(
     discipline: [],
     ...overrides,
   };
+}
+
+/** Day snapshots for every date in [from, to] in one zone (DAILY_SCHEDULE), for verdict contexts. */
+export function daysIn(tz: string, from = "2026-10-20", to = "2026-12-31"): DaySnapshot[] {
+  const days: DaySnapshot[] = [];
+  for (let d = from; d <= to; d = addDays(d, 1)) days.push(makeDay(d, tz));
+  return days;
 }

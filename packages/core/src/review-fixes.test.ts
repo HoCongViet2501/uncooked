@@ -4,7 +4,7 @@ import { applyVerdict, ledgerBalance, openDebts } from "./debt";
 import { computeEnforcement } from "./enforcement";
 import { countQuotaMet } from "./quota-met";
 import { canSettle, type SettleInput, settleDay } from "./settle";
-import { makeDay, makeSettleState, makeTask, passed, submitted } from "./testing";
+import { daysIn, makeDay, makeSettleState, makeTask, passed, submitted } from "./testing";
 import { addMinutes, localTimeToInstant } from "./time";
 import type { LedgerEntry, Task } from "./types";
 
@@ -29,7 +29,7 @@ describe("review fixes: settlement cutoffs", () => {
     const out = applyVerdict(
       { tasks: [task], ledger: [] as LedgerEntry[] },
       { taskId: task.id ?? "", attemptNo: 1, verdict: "pass", verdictAt: addMinutes(T, 3) },
-      { tz: VN },
+      { days: daysIn(VN) },
     );
     expect(out.state.tasks[0]).toMatchObject({
       status: "passed",
@@ -54,7 +54,7 @@ describe("review fixes: settlement cutoffs", () => {
     const out = applyVerdict(
       { tasks: [task], ledger: [] as LedgerEntry[] },
       { taskId: task.id ?? "", attemptNo: 1, verdict: "pass", verdictAt: addMinutes(T, 16) },
-      { tz: VN },
+      { days: daysIn(VN) },
     );
     expect(out.events.map((e) => e.type)).toEqual(["TASK_DEBTED", "DEBT_PAID"]);
   });
@@ -64,14 +64,20 @@ describe("review fixes: settlement cutoffs", () => {
       status: "submitted",
       attempts: 2,
       submissions: [
-        { attemptNo: 1, submittedAt: evening, verdict: "fail", verdictAt: evening },
-        { attemptNo: 2, submittedAt: addMinutes(T, 1), verdict: null, verdictAt: null },
+        { attemptNo: 1, submittedAt: evening, verdict: "fail", verdictAt: evening, verifier: null },
+        {
+          attemptNo: 2,
+          submittedAt: addMinutes(T, 1),
+          verdict: null,
+          verdictAt: null,
+          verifier: null,
+        },
       ],
     });
     const out = applyVerdict(
       { tasks: [task], ledger: [] as LedgerEntry[] },
       { taskId: task.id ?? "", attemptNo: 2, verdict: "fail", verdictAt: addMinutes(T, 3) },
-      { tz: VN },
+      { days: daysIn(VN) },
     );
     expect(out.state.tasks[1]).toMatchObject({ isDebt: true, debtSince: "2026-12-07" });
     expect(out.state.ledger.map((e) => e.reason)).toEqual(["unfinished"]);
@@ -131,8 +137,14 @@ describe("review fixes: verdict delivery", () => {
       status: "submitted",
       attempts: 2,
       submissions: [
-        { attemptNo: 1, submittedAt: evening, verdict: "fail", verdictAt: evening },
-        { attemptNo: 2, submittedAt: "2026-12-07T14:00:00.000Z", verdict: null, verdictAt: null },
+        { attemptNo: 1, submittedAt: evening, verdict: "fail", verdictAt: evening, verifier: null },
+        {
+          attemptNo: 2,
+          submittedAt: "2026-12-07T14:00:00.000Z",
+          verdict: null,
+          verdictAt: null,
+          verifier: null,
+        },
       ],
     });
     const state = { tasks: [task], ledger: [] as LedgerEntry[] };
@@ -145,7 +157,7 @@ describe("review fixes: verdict delivery", () => {
           verdict: "fail",
           verdictAt: "2026-12-07T14:01:00.000Z",
         },
-        { tz: VN },
+        { days: daysIn(VN) },
       ),
     ).toEqual({ state, events: [] });
   });
@@ -165,7 +177,7 @@ describe("review fixes: verdict delivery", () => {
         verdict: "pass",
         verdictAt: "2026-12-07T13:20:00.000Z",
       },
-      { tz: VN },
+      { days: daysIn(VN) },
     );
     expect(out.state.tasks[0]).toMatchObject({ status: "cancelled", passedAt: null });
     expect(out.state.tasks[0]?.submissions[0]).toMatchObject({
@@ -185,8 +197,14 @@ describe("review fixes: DEBT-08 long chain", () => {
       status: "submitted",
       attempts: 2,
       submissions: [
-        { attemptNo: 1, submittedAt: evening, verdict: "fail", verdictAt: evening },
-        { attemptNo: 2, submittedAt: "2026-12-07T14:00:00.000Z", verdict: null, verdictAt: null },
+        { attemptNo: 1, submittedAt: evening, verdict: "fail", verdictAt: evening, verifier: null },
+        {
+          attemptNo: 2,
+          submittedAt: "2026-12-07T14:00:00.000Z",
+          verdict: null,
+          verdictAt: null,
+          verifier: null,
+        },
       ],
     });
     const pending = submitted("2026-12-07T16:58:00.000Z");
@@ -203,7 +221,7 @@ describe("review fixes: DEBT-08 long chain", () => {
         verdict: "fail",
         verdictAt: "2026-12-07T14:05:00.000Z",
       },
-      { tz: VN },
+      { days: daysIn(VN) },
     ).state;
     check(s);
     s = { ...s, tasks: s.tasks.map((t) => (t.id === undefined ? { ...t, id: "variant-x" } : t)) };
@@ -216,7 +234,7 @@ describe("review fixes: DEBT-08 long chain", () => {
     s = applyVerdict(
       s,
       { taskId: pending.id ?? "", attemptNo: 1, verdict: "pass", verdictAt: addMinutes(T, 20) },
-      { tz: VN },
+      { days: daysIn(VN) },
     ).state;
     check(s);
     expect(openDebts(s.tasks)).toHaveLength(4);

@@ -50,7 +50,7 @@ export function settleDay(
   const tasks = input.tasks.map((t) => {
     if (!ownsDay(t, day.date) || !UNFINISHED.includes(t.status)) return t;
     const id = taskId(t);
-    newLedger.push({ taskId: id, delta: 1, reason: "unfinished", at: now });
+    newLedger.push({ taskId: id, delta: 1, reason: "unfinished", at: T });
     events.push({ type: "TASK_DEBTED", taskId: id, debtSince: day.date });
     return { ...t, isDebt: true, debtSince: day.date };
   });

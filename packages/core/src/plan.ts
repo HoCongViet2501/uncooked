@@ -90,13 +90,19 @@ export function planAfter(userId: string, settledAt: Instant): Instant {
   return addMillis(settledAt, fnv1a(userId) % (RULES.PLAN_SPREAD_MIN * MS_PER_MINUTE));
 }
 
-/** PLAN-01: a day is planned only after the previous day is settled. */
+/**
+ * PLAN-01: a day is planned only after the previous day is settled. `current = null` means
+ * `next` is the first day of the contract (rules-spec §3).
+ */
 export function completePlan(
   next: DayPlanState,
-  current: DayPlanState,
+  current: DayPlanState | null,
   now: Instant,
-): Result<Output<DayPlanState>, "PREVIOUS_DAY_NOT_SETTLED" | "ALREADY_PLANNED"> {
-  if (current.settledAt === null) return err("PREVIOUS_DAY_NOT_SETTLED");
+): Result<Output<DayPlanState>, "PREVIOUS_DAY_NOT_SETTLED" | "WRONG_DAY" | "ALREADY_PLANNED"> {
+  if (current !== null) {
+    if (current.settledAt === null) return err("PREVIOUS_DAY_NOT_SETTLED");
+    if (next.date !== addDays(current.date, 1)) return err("WRONG_DAY");
+  }
   if (next.plannedAt !== null) return err("ALREADY_PLANNED");
   return ok({
     state: { ...next, plannedAt: now },
@@ -104,11 +110,11 @@ export function completePlan(
   });
 }
 
-/** PLAN-04: the first window has started and the day still has no plan. */
+/** PLAN-04: the first window has started and the day still has no plan. A due signal keyed by date. */
 export function checkPlanMissing(next: DayPlanState, now: Instant): CoreEvent[] {
   const first = next.windows[0];
   if (next.plannedAt !== null || first === undefined || isBefore(now, first.startsAt)) return [];
-  return [{ type: "PLAN_MISSING", date: next.date }];
+  return [{ type: "PLAN_MISSING", date: next.date, key: next.date }];
 }
 
 export type RolloverInput = {

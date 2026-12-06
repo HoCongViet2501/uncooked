@@ -47,6 +47,8 @@ export type Submission = {
   submittedAt: Instant;
   verdict: "pass" | "fail" | null;
   verdictAt: Instant | null;
+  /** Verifier that decided a failing verdict (ATT-04, APL-03); null otherwise. */
+  verifier: string | null;
 };
 
 /** A task. Records created by core have no `id`; the API inserts them and the DB assigns one. */
@@ -114,7 +116,7 @@ export type EnforcementStatus =
 export type CoreEvent =
   | { type: "DAY_SETTLED"; date: LocalDate; quotaMet: boolean; streakAfter: number }
   | { type: "DAY_PLANNED"; date: LocalDate; quota: number }
-  | { type: "PLAN_MISSING"; date: LocalDate }
+  | { type: "PLAN_MISSING"; date: LocalDate; key: string }
   | { type: "TASK_DEBTED"; taskId: string; debtSince: LocalDate }
   | { type: "DEBT_PAID"; taskId: string }
   | { type: "TASK_VARIANT_REQUESTED"; originTaskId: string; debtSince: LocalDate }

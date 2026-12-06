@@ -39,9 +39,9 @@ export function addDays(date: LocalDate, n: number): LocalDate {
   return fromDate(date, "utc").plus({ days: n }).toISODate() as LocalDate;
 }
 
-/** 00:00 of `date` in `tz`. */
+/** 00:00 of `date` in `tz`; an ambiguous midnight takes the earlier occurrence (QUOTA-14). */
 export function localMidnight(date: LocalDate, tz: string): Instant {
-  return toInstant(fromDate(date, tz).startOf("day"));
+  return toInstant(earliestOccurrence(fromDate(date, tz).startOf("day")));
 }
 
 /** T(D): 00:00 of D+1 in the snapshot zone (rules-spec §4). */
@@ -52,6 +52,22 @@ export function settlementInstant(date: LocalDate, tz: string): Instant {
 /** DST shifts are 30 or 60 minutes; used to find the earlier occurrence of an ambiguous time. */
 const DST_SHIFTS_MIN = [60, 30];
 
+/** The earlier instant with the same wall-clock date and time, if the time occurs twice. */
+function earliestOccurrence(dt: DateTime): DateTime {
+  for (const shift of DST_SHIFTS_MIN) {
+    const earlier: DateTime = dt.minus({ minutes: shift });
+    // Numeric comparison: formatted strings depend on the default locale's digits.
+    if (
+      earlier.toISODate() === dt.toISODate() &&
+      earlier.hour === dt.hour &&
+      earlier.minute === dt.minute
+    ) {
+      return earlier;
+    }
+  }
+  return dt;
+}
+
 /**
  * Real instant of a wall-clock time. Nonexistent times shift forward (Luxon); ambiguous times
  * (DST end) take the earlier occurrence, so a window keeps its real length (QUOTA-14).
@@ -61,18 +77,7 @@ export function localTimeToInstant(date: LocalDate, time: LocalTime, tz: string)
   if (time === MIDNIGHT_END) return localMidnight(addDays(date, 1), tz);
   const dt = DateTime.fromISO(`${date}T${time}`, { zone: tz });
   if (!dt.isValid) throw new Error(`Invalid local time ${date}T${time} in ${tz}`);
-  for (const shift of DST_SHIFTS_MIN) {
-    const earlier: DateTime = dt.minus({ minutes: shift });
-    // Numeric comparison: formatted strings depend on the default locale's digits.
-    if (
-      earlier.toISODate() === dt.toISODate() &&
-      earlier.hour === dt.hour &&
-      earlier.minute === dt.minute
-    ) {
-      return toInstant(earlier);
-    }
-  }
-  return toInstant(dt);
+  return toInstant(earliestOccurrence(dt));
 }
 
 export function minutesOfDay(time: LocalTime): number {
