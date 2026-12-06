@@ -1,7 +1,9 @@
 import { RULES } from "@repo/config";
 import { quotaRef, tasksForWindow } from "./quota";
 import { err, type Output, ok, type Result } from "./result";
+import { type SettleInput, settleDay } from "./settle";
 import {
+  addDays,
   addMillis,
   isBefore,
   localMidnight,
@@ -17,6 +19,7 @@ import type {
   Instant,
   LocalDate,
   ScheduleWindow,
+  SettleState,
   SnapshotWindow,
 } from "./types";
 
@@ -106,4 +109,47 @@ export function checkPlanMissing(next: DayPlanState, now: Instant): CoreEvent[] 
   const first = next.windows[0];
   if (next.plannedAt !== null || first === undefined || isBefore(now, first.startsAt)) return [];
   return [{ type: "PLAN_MISSING", date: next.date }];
+}
+
+export type RolloverInput = {
+  userId: string;
+  /** settle.day is day D. */
+  settle: SettleInput;
+  next: DayPlanState | null;
+  nextConfig: { tz: string; schedule: ScheduleWindow[]; tasksPerHour: number; restDay: boolean };
+};
+
+export type RolloverState = {
+  settle: SettleState;
+  next: DayPlanState | null;
+  needsPlanning: boolean;
+};
+
+/**
+ * One idempotent rollover step (PLAN-01, PLAN-02): settle D when possible, then create the D+1
+ * snapshot with its plan_after. `needsPlanning` tells the API to call the planner.
+ */
+export function rolloverStep(input: RolloverInput, now: Instant): Output<RolloverState> {
+  let settle: SettleState = input.settle;
+  const events: CoreEvent[] = [];
+  if (settle.day.settledAt === null) {
+    const result = settleDay(input.settle, now);
+    if (!result.ok)
+      return { state: { settle: input.settle, next: input.next, needsPlanning: false }, events };
+    settle = result.value.state;
+    events.push(...result.value.events);
+  }
+
+  let next = input.next;
+  const settledAt = settle.day.settledAt;
+  if (next === null && settledAt !== null) {
+    const snapshot = buildDaySnapshot({ date: addDays(settle.day.date, 1), ...input.nextConfig });
+    next = newDayPlan(snapshot, planAfter(input.userId, settledAt));
+  }
+  const needsPlanning =
+    next !== null &&
+    next.plannedAt === null &&
+    next.planAfter !== null &&
+    !isBefore(now, next.planAfter);
+  return { state: { settle, next, needsPlanning }, events };
 }
