@@ -20,6 +20,8 @@
 - Ngày ốm chỉ cho hôm nay và bỏ cả khung giờ của hôm nay.
 - Các tín hiệu "đến hạn" (`REMIND_START`, `IDLE_REMIND`, `late_start`, `heartbeat_gap`, `PLAN_MISSING`) mang `key`; API ghi idempotent theo `key`.
 - Hằng số `ROLLING_WINDOW_H = 168` cho "7 ngày trượt".
+- Phiên làm tự hết hạn sau `OVERTIME_FACTOR × timebox` (`SESS-12`); quá giờ được gắn cờ đúng lúc đó.
+- Đang có khiếu nại chờ kết quả thì không được bắt đầu task bị khiếu nại hay task tương đương của nó (`APL-07`); khiếu nại quá hạn được đóng là thua.
 - Task rời `active` (ngày ốm, phá sản, khiếu nại thắng) thì phiên mở của nó kết thúc ngay lúc đó. Phiên còn mở của task không còn `active` không được tính là "đã bắt đầu".
 - Hủy một thay đổi nới chờ (`CHG-04`) cũng phải giữ lịch hợp lệ ở mọi mốc; không thì từ chối với mã lỗi của lịch.
 - Ngày ốm và đổi múi giờ chỉ nhận khi `now` còn thuộc ngày được truyền vào (`NOT_TODAY`).
@@ -360,7 +362,7 @@ Nhắc bắt đầu và vi phạm `late_start` tính **theo khung giờ**, khôn
 
 - `SESS-01` xét **phiên làm mở** (§0). Làm tiếp một task `active` không có phiên là một lần bắt đầu bình thường, vẫn theo `DEBT-01`, `DEBT-02`. Bắt đầu lại task đang có phiên mở thì không đổi gì.
 - Nộp bài phải nộp từ trong phiên; mỗi lần nộp tăng `attempts`. Bộ quiz của lần bắt đầu là `quiz_version = attempts + 1`.
-- Thời gian làm ở `SESS-07` đo theo phiên hiện tại và chỉ gắn cờ một lần mỗi phiên (`sessions.overtime_at`).
+- Thời gian làm ở `SESS-07` đo theo phiên hiện tại. Phiên tự hết hạn đúng lúc đạt `OVERTIME_FACTOR × timebox` (`SESS-12`): phiên kết thúc tại mốc đó, gắn cờ quá giờ (`sessions.overtime_at`), task vẫn `active`; muốn nộp thì bắt đầu phiên mới.
 - Ngày không còn việc phải làm (`SESS-11`) thì không có nhắc lẫn `late_start`.
 - Lần nộp có nhiều verifier đạt khi mọi verifier đạt; verifier trượt đầu tiên được ghi vào `submissions.verifier` (`ATT-04`, `APL-03`).
 
@@ -377,6 +379,7 @@ Nhắc bắt đầu và vi phạm `late_start` tính **theo khung giờ**, khôn
 | SESS-09 | Còn nợ; lúc 20:10 user bắt đầu một task nợ | — | Tính là đã bắt đầu khung giờ: không có `REMIND_START`, không có `late_start` |
 | SESS-10 | Trong khung giờ, xong một task lúc 20:40, còn task phải làm, không có task nào `active` | Lúc 20:55 | Event `IDLE_REMIND`; không tính vi phạm |
 | SESS-11 | Trong khung giờ, không còn task nào phải làm (kể cả nợ) | — | Không nhắc gì |
+| SESS-12 | Timebox 35 phút, phiên bắt đầu 20:00, không nộp | Lúc 21:10 | Phiên kết thúc tại 21:10, event `OVERTIME_FLAGGED`; `allowedDomains` của task không còn được mở; task vẫn `active`; nộp bài cần bắt đầu phiên mới. Phiên đã hết hạn không tính là đang làm cho nhắc và `late_start` |
 | ATT-01 | Lần nộp thứ 1 trượt | Ghi kết quả | `attempts = 1/2`; task về `active` |
 | ATT-02 | Lần nộp thứ 2 trượt | Ghi kết quả | Task `failed`; áp dụng `DEBT-04` hoặc `DEBT-05` |
 | ATT-03 | Thử lại một task có quiz | Bắt đầu lần thử lại | Phải dùng bộ quiz mới (`quiz_version + 1`) |
@@ -494,6 +497,7 @@ Cửa sổ khiếu nại đóng tại mốc quyết toán. **Không bao giờ qu
 | APL-03 | Kết quả từ `leetcode_ac`, `github_commit` hoặc `quiz` | Khiếu nại | Từ chối `NOT_APPEALABLE` |
 | APL-04 | Sau lần trượt đó, user đã bắt đầu task khác, **hoặc** đã qua `T(D)` của ngày chứa lần nộp | Khiếu nại | Từ chối `APPEAL_WINDOW_CLOSED` |
 | APL-05 | Khiếu nại gửi lúc 23:58 ngày D | Quyết toán D | Quyết toán chờ kết quả khiếu nại tối đa 15 phút (như `SETTLE-07`). Có kết quả trong thời gian đó thì áp dụng; không có thì khiếu nại coi như thua và không xét lại |
+| APL-07 | Đang có khiếu nại chờ kết quả cho một lần trượt của task X | User bắt đầu X hoặc task tương đương của X | Từ chối `APPEAL_PENDING`. Khiếu nại quá `T(D) + 15 phút` mà chưa có kết quả thì được đóng là thua, và task được bắt đầu lại bình thường |
 | APL-06 | Task nợ trượt lần 2 (`DEBT-05` đã tạo task tương đương, nợ giữ nguyên); khiếu nại thắng | Ghi kết quả | Task nợ gốc `failed → passed`; task tương đương `cancelled` (`cancel_reason = appeal`); nợ −1; ledger `−1 reason=paid`; events `DEBT_PAID` và `APPEAL_RESOLVED` |
 
 ---

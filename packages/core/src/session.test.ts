@@ -13,7 +13,7 @@ import {
 } from "./session";
 import { daysIn, makeTask } from "./testing";
 import { addMinutes } from "./time";
-import type { LedgerEntry, Session, Task } from "./types";
+import type { Appeal, LedgerEntry, Session, Task } from "./types";
 
 const VN = "Asia/Ho_Chi_Minh";
 const AT = "2026-12-07T13:00:00.000Z"; // 20:00 in Vietnam
@@ -22,7 +22,11 @@ function ok<T>(r: { ok: true; value: T } | { ok: false; code: string }): T {
   if (!r.ok) throw new Error(r.code);
   return r.value;
 }
-const work = (tasks: Task[], sessions: Session[] = []): WorkState => ({ tasks, sessions });
+const work = (tasks: Task[], sessions: Session[] = []): WorkState & { appeals: Appeal[] } => ({
+  tasks,
+  sessions,
+  appeals: [],
+});
 const verdict = (task: Task, attemptNo: number, v: "pass" | "fail", at: string) => ({
   taskId: task.id ?? "",
   attemptNo,
@@ -45,7 +49,7 @@ describe("work sessions", () => {
     const retry = makeTask({ status: "active", attempts: 1 });
     const other = makeTask();
     const out = ok(startTask(work([retry, other]), other.id ?? "", AT));
-    expect(openSession(out.state)?.taskId).toBe(other.id);
+    expect(openSession(out.state, AT)?.taskId).toBe(other.id);
   });
 
   it("starting creates a session; starting the same task again changes nothing", () => {
@@ -94,7 +98,7 @@ describe("work sessions", () => {
     };
     const out = ok(startTask(work([cancelled, next], [stale]), next.id ?? "", AT));
     expect(out.state.sessions[0]?.endedAt).toBe(addMinutes(AT, -30)); // closed at its start
-    expect(openSession(out.state)?.taskId).toBe(next.id);
+    expect(openSession(out.state, AT)?.taskId).toBe(next.id);
   });
 
   it("SESS-04: an off-task domain in a session is a violation counted 1, 2, …", () => {
@@ -129,9 +133,9 @@ describe("work sessions", () => {
       violationCount: 3,
     });
     expect(third.events.map((e) => e.type)).toEqual(["VIOLATION", "SESSION_VOIDED"]);
-    expect(openSession(third.state)).toBeNull();
+    expect(openSession(third.state, AT)).toBeNull();
     const restart = ok(startTask(third.state, a.id ?? "", addMinutes(AT, 10))).state;
-    expect(openSession(restart)).toMatchObject({
+    expect(openSession(restart, AT)).toMatchObject({
       startedAt: addMinutes(AT, 10),
       violationCount: 0,
     });
@@ -154,12 +158,12 @@ describe("work sessions", () => {
     });
   });
 
-  it("SESS-08: submitting after the timebox is allowed (and flags overtime if not yet flagged)", () => {
+  it("SESS-08: submitting after the timebox (before the session lapses) is allowed", () => {
     const a = makeTask({ timeboxMin: 35 });
     const state = ok(startTask(work([a]), a.id ?? "", AT)).state;
-    const out = ok(submitTask(state, a.id ?? "", addMinutes(AT, 75)));
+    const out = ok(submitTask(state, a.id ?? "", addMinutes(AT, 50)));
     expect(out.state.tasks[0]?.status).toBe("submitted");
-    expect(out.events).toEqual([{ type: "OVERTIME_FLAGGED", taskId: a.id }]);
+    expect(out.events).toEqual([]);
   });
 
   it("submitting needs an open session on that task", () => {
@@ -174,11 +178,11 @@ describe("work sessions", () => {
     const contract = { blockMode: "blacklist" as const, blacklist: ["youtube.com"], whitelist: [] };
     const during = blockPolicy("DEBT_LOCK", contract, {
       alwaysAllow: [],
-      sessionAllowed: sessionAllowedDomains(state),
+      sessionAllowed: sessionAllowedDomains(state, AT),
     });
     expect(isDomainBlocked(during, "youtube.com")).toBe(false);
     const after = ok(submitTask(state, a.id ?? "", addMinutes(AT, 30))).state;
-    expect(sessionAllowedDomains(after)).toEqual([]);
+    expect(sessionAllowedDomains(after, AT)).toEqual([]);
   });
 });
 
@@ -206,7 +210,7 @@ describe("attempts", () => {
       ctx,
     );
     expect(graded.state.tasks[0]).toMatchObject({ status: "active", attempts: 1 });
-    expect(openSession(graded.state)).toBeNull();
+    expect(openSession(graded.state, AT)).toBeNull();
   });
 
   it("ATT-02: a failed second attempt fails the task and requests a variant", () => {

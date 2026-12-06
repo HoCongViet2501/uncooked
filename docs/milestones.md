@@ -90,6 +90,8 @@ Xong thì chạy typecheck, lint, test, đánh dấu checklist của M<x> và t�
 - M7: câu cam kết dùng cho mở khẩn cấp cần một cột lưu trên `contracts`.
 - M9: verifier trả kết quả từng phần; dùng `combineVerifierResults` để ra `verdict` và `verifier` của lần nộp.
 - M11: `computeEnforcement` cần `contractStatus` và `budgetMin` lấy từ `effectiveTerms`; `blockPolicy` nhận `sessionAllowedDomains`.
+- M8/M13: cron gọi `sessionTick`, `expireUnlocks` và `expireAppeals` để đóng phiên hết hạn, mở khẩn cấp và khiếu nại quá hạn.
+- M10: nộp bài sau khi phiên hết hạn (`SESS-12`) cần bắt đầu phiên mới trước; UI nên làm việc này tự động.
 
 **Hoàn thành khi:** toàn bộ ID trong rules-spec có test xanh.
 

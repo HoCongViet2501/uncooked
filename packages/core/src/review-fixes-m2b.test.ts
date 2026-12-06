@@ -113,7 +113,7 @@ describe("stale sessions do not silence later windows", () => {
     const tomorrow = makeTask({ date: "2026-12-08" });
     const sessions = [openOn(cancelled, "2026-12-07T08:00:00.000Z")];
     const started = startTask(
-      { tasks: [cancelled, tomorrow], sessions },
+      { tasks: [cancelled, tomorrow], sessions, appeals: [] },
       tomorrow.id ?? "",
       NEXT_2035,
     );

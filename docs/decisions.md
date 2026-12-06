@@ -2,6 +2,13 @@
 
 Short log of decisions: date, decision, reason. Newest first.
 
+## 2026-12-06 — M2b review spec questions
+
+| Decision | Reason |
+|---|---|
+| While an appeal is pending, the appealed task and its variant cannot be started (`APPEAL_PENDING`, APL-07); appeals past `T(D) + 15 min` are closed as lost | Starting them during regrading meant a won appeal could not reverse its consequences |
+| A work session lapses at `OVERTIME_FACTOR × timebox` (SESS-12): it ends at that instant, overtime is flagged, the task stays `active` | A never-submitted session kept the task's domains open in every lock state and silenced late-start checks |
+
 ## 2026-12-06 — M2b review fixes
 
 | Decision | Reason |

@@ -1,5 +1,5 @@
 import { RULES } from "@repo/config";
-import { openSession } from "./session";
+import { openSession, sessionEnd } from "./session";
 import { addMinutes, inHalfOpen, isBefore, toMillis } from "./time";
 import type { CoreEvent, DaySnapshot, Instant, Session, Task } from "./types";
 
@@ -22,14 +22,12 @@ export function windowAlerts(input: AlertInput, now: Instant): CoreEvent[] {
   if (!workLeft) return [];
 
   const key = `${today.date}:${w.id}`;
-  const running = (s: Session) => tasks.some((t) => t.id === s.taskId && t.status === "active");
-  // An unended session counts only while its task is active; otherwise it is stale.
+  // A session covers [startedAt, end): stale sessions cover nothing, lapsed ones end at the lapse.
   const startedBefore = (at: Instant) =>
-    sessions.some(
-      (s) =>
-        isBefore(s.startedAt, at) &&
-        (s.endedAt === null ? running(s) : isBefore(w.startsAt, s.endedAt)),
-    );
+    sessions.some((s) => {
+      const end = sessionEnd(s, tasks);
+      return end !== null && isBefore(s.startedAt, at) && isBefore(w.startsAt, end);
+    });
   const events: CoreEvent[] = [];
   const lateAt = addMinutes(w.startsAt, RULES.START_VIOLATION_MIN);
   if (!isBefore(now, lateAt)) {
@@ -42,9 +40,9 @@ export function windowAlerts(input: AlertInput, now: Instant): CoreEvent[] {
     events.push({ type: "REMIND_START", date: today.date, windowId: w.id, key });
   }
 
-  if (openSession({ tasks, sessions }) === null) {
+  if (openSession({ tasks, sessions }, now) === null) {
     const lastEnd = sessions
-      .map((s) => s.endedAt)
+      .map((s) => sessionEnd(s, tasks))
       .filter((e): e is Instant => e !== null && inHalfOpen(e, w.startsAt, now))
       .reduce<Instant | null>((a, e) => (a === null || toMillis(e) > toMillis(a) ? e : a), null);
     if (lastEnd !== null && !isBefore(now, addMinutes(lastEnd, RULES.IDLE_REMIND_MIN)))

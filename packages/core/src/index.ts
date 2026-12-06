@@ -4,6 +4,7 @@ export {
   type AppealContext,
   type AppealResult,
   type AppealState,
+  expireAppeals,
   requestAppeal,
   resolveAppeal,
 } from "./appeal";
@@ -95,6 +96,8 @@ export {
   openSession,
   recordOffTask,
   sessionAllowedDomains,
+  sessionEnd,
+  sessionLapsesAt,
   sessionTick,
   startTask,
   submitTask,

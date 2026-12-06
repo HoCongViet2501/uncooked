@@ -134,3 +134,30 @@ export function resolveAppeal(
   const sessions = closeSessions(state.sessions, new Set([r.taskId]), r.resolvedAt);
   return { state: { ...state, tasks, ledger, appeals, sessions }, events };
 }
+
+/**
+ * APL-05, APL-07: an appeal still pending after T + SETTLE_PENDING_GRACE_MIN of its submission's
+ * day can no longer change anything; close it as lost so the task can be started again.
+ */
+export function expireAppeals(
+  state: AppealState,
+  ctx: AppealContext,
+  now: Instant,
+): Output<AppealState> {
+  const events: CoreEvent[] = [];
+  const appeals = state.appeals.map((a) => {
+    if (a.result !== null) return a;
+    const submission = state.tasks
+      .find((t) => t.id === a.taskId)
+      ?.submissions.find((s) => s.attemptNo === a.attemptNo);
+    if (submission === undefined) return a;
+    const deadline = addMinutes(
+      windowEnd(submission.submittedAt, ctx.days),
+      RULES.SETTLE_PENDING_GRACE_MIN,
+    );
+    if (!isBefore(deadline, now)) return a;
+    events.push({ type: "APPEAL_RESOLVED", taskId: a.taskId, won: false });
+    return { ...a, result: "lost" as const, resolvedAt: now };
+  });
+  return events.length === 0 ? { state, events } : { state: { ...state, appeals }, events };
+}
