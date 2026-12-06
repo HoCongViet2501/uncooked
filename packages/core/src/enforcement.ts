@@ -1,8 +1,8 @@
 import { openDebts } from "./debt";
 import { activeLockdown } from "./lockdown";
 import { countQuotaMet } from "./quota-met";
-import { err, type Output, ok, type Result } from "./result";
-import { inHalfOpen, isBefore } from "./time";
+import { err, ok, type Result } from "./result";
+import { inHalfOpen } from "./time";
 import type {
   BlockMode,
   DaySnapshot,
@@ -120,15 +120,4 @@ export function tickBudget(
   usedMin: number,
 ): number {
   return status === "BUDGET" && onBlacklistedDomain ? usedMin + 1 : usedMin;
-}
-
-/** ENF-13: a granted unlock expires at expiresAt; idempotent. */
-export function expireEmergency(unlock: Unlock, now: Instant): Output<Unlock> {
-  if (unlock.status !== "granted" || unlock.expiresAt === null || isBefore(now, unlock.expiresAt)) {
-    return { state: unlock, events: [] };
-  }
-  return {
-    state: { ...unlock, status: "expired" },
-    events: [{ type: "EMERGENCY_EXPIRED", unlockId: unlock.id }],
-  };
 }

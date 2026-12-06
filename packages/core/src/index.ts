@@ -14,7 +14,6 @@ export {
   blockPolicy,
   computeEnforcement,
   type EnforcementInput,
-  expireEmergency,
   isDomainBlocked,
   tickBudget,
   validateBlocklist,

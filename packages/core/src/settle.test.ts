@@ -177,6 +177,8 @@ describe("settleDay", () => {
       {
         id: "u1",
         status: "expired" as const,
+        requestedAt: "2026-12-07T10:25:00.000Z",
+        eligibleAt: "2026-12-07T10:55:00.000Z",
         grantedAt: "2026-12-07T11:00:00.000Z",
         expiresAt: "2026-12-07T11:15:00.000Z",
       },

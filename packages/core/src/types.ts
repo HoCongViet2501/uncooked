@@ -96,9 +96,12 @@ export type Lockdown = {
   endsAt: Instant;
 };
 
+/** An emergency unlock request. Limits count `grantedAt`, since `expired` covers both outcomes. */
 export type Unlock = {
-  id: string;
+  id?: string;
   status: "pending" | "granted" | "expired";
+  requestedAt: Instant;
+  eligibleAt: Instant;
   grantedAt: Instant | null;
   expiresAt: Instant | null;
 };
@@ -196,7 +199,10 @@ export type CoreEvent =
   | { type: "TASK_VARIANT_REQUESTED"; originTaskId: string; debtSince: LocalDate }
   | { type: "BANKRUPTCY"; date: LocalDate; cancelledTaskIds: string[]; lockdownEndsAt: Instant }
   | { type: "STREAK_CHANGED"; from: number; to: number }
+  | { type: "EMERGENCY_REQUESTED"; eligibleAt: Instant }
+  | { type: "EMERGENCY_GRANTED"; unlockId: string; expiresAt: Instant }
   | { type: "EMERGENCY_EXPIRED"; unlockId: string }
+  | { type: "LOCKDOWN_STARTED"; endsAt: Instant }
   | { type: "CHANGE_APPLIED"; group: ChangeGroup | "protected"; kind: ChangeKind | null }
   | { type: "CHANGE_SCHEDULED"; group: ChangeGroup; kind: ChangeKind; effectiveAt: Instant }
   | { type: "REST_DAY_APPROVED"; date: LocalDate; kind: RestDay["kind"] }
