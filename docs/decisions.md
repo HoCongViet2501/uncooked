@@ -2,6 +2,43 @@
 
 Short log of decisions: date, decision, reason. Newest first.
 
+## 2026-12-06 — M2b review spec questions
+
+| Decision | Reason |
+|---|---|
+| While an appeal is pending, the appealed task and its variant cannot be started (`APPEAL_PENDING`, APL-07); appeals past `T(D) + 15 min` are closed as lost | Starting them during regrading meant a won appeal could not reverse its consequences |
+| A work session lapses at `OVERTIME_FACTOR × timebox` (SESS-12): it ends at that instant, overtime is flagged, the task stays `active` | A never-submitted session kept the task's domains open in every lock state and silenced late-start checks |
+
+## 2026-12-06 — M2b review fixes
+
+| Decision | Reason |
+|---|---|
+| Sick day, bankruptcy and a won appeal end the open session of the task they take out of `active`; an unended session of a non-active task never counts as "started"; `startTask` closes such a session at its own start | Stale sessions silenced `late_start` and reminders on later days |
+| Cancelling a pending relax re-validates the schedule and blocklist at every pending point | A later request may rely on the relax; cancelling it could leave overlapping windows or a day over 8 hours |
+| `requestSickDay` and `requestTimezoneChange` reject a `today` that has already ended (`NOT_TODAY`) | During the settlement wait a sick day for the ended day would cancel tasks that should become debt |
+| An appeal result at exactly `T(D) + 15 min` counts; settlement waits only for appeals sent during D | Same inclusive bound as verdicts; an old unresolved appeal must not delay every settlement |
+| A pending tighten can be withdrawn by re-requesting the current value | Follows Q5c (newest request wins); the value in force never loosens |
+| `ROLLING_WINDOW_H = 168` in config; `combineVerifierResults([])` throws | Rule constants live in config; an empty verifier list is a programming error, not a non-appealable fail |
+
+## 2026-12-06 — M2b spec questions (rules-spec v3.2)
+
+| Decision | Reason |
+|---|---|
+| With debt inside a window that has quota, the state is `WINDOW_LOCK` (whitelist applies in whitelist mode); `DEBT_LOCK` only outside windows; `BUDGET` only with zero debt (`ENF-20`) | Debt must not make a whitelist contract looser than a normal window |
+| A contract's first day is the day after signing; its snapshot is created and planned at signing | No mid-day quota on the signing day; one simple rule |
+| `SESS-01` means an open work session, not `status = active` | A task left `active` after a failed first attempt would otherwise block all other tasks and could deadlock with debt-first |
+| Any session started after a failing verdict closes the appeal window, including a retry of the same task; a won appeal on attempt 1 moves `active → passed`; ledger reason `appeal`; results after `T(D) + 15 min` count as lost | The state table had no path for attempt-1 appeals; APL-01 already used `reason = appeal` |
+| Emergency sentence compared after NFC + whitespace normalisation, case- and diacritic-sensitive; confirm re-checks lockdown; limit counts `granted_at` | Input methods differ in Unicode form; a lockdown can start between request and confirm |
+| Contract changes are classified against the effective contract; editing a window is a tighten only if the new range contains the old one on the same weekday; the newest request on a field supersedes older pending ones (cancelled ones too); unknown fields belong to the schedule group | Closes ways around the 72-hour wait (move + extend by a minute, tighten-then-relax chains) |
+| Schedule validated at every pending effective point; blocklist validated on the final state | Intermediate schedules must not break the 8-hour cap; an intermediate "whitelist mode, empty whitelist" is strict, not broken |
+| Sick day only for today; it also clears today's windows | No reminders, late starts, heartbeat gaps or window locks on a sick day |
+| Reminders, late-start and heartbeat-gap violations and `PLAN_MISSING` are "due" signals with a `key`; the API writes them idempotently (`notifications.dedupe_key`) | Core stays stateless; cron retries and overlapping runs cannot duplicate alerts |
+| Overtime is measured per session and flagged once per session (`sessions.overtime_at`) | The session clock resets when a session is voided |
+| Voluntary lockdown: whole hours 1–12, allowed during a bankruptcy lockdown | Stricter choice is always allowed |
+| Timezone change: reject invalid zone, same zone, or a second pending change; monthly limit by local month of `effective_at` | One pending change keeps the day-boundary rule simple |
+| Contract not `active` → enforcement `FREE`; `abandoned` writes a discipline record; heartbeat gap with no heartbeat ever counts from signing | Exit frees the browser; a never-installed extension still counts as abandonment |
+| Invalid local times rejected with `INVALID_TIME` (`QUOTA-17`); ambiguous local midnight takes the earlier occurrence | Same rule as QUOTA-14 for every local time |
+
 ## 2026-12-06 — M2a spec questions (rules-spec v3.1)
 
 | Decision | Reason |

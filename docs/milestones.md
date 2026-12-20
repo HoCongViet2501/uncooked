@@ -75,12 +75,23 @@ Xong thì chạy typecheck, lint, test, đánh dấu checklist của M<x> và t�
 
 **Phụ thuộc:** M2a
 
-- [ ] `EMG-*`, `SESS-*`, `ATT-*`, `CHG-*`, `REST-*`, `LOCK-*`, `APL-*`, `FEAS-*`, `TZ-*`, `HB-*`, `EXIT-*`
+- [x] `EMG-*`, `SESS-*`, `ATT-*`, `CHG-*`, `REST-*`, `LOCK-*`, `APL-*`, `FEAS-*`, `TZ-*`, `HB-*`, `EXIT-*`
+- [x] Sửa các lỗi nhỏ còn lại từ review M2a; `ENF-20` (còn nợ trong khung giờ vẫn áp danh sách trắng), `QUOTA-17`
 
 **Ghi chú (từ review M2a):**
 - `TZ-05..07`: `rolloverStep` cần nhận múi giờ mới và **core** tính `startsAt = max(T, 00:00 của D+1 theo múi mới)`, không để API tự tính.
 - `SESS`: một task nợ trượt lượt 1 sau nửa đêm (`SETTLE-07`) chuyển sang `active` khi user không ở trong phiên. Không suy ra "đang trong phiên" từ `status = active`; dùng bản ghi `sessions` riêng và để core suy ra `sessionAllowed`. Bước nộp bài (`ATT`) phải tự tăng `attempts`.
 - `EMG-05/07`: đếm giới hạn theo `granted_at`, vì `Unlock.status = expired` đang dùng cho cả "yêu cầu hết hạn" lẫn "đã cấp rồi hết giờ".
+
+**Kết quả M2b:** rules-spec v3.2 (decisions 2026-12-06). Mọi ID trong `rules-spec.md` có test. `rolloverStep` và `startContract` tự tính múi giờ, hợp đồng có hiệu lực và ngày nghỉ từ dữ liệu gốc. Hợp đồng API ↔ core ghi ở `packages/core/README.md`.
+
+**Việc phát sinh cho milestone sau:**
+- M8/M13: API phải ghi các tín hiệu đến hạn (`REMIND_START`, `IDLE_REMIND`, `PLAN_MISSING`, vi phạm) idempotent theo `key`.
+- M7: câu cam kết dùng cho mở khẩn cấp cần một cột lưu trên `contracts`.
+- M9: verifier trả kết quả từng phần; dùng `combineVerifierResults` để ra `verdict` và `verifier` của lần nộp.
+- M11: `computeEnforcement` cần `contractStatus` và `budgetMin` lấy từ `effectiveTerms`; `blockPolicy` nhận `sessionAllowedDomains`.
+- M8/M13: cron gọi `sessionTick`, `expireUnlocks` và `expireAppeals` để đóng phiên hết hạn, mở khẩn cấp và khiếu nại quá hạn.
+- M10: nộp bài sau khi phiên hết hạn (`SESS-12`) cần bắt đầu phiên mới trước; UI nên làm việc này tự động.
 
 **Hoàn thành khi:** toàn bộ ID trong rules-spec có test xanh.
 
@@ -105,6 +116,8 @@ Xong thì chạy typecheck, lint, test, đánh dấu checklist của M<x> và t�
 - [ ] RLS cho mọi bảng có dữ liệu user; bảng `quizzes` không có policy đọc cho client
 - [ ] Seed dữ liệu dev; sinh type vào `packages/db`
 - [ ] Test RLS trên Supabase local: user A không đọc hoặc ghi được dữ liệu của user B
+
+**Ghi chú (từ M2b):** thêm `sessions.overtime_at`; `notifications.dedupe_key` với unique `(user_id, kind, dedupe_key)`; `debt_ledger.reason` có thêm `appeal`; `submissions.verifier` là verifier trượt đầu tiên; core định danh lần nộp bằng `(task_id, attempt_no)` nên `appeals` cần map sang `submission_id`.
 
 ---
 

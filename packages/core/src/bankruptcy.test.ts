@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { applyBankruptcy, bankruptcyThreshold } from "./bankruptcy";
 import { applyVerdict, ledgerBalance, openDebts } from "./debt";
 import { activeLockdown } from "./lockdown";
-import { makeDay, makeSettleState, makeTask } from "./testing";
+import { daysIn, makeDay, makeSettleState, makeTask } from "./testing";
 
 const VN = "Asia/Ho_Chi_Minh";
 const NY = "America/New_York";
@@ -67,8 +67,15 @@ describe("bankruptcy", () => {
           submittedAt: "2026-12-07T10:00:00.000Z",
           verdict: "fail",
           verdictAt: "2026-12-07T10:01:00.000Z",
+          verifier: null,
         },
-        { attemptNo: 2, submittedAt: "2026-12-07T11:00:00.000Z", verdict: null, verdictAt: null },
+        {
+          attemptNo: 2,
+          submittedAt: "2026-12-07T11:00:00.000Z",
+          verdict: null,
+          verdictAt: null,
+          verifier: null,
+        },
       ],
     });
     const state = makeSettleState(makeDay("2026-12-07", VN), [...debts(5), failing]);
@@ -80,7 +87,7 @@ describe("bankruptcy", () => {
         verdict: "fail",
         verdictAt: "2026-12-07T11:05:00.000Z",
       },
-      { tz: VN },
+      { days: daysIn(VN) },
     );
     expect(openDebts(out.state.tasks)).toHaveLength(6);
     expect(out.events.map((e) => e.type)).toEqual(["TASK_VARIANT_REQUESTED"]);

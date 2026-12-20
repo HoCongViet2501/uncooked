@@ -5,9 +5,9 @@ import { countQuotaMet } from "./quota-met";
 import { err, type Output, ok, type Result } from "./result";
 import { emergencyInDay, nextStreak } from "./streak";
 import { addMinutes, isBefore } from "./time";
-import type { CoreEvent, Instant, LedgerEntry, SettleState, Task, Unlock } from "./types";
+import type { Appeal, CoreEvent, Instant, LedgerEntry, SettleState, Task, Unlock } from "./types";
 
-export type SettleInput = SettleState & { unlocks: Unlock[] };
+export type SettleInput = SettleState & { unlocks: Unlock[]; appeals: Appeal[] };
 
 const UNFINISHED: Task["status"][] = ["scheduled", "active", "submitted"];
 
@@ -22,12 +22,23 @@ function awaitingVerdict(task: Task, cutoff: Instant): boolean {
   );
 }
 
-/** SETTLE-06/07: due at T(D); waits for pending verdicts until T(D) + SETTLE_PENDING_GRACE_MIN. */
+/**
+ * SETTLE-06/07, APL-05: due at T(D); waits for pending verdicts and appeals sent before T(D), up to
+ * T(D) + SETTLE_PENDING_GRACE_MIN.
+ */
 export function canSettle(input: SettleInput, now: Instant): boolean {
   const T = input.day.endsAt;
   if (isBefore(now, T)) return false;
   if (!isBefore(now, addMinutes(T, RULES.SETTLE_PENDING_GRACE_MIN))) return true;
-  return !input.tasks.some((t) => ownsDay(t, input.day.date) && awaitingVerdict(t, T));
+  const pendingAppeal = input.appeals.some(
+    (a) =>
+      a.result === null &&
+      !isBefore(a.requestedAt, input.day.startsAt) &&
+      isBefore(a.requestedAt, T),
+  );
+  return (
+    !pendingAppeal && !input.tasks.some((t) => ownsDay(t, input.day.date) && awaitingVerdict(t, T))
+  );
 }
 
 /** Settle day D (rules-spec §4–§7). Idempotent: a settled day is returned unchanged (SETTLE-09). */
@@ -50,7 +61,7 @@ export function settleDay(
   const tasks = input.tasks.map((t) => {
     if (!ownsDay(t, day.date) || !UNFINISHED.includes(t.status)) return t;
     const id = taskId(t);
-    newLedger.push({ taskId: id, delta: 1, reason: "unfinished", at: now });
+    newLedger.push({ taskId: id, delta: 1, reason: "unfinished", at: T });
     events.push({ type: "TASK_DEBTED", taskId: id, debtSince: day.date });
     return { ...t, isDebt: true, debtSince: day.date };
   });
@@ -62,6 +73,7 @@ export function settleDay(
     streak: input.streak,
     lockdowns: input.lockdowns,
     discipline: input.discipline,
+    sessions: input.sessions,
   };
   const openDebtAfter = openDebts(tasks).length;
   const bankruptcy = applyBankruptcy(state, T);

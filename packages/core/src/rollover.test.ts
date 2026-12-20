@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { activeLockdown } from "./lockdown";
 import { completePlan, type RolloverInput, rolloverStep } from "./plan";
-import { DAILY_SCHEDULE, makeDay, makeSettleState, makeTask, passed } from "./testing";
+import { BASE_TERMS, makeDay, makeSettleState, makeTask, passed } from "./testing";
 import { addMillis, addMinutes } from "./time";
 
 const VN = "Asia/Ho_Chi_Minh";
@@ -14,9 +14,11 @@ function rollover(
   const day = makeDay("2026-12-07", tz);
   return {
     userId: "user-1",
-    settle: { ...makeSettleState(day, tasks), unlocks: [] },
+    settle: { ...makeSettleState(day, tasks), unlocks: [], appeals: [] },
     next: null,
-    nextConfig: { tz, schedule: DAILY_SCHEDULE, tasksPerHour: 2, restDay: false },
+    terms: { base: BASE_TERMS, changes: [] },
+    timezone: { base: tz, changes: [] },
+    restDays: [],
   };
 }
 
@@ -50,14 +52,22 @@ describe("rolloverStep", () => {
     const first = rolloverStep(input, T);
     const planAfterAt = first.state.next?.planAfter ?? T;
     const again = rolloverStep(
-      { ...input, settle: { ...first.state.settle, unlocks: [] }, next: first.state.next },
+      {
+        ...input,
+        settle: { ...first.state.settle, unlocks: [], appeals: [] },
+        next: first.state.next,
+      },
       planAfterAt,
     );
     expect(again.events).toEqual([]);
     expect(again.state.next).toEqual(first.state.next);
     expect(again.state.needsPlanning).toBe(true);
     const early = rolloverStep(
-      { ...input, settle: { ...first.state.settle, unlocks: [] }, next: first.state.next },
+      {
+        ...input,
+        settle: { ...first.state.settle, unlocks: [], appeals: [] },
+        next: first.state.next,
+      },
       addMillis(planAfterAt, -1),
     );
     expect(early.state.needsPlanning).toBe(planAfterAt === T);
@@ -74,7 +84,11 @@ describe("rolloverStep", () => {
     expect(step.state.next?.quota).toBe(2);
     expect(
       rolloverStep(
-        { ...input, settle: { ...step.state.settle, unlocks: [] }, next: step.state.next },
+        {
+          ...input,
+          settle: { ...step.state.settle, unlocks: [], appeals: [] },
+          next: step.state.next,
+        },
         addMinutes(T, 31),
       ).state.needsPlanning,
     ).toBe(true);

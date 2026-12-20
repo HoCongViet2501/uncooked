@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { applyVerdict, checkStartOrder, ledgerBalance, openDebts } from "./debt";
 import { countQuotaMet } from "./quota-met";
-import { makeDay, makeTask, passed, submitted } from "./testing";
+import { daysIn, makeDay, makeTask, passed, submitted } from "./testing";
 import type { LedgerEntry, Task } from "./types";
 
 const VN = "Asia/Ho_Chi_Minh";
@@ -12,8 +12,8 @@ function failedOnce(submittedAt: string, overrides: Partial<Task> = {}): Task {
     status: "submitted",
     attempts: 2,
     submissions: [
-      { attemptNo: 1, submittedAt, verdict: "fail", verdictAt: submittedAt },
-      { attemptNo: 2, submittedAt, verdict: null, verdictAt: null },
+      { attemptNo: 1, submittedAt, verdict: "fail", verdictAt: submittedAt, verifier: null },
+      { attemptNo: 2, submittedAt, verdict: null, verdictAt: null, verifier: null },
     ],
     ...overrides,
   });
@@ -69,7 +69,7 @@ describe("applyVerdict", () => {
         verdict: "pass",
         verdictAt: "2026-12-08T10:05:00.000Z",
       },
-      { tz: VN },
+      { days: daysIn(VN) },
     );
     expect(out.state.tasks[0]).toMatchObject({
       status: "passed",
@@ -92,7 +92,7 @@ describe("applyVerdict", () => {
         verdict: "fail",
         verdictAt: "2026-12-07T17:30:00.000Z",
       },
-      { tz: VN },
+      { days: daysIn(VN) },
     );
     expect(out.state.tasks[0]?.status).toBe("failed");
     const variant = out.state.tasks[1];
@@ -123,7 +123,7 @@ describe("applyVerdict", () => {
         verdict: "fail",
         verdictAt: "2026-12-07T17:30:00.000Z",
       },
-      { tz: NY },
+      { days: daysIn(NY) },
     );
     expect(out.state.tasks[1]?.debtSince).toBe("2026-12-07");
   });
@@ -141,7 +141,7 @@ describe("applyVerdict", () => {
         verdict: "fail",
         verdictAt: "2026-12-08T10:05:00.000Z",
       },
-      { tz: VN },
+      { days: daysIn(VN) },
     );
     expect(out.state.tasks[1]).toMatchObject({
       isDebt: true,
@@ -163,7 +163,7 @@ describe("applyVerdict", () => {
         verdict: "fail",
         verdictAt: "2026-12-08T10:05:00.000Z",
       },
-      { tz: VN },
+      { days: daysIn(VN) },
     );
     expect(out.state.tasks).toHaveLength(1);
     expect(out.state.tasks[0]).toMatchObject({ status: "active" });
@@ -182,8 +182,8 @@ describe("applyVerdict", () => {
       verdict: "pass" as const,
       verdictAt: "2026-12-08T10:05:00.000Z",
     };
-    const once = applyVerdict({ tasks: [debt], ledger: [] }, verdict, { tz: VN });
-    const twice = applyVerdict(once.state, verdict, { tz: VN });
+    const once = applyVerdict({ tasks: [debt], ledger: [] }, verdict, { days: daysIn(VN) });
+    const twice = applyVerdict(once.state, verdict, { days: daysIn(VN) });
     expect(twice).toEqual({ state: once.state, events: [] });
   });
 });
@@ -226,7 +226,7 @@ describe("debt and quota", () => {
         verdict: "fail",
         verdictAt: "2026-12-08T10:05:00.000Z",
       },
-      { tz: VN },
+      { days: daysIn(VN) },
     ).state;
     expect(invariantHolds(state.tasks, state.ledger)).toBe(true);
     // The API inserts the variant and gives it an id; the user submits it.
@@ -236,14 +236,20 @@ describe("debt and quota", () => {
       status: "submitted" as const,
       attempts: 1,
       submissions: [
-        { attemptNo: 1, submittedAt: "2026-12-08T12:00:00.000Z", verdict: null, verdictAt: null },
+        {
+          attemptNo: 1,
+          submittedAt: "2026-12-08T12:00:00.000Z",
+          verdict: null,
+          verdictAt: null,
+          verifier: null,
+        },
       ],
     };
     state = { ...state, tasks: [state.tasks[0] as Task, variant] };
     state = applyVerdict(
       state,
       { taskId: "variant-1", attemptNo: 1, verdict: "pass", verdictAt: "2026-12-08T12:05:00.000Z" },
-      { tz: VN },
+      { days: daysIn(VN) },
     ).state;
     expect(openDebts(state.tasks)).toHaveLength(0);
     expect(invariantHolds(state.tasks, state.ledger)).toBe(true);

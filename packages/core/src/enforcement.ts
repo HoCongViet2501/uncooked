@@ -1,10 +1,11 @@
 import { openDebts } from "./debt";
 import { activeLockdown } from "./lockdown";
 import { countQuotaMet } from "./quota-met";
-import { err, type Output, ok, type Result } from "./result";
-import { inHalfOpen, isBefore } from "./time";
+import { err, ok, type Result } from "./result";
+import { inHalfOpen } from "./time";
 import type {
   BlockMode,
+  ContractStatus,
   DaySnapshot,
   EnforcementStatus,
   Instant,
@@ -22,6 +23,8 @@ export type EnforcementInput = {
   /** Budget minutes used on `today` (stored per day, so a new day starts at 0). */
   budgetUsedMin: number;
   budgetMin: number;
+  /** A contract that is no longer active blocks nothing (EXIT-01). */
+  contractStatus: ContractStatus;
 };
 
 function emergencyActive(unlocks: Unlock[], now: Instant): boolean {
@@ -36,21 +39,22 @@ function emergencyActive(unlocks: Unlock[], now: Instant): boolean {
 
 /** First matching state in priority order (rules-spec §8). */
 export function computeEnforcement(input: EnforcementInput, now: Instant): EnforcementStatus {
+  if (input.contractStatus !== "active") return "FREE";
   const lockdown = activeLockdown(input.lockdowns, now);
   if (lockdown?.kind === "voluntary") return "LOCKDOWN_WHITELIST";
   if (lockdown?.kind === "bankrupt") return "LOCKDOWN_BANKRUPT";
   if (emergencyActive(input.unlocks, now)) return "EMERGENCY";
-  if (openDebts(input.tasks).length > 0) return "DEBT_LOCK";
+  const hasDebt = openDebts(input.tasks).length > 0;
   const { today } = input;
-  if (
-    today &&
+  const inWindow =
+    today !== null &&
     today.quota > 0 &&
-    today.windows.some((w) => inHalfOpen(now, w.startsAt, w.endsAt))
-  ) {
-    const quotaMet = countQuotaMet(today, input.tasks, now, now) >= today.quota;
-    return quotaMet && input.budgetUsedMin < input.budgetMin ? "BUDGET" : "WINDOW_LOCK";
-  }
-  return "FREE";
+    today.windows.some((w) => inHalfOpen(now, w.startsAt, w.endsAt));
+  if (!inWindow) return hasDebt ? "DEBT_LOCK" : "FREE";
+  // ENF-20: debt inside a window keeps the window lock (and the whitelist in whitelist mode).
+  if (hasDebt) return "WINDOW_LOCK";
+  const quotaMet = countQuotaMet(today, input.tasks, now, now) >= today.quota;
+  return quotaMet && input.budgetUsedMin < input.budgetMin ? "BUDGET" : "WINDOW_LOCK";
 }
 
 export type BlockPolicy =
@@ -120,15 +124,4 @@ export function tickBudget(
   usedMin: number,
 ): number {
   return status === "BUDGET" && onBlacklistedDomain ? usedMin + 1 : usedMin;
-}
-
-/** ENF-13: a granted unlock expires at expiresAt; idempotent. */
-export function expireEmergency(unlock: Unlock, now: Instant): Output<Unlock> {
-  if (unlock.status !== "granted" || unlock.expiresAt === null || isBefore(now, unlock.expiresAt)) {
-    return { state: unlock, events: [] };
-  }
-  return {
-    state: { ...unlock, status: "expired" },
-    events: [{ type: "EMERGENCY_EXPIRED", unlockId: unlock.id }],
-  };
 }
