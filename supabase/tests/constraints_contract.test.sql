@@ -80,8 +80,8 @@ select throws_ok($$
 -- Deleting the user deletes everything (plan §20).
 delete from auth.users where id = '00000000-0000-0000-0000-00000000000a';
 select is((select count(*)::int from public.contracts where user_id = '00000000-0000-0000-0000-00000000000a'), 0, 'contracts cascade');
-select is((select count(*)::int from public.schedule_windows), 0, 'windows cascade');
-select is((select count(*)::int from public.day_plans), 0, 'day plans cascade');
+select is((select count(*)::int from public.schedule_windows where user_id = '00000000-0000-0000-0000-00000000000a'), 0, 'windows cascade');
+select is((select count(*)::int from public.day_plans where user_id = '00000000-0000-0000-0000-00000000000a'), 0, 'day plans cascade');
 
 select * from finish();
 rollback;

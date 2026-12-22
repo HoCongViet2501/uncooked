@@ -1,0 +1,650 @@
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+export type Database = {
+  
+  "graphql_public": {
+          Tables: {
+            [_ in never]: never
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "graphql":
+{ Args: { "extensions"?: Json,"operationName"?: string,"query"?: string,"variables"?: Json }; Returns: Json
+                           }
+          }
+          Enums: {
+            [_ in never]: never
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        },"public": {
+          Tables: {
+            "appeals": {
+                  Row: {
+                    "id": string,"requested_at": string,"resolved_at": string | null,"result": Database["public"]['Enums']["appeal_result"] | null,"submission_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"requested_at": string,"resolved_at"?: string | null,"result"?: Database["public"]['Enums']["appeal_result"] | null,"submission_id": string,"user_id": string
+                  }
+                  Update: {
+                    "id"?: string,"requested_at"?: string,"resolved_at"?: string | null,"result"?: Database["public"]['Enums']["appeal_result"] | null,"submission_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "appeals_submission_id_user_id_fkey"
+      columns: ["submission_id","user_id"]
+isOneToOne: false
+      referencedRelation: "submissions"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"assessments": {
+                  Row: {
+                    "contract_id": string | null,"created_at": string,"id": string,"items": NonNullable<Json>,"kind": string,"result": Json | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "contract_id"?: string | null,"created_at"?: string,"id"?: string,"items": NonNullable<Json>,"kind": string,"result"?: Json | null,"user_id": string
+                  }
+                  Update: {
+                    "contract_id"?: string | null,"created_at"?: string,"id"?: string,"items"?: NonNullable<Json>,"kind"?: string,"result"?: Json | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "assessments_contract_id_user_id_fkey"
+      columns: ["contract_id","user_id"]
+isOneToOne: false
+      referencedRelation: "contracts"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"blocklists": {
+                  Row: {
+                    "contract_id": string,"custom_domains": (string)[],"presets": (string)[],"user_id": string,"whitelist": (string)[]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "contract_id": string,"custom_domains"?: (string)[],"presets"?: (string)[],"user_id": string,"whitelist"?: (string)[]
+                  }
+                  Update: {
+                    "contract_id"?: string,"custom_domains"?: (string)[],"presets"?: (string)[],"user_id"?: string,"whitelist"?: (string)[]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "blocklists_contract_id_user_id_fkey"
+      columns: ["contract_id","user_id"]
+isOneToOne: false
+      referencedRelation: "contracts"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"connections": {
+                  Row: {
+                    "external_username": string,"id": string,"provider": Database["public"]['Enums']["connection_provider"],"user_id": string,"verified_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "external_username": string,"id"?: string,"provider": Database["public"]['Enums']["connection_provider"],"user_id": string,"verified_at"?: string | null
+                  }
+                  Update: {
+                    "external_username"?: string,"id"?: string,"provider"?: Database["public"]['Enums']["connection_provider"],"user_id"?: string,"verified_at"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"contract_changes": {
+                  Row: {
+                    "applied_at": string | null,"cancelled_at": string | null,"change_group": Database["public"]['Enums']["change_group"],"contract_id": string,"effective_at": string,"id": string,"kind": Database["public"]['Enums']["change_kind"],"ops": NonNullable<Json>,"requested_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "applied_at"?: string | null,"cancelled_at"?: string | null,"change_group": Database["public"]['Enums']["change_group"],"contract_id": string,"effective_at": string,"id"?: string,"kind": Database["public"]['Enums']["change_kind"],"ops": NonNullable<Json>,"requested_at": string,"user_id": string
+                  }
+                  Update: {
+                    "applied_at"?: string | null,"cancelled_at"?: string | null,"change_group"?: Database["public"]['Enums']["change_group"],"contract_id"?: string,"effective_at"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["change_kind"],"ops"?: NonNullable<Json>,"requested_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "contract_changes_contract_id_user_id_fkey"
+      columns: ["contract_id","user_id"]
+isOneToOne: false
+      referencedRelation: "contracts"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"contracts": {
+                  Row: {
+                    "best_streak": number,"block_mode": Database["public"]['Enums']["block_mode"],"budget_min": number,"commitment_sentence": string,"created_at": string,"current_streak": number,"deadline": string,"goal": NonNullable<Json>,"id": string,"last_warning_sent_at": string | null,"level": string | null,"playbook_slug": string,"playbook_version": number,"signed_at": string | null,"status": Database["public"]['Enums']["contract_status"],"tasks_per_hour": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "best_streak"?: number,"block_mode": Database["public"]['Enums']["block_mode"],"budget_min": number,"commitment_sentence": string,"created_at"?: string,"current_streak"?: number,"deadline": string,"goal": NonNullable<Json>,"id"?: string,"last_warning_sent_at"?: string | null,"level"?: string | null,"playbook_slug": string,"playbook_version": number,"signed_at"?: string | null,"status"?: Database["public"]['Enums']["contract_status"],"tasks_per_hour": number,"user_id": string
+                  }
+                  Update: {
+                    "best_streak"?: number,"block_mode"?: Database["public"]['Enums']["block_mode"],"budget_min"?: number,"commitment_sentence"?: string,"created_at"?: string,"current_streak"?: number,"deadline"?: string,"goal"?: NonNullable<Json>,"id"?: string,"last_warning_sent_at"?: string | null,"level"?: string | null,"playbook_slug"?: string,"playbook_version"?: number,"signed_at"?: string | null,"status"?: Database["public"]['Enums']["contract_status"],"tasks_per_hour"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"day_plans": {
+                  Row: {
+                    "contract_id": string,"date": string,"ends_at": string,"plan_after": string | null,"planned_at": string | null,"quota": number,"quota_met": boolean | null,"quota_ref": number,"settled_at": string | null,"starts_at": string,"streak_after": number | null,"tz": string,"user_id": string,"windows": NonNullable<Json>
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "contract_id": string,"date": string,"ends_at": string,"plan_after"?: string | null,"planned_at"?: string | null,"quota": number,"quota_met"?: boolean | null,"quota_ref": number,"settled_at"?: string | null,"starts_at": string,"streak_after"?: number | null,"tz": string,"user_id": string,"windows"?: NonNullable<Json>
+                  }
+                  Update: {
+                    "contract_id"?: string,"date"?: string,"ends_at"?: string,"plan_after"?: string | null,"planned_at"?: string | null,"quota"?: number,"quota_met"?: boolean | null,"quota_ref"?: number,"settled_at"?: string | null,"starts_at"?: string,"streak_after"?: number | null,"tz"?: string,"user_id"?: string,"windows"?: NonNullable<Json>
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "day_plans_contract_id_user_id_fkey"
+      columns: ["contract_id","user_id"]
+isOneToOne: false
+      referencedRelation: "contracts"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"debt_ledger": {
+                  Row: {
+                    "at": string,"contract_id": string,"delta": number,"id": string,"reason": Database["public"]['Enums']["ledger_reason"],"task_id": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "at": string,"contract_id": string,"delta": number,"id"?: string,"reason": Database["public"]['Enums']["ledger_reason"],"task_id"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "at"?: string,"contract_id"?: string,"delta"?: number,"id"?: string,"reason"?: Database["public"]['Enums']["ledger_reason"],"task_id"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "debt_ledger_contract_id_user_id_fkey"
+      columns: ["contract_id","user_id"]
+isOneToOne: false
+      referencedRelation: "contracts"
+      referencedColumns: ["id","user_id"]
+    },{
+      foreignKeyName: "debt_ledger_task_id_user_id_fkey"
+      columns: ["task_id","user_id"]
+isOneToOne: false
+      referencedRelation: "tasks"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"devices": {
+                  Row: {
+                    "created_at": string,"id": string,"incognito_allowed": boolean,"kind": Database["public"]['Enums']["device_kind"],"last_heartbeat_at": string | null,"uninstall_token_hash": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"incognito_allowed"?: boolean,"kind"?: Database["public"]['Enums']["device_kind"],"last_heartbeat_at"?: string | null,"uninstall_token_hash"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"incognito_allowed"?: boolean,"kind"?: Database["public"]['Enums']["device_kind"],"last_heartbeat_at"?: string | null,"uninstall_token_hash"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"discipline_records": {
+                  Row: {
+                    "at": string,"id": string,"kind": Database["public"]['Enums']["discipline_kind"],"ref_id": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "at": string,"id"?: string,"kind": Database["public"]['Enums']["discipline_kind"],"ref_id"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "at"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["discipline_kind"],"ref_id"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"lockdowns": {
+                  Row: {
+                    "ends_at": string,"id": string,"kind": Database["public"]['Enums']["lockdown_kind"],"starts_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ends_at": string,"id"?: string,"kind": Database["public"]['Enums']["lockdown_kind"],"starts_at": string,"user_id": string
+                  }
+                  Update: {
+                    "ends_at"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["lockdown_kind"],"starts_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"materials": {
+                  Row: {
+                    "contract_id": string | null,"created_at": string,"extracted_outline": Json | null,"id": string,"storage_path": string,"title": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "contract_id"?: string | null,"created_at"?: string,"extracted_outline"?: Json | null,"id"?: string,"storage_path": string,"title": string,"user_id": string
+                  }
+                  Update: {
+                    "contract_id"?: string | null,"created_at"?: string,"extracted_outline"?: Json | null,"id"?: string,"storage_path"?: string,"title"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "materials_contract_id_user_id_fkey"
+      columns: ["contract_id","user_id"]
+isOneToOne: false
+      referencedRelation: "contracts"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"notifications": {
+                  Row: {
+                    "channel": string,"contract_id": string | null,"created_at": string,"dedupe_key": string | null,"id": string,"kind": string,"payload": NonNullable<Json>,"sent_at": string | null,"status": Database["public"]['Enums']["notification_status"],"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "channel": string,"contract_id"?: string | null,"created_at"?: string,"dedupe_key"?: string | null,"id"?: string,"kind": string,"payload"?: NonNullable<Json>,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["notification_status"],"user_id": string
+                  }
+                  Update: {
+                    "channel"?: string,"contract_id"?: string | null,"created_at"?: string,"dedupe_key"?: string | null,"id"?: string,"kind"?: string,"payload"?: NonNullable<Json>,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["notification_status"],"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notifications_contract_id_user_id_fkey"
+      columns: ["contract_id","user_id"]
+isOneToOne: false
+      referencedRelation: "contracts"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"profiles": {
+                  Row: {
+                    "age_confirmed": boolean,"created_at": string,"display_name": string | null,"id": string,"timezone": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "age_confirmed"?: boolean,"created_at"?: string,"display_name"?: string | null,"id": string,"timezone": string
+                  }
+                  Update: {
+                    "age_confirmed"?: boolean,"created_at"?: string,"display_name"?: string | null,"id"?: string,"timezone"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"protected_blocks": {
+                  Row: {
+                    "contract_id": string,"end_time": string,"id": string,"label": string | null,"start_time": string,"user_id": string,"weekday": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "contract_id": string,"end_time": string,"id"?: string,"label"?: string | null,"start_time": string,"user_id": string,"weekday": number
+                  }
+                  Update: {
+                    "contract_id"?: string,"end_time"?: string,"id"?: string,"label"?: string | null,"start_time"?: string,"user_id"?: string,"weekday"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "protected_blocks_contract_id_user_id_fkey"
+      columns: ["contract_id","user_id"]
+isOneToOne: false
+      referencedRelation: "contracts"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"quizzes": {
+                  Row: {
+                    "answers": Json | null,"created_at": string,"id": string,"items": NonNullable<Json>,"passed": boolean | null,"score": number | null,"task_id": string,"user_id": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answers"?: Json | null,"created_at"?: string,"id"?: string,"items": NonNullable<Json>,"passed"?: boolean | null,"score"?: number | null,"task_id": string,"user_id": string,"version": number
+                  }
+                  Update: {
+                    "answers"?: Json | null,"created_at"?: string,"id"?: string,"items"?: NonNullable<Json>,"passed"?: boolean | null,"score"?: number | null,"task_id"?: string,"user_id"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "quizzes_task_id_user_id_fkey"
+      columns: ["task_id","user_id"]
+isOneToOne: false
+      referencedRelation: "tasks"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"rest_days": {
+                  Row: {
+                    "contract_id": string,"date": string,"id": string,"kind": Database["public"]['Enums']["rest_kind"],"requested_at": string,"status": Database["public"]['Enums']["rest_status"],"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "contract_id": string,"date": string,"id"?: string,"kind": Database["public"]['Enums']["rest_kind"],"requested_at": string,"status"?: Database["public"]['Enums']["rest_status"],"user_id": string
+                  }
+                  Update: {
+                    "contract_id"?: string,"date"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["rest_kind"],"requested_at"?: string,"status"?: Database["public"]['Enums']["rest_status"],"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "rest_days_contract_id_user_id_fkey"
+      columns: ["contract_id","user_id"]
+isOneToOne: false
+      referencedRelation: "contracts"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"roadmap_weeks": {
+                  Row: {
+                    "contract_id": string,"id": string,"objectives": NonNullable<Json>,"status": string,"user_id": string,"week_index": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "contract_id": string,"id"?: string,"objectives": NonNullable<Json>,"status"?: string,"user_id": string,"week_index": number
+                  }
+                  Update: {
+                    "contract_id"?: string,"id"?: string,"objectives"?: NonNullable<Json>,"status"?: string,"user_id"?: string,"week_index"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "roadmap_weeks_contract_id_user_id_fkey"
+      columns: ["contract_id","user_id"]
+isOneToOne: false
+      referencedRelation: "contracts"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"schedule_windows": {
+                  Row: {
+                    "contract_id": string,"end_time": string,"id": string,"start_time": string,"user_id": string,"weekday": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "contract_id": string,"end_time": string,"id"?: string,"start_time": string,"user_id": string,"weekday": number
+                  }
+                  Update: {
+                    "contract_id"?: string,"end_time"?: string,"id"?: string,"start_time"?: string,"user_id"?: string,"weekday"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "schedule_windows_contract_id_user_id_fkey"
+      columns: ["contract_id","user_id"]
+isOneToOne: false
+      referencedRelation: "contracts"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"sessions": {
+                  Row: {
+                    "ended_at": string | null,"id": string,"overtime_at": string | null,"started_at": string,"task_id": string,"user_id": string,"violation_count": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ended_at"?: string | null,"id"?: string,"overtime_at"?: string | null,"started_at": string,"task_id": string,"user_id": string,"violation_count"?: number
+                  }
+                  Update: {
+                    "ended_at"?: string | null,"id"?: string,"overtime_at"?: string | null,"started_at"?: string,"task_id"?: string,"user_id"?: string,"violation_count"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sessions_task_id_user_id_fkey"
+      columns: ["task_id","user_id"]
+isOneToOne: false
+      referencedRelation: "tasks"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"submissions": {
+                  Row: {
+                    "attempt_no": number,"feedback": string | null,"id": string,"kind": string | null,"payload": Json | null,"score": number | null,"storage_path": string | null,"submitted_at": string,"task_id": string,"user_id": string,"verdict": Database["public"]['Enums']["verdict"] | null,"verdict_at": string | null,"verifier": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempt_no": number,"feedback"?: string | null,"id"?: string,"kind"?: string | null,"payload"?: Json | null,"score"?: number | null,"storage_path"?: string | null,"submitted_at": string,"task_id": string,"user_id": string,"verdict"?: Database["public"]['Enums']["verdict"] | null,"verdict_at"?: string | null,"verifier"?: string | null
+                  }
+                  Update: {
+                    "attempt_no"?: number,"feedback"?: string | null,"id"?: string,"kind"?: string | null,"payload"?: Json | null,"score"?: number | null,"storage_path"?: string | null,"submitted_at"?: string,"task_id"?: string,"user_id"?: string,"verdict"?: Database["public"]['Enums']["verdict"] | null,"verdict_at"?: string | null,"verifier"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "submissions_task_id_user_id_fkey"
+      columns: ["task_id","user_id"]
+isOneToOne: false
+      referencedRelation: "tasks"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"tasks": {
+                  Row: {
+                    "acceptance": NonNullable<Json>,"allowed_domains": (string)[],"attempts": number,"cancel_reason": Database["public"]['Enums']["cancel_reason"] | null,"candidate_id": string | null,"contract_id": string,"created_at": string,"date": string,"debt_since": string | null,"difficulty": Database["public"]['Enums']["difficulty"] | null,"due_at": string | null,"id": string,"instructions": NonNullable<Json>,"is_debt": boolean,"model": string | null,"origin_task_id": string | null,"passed_at": string | null,"prompt_version": string | null,"quiz_version": number,"session_code": string | null,"started_at": string | null,"status": Database["public"]['Enums']["task_status"],"task_type": string,"timebox_min": number | null,"title": string,"user_id": string,"verify": NonNullable<Json>,"why": string | null,"window_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "acceptance"?: NonNullable<Json>,"allowed_domains"?: (string)[],"attempts"?: number,"cancel_reason"?: Database["public"]['Enums']["cancel_reason"] | null,"candidate_id"?: string | null,"contract_id": string,"created_at"?: string,"date": string,"debt_since"?: string | null,"difficulty"?: Database["public"]['Enums']["difficulty"] | null,"due_at"?: string | null,"id"?: string,"instructions"?: NonNullable<Json>,"is_debt"?: boolean,"model"?: string | null,"origin_task_id"?: string | null,"passed_at"?: string | null,"prompt_version"?: string | null,"quiz_version"?: number,"session_code"?: string | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["task_status"],"task_type": string,"timebox_min"?: number | null,"title": string,"user_id": string,"verify"?: NonNullable<Json>,"why"?: string | null,"window_id"?: string | null
+                  }
+                  Update: {
+                    "acceptance"?: NonNullable<Json>,"allowed_domains"?: (string)[],"attempts"?: number,"cancel_reason"?: Database["public"]['Enums']["cancel_reason"] | null,"candidate_id"?: string | null,"contract_id"?: string,"created_at"?: string,"date"?: string,"debt_since"?: string | null,"difficulty"?: Database["public"]['Enums']["difficulty"] | null,"due_at"?: string | null,"id"?: string,"instructions"?: NonNullable<Json>,"is_debt"?: boolean,"model"?: string | null,"origin_task_id"?: string | null,"passed_at"?: string | null,"prompt_version"?: string | null,"quiz_version"?: number,"session_code"?: string | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["task_status"],"task_type"?: string,"timebox_min"?: number | null,"title"?: string,"user_id"?: string,"verify"?: NonNullable<Json>,"why"?: string | null,"window_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "tasks_contract_id_user_id_fkey"
+      columns: ["contract_id","user_id"]
+isOneToOne: false
+      referencedRelation: "contracts"
+      referencedColumns: ["id","user_id"]
+    },{
+      foreignKeyName: "tasks_origin_task_id_user_id_fkey"
+      columns: ["origin_task_id","user_id"]
+isOneToOne: false
+      referencedRelation: "tasks"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"timezone_changes": {
+                  Row: {
+                    "effective_at": string,"from_tz": string,"id": string,"requested_at": string,"to_tz": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "effective_at": string,"from_tz": string,"id"?: string,"requested_at": string,"to_tz": string,"user_id": string
+                  }
+                  Update: {
+                    "effective_at"?: string,"from_tz"?: string,"id"?: string,"requested_at"?: string,"to_tz"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"unlocks": {
+                  Row: {
+                    "eligible_at": string,"expires_at": string | null,"granted_at": string | null,"id": string,"kind": Database["public"]['Enums']["unlock_kind"],"requested_at": string,"status": Database["public"]['Enums']["unlock_status"],"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "eligible_at": string,"expires_at"?: string | null,"granted_at"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["unlock_kind"],"requested_at": string,"status"?: Database["public"]['Enums']["unlock_status"],"user_id": string
+                  }
+                  Update: {
+                    "eligible_at"?: string,"expires_at"?: string | null,"granted_at"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["unlock_kind"],"requested_at"?: string,"status"?: Database["public"]['Enums']["unlock_status"],"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"usage_daily": {
+                  Row: {
+                    "budget_used_min": number,"date": string,"distraction_minutes": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "budget_used_min"?: number,"date": string,"distraction_minutes"?: number,"user_id": string
+                  }
+                  Update: {
+                    "budget_used_min"?: number,"date"?: string,"distraction_minutes"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"violations": {
+                  Row: {
+                    "at": string,"domain": string | null,"gap_started_at": string | null,"id": string,"kind": Database["public"]['Enums']["violation_kind"],"session_id": string | null,"user_id": string,"window_date": string | null,"window_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "at": string,"domain"?: string | null,"gap_started_at"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["violation_kind"],"session_id"?: string | null,"user_id": string,"window_date"?: string | null,"window_id"?: string | null
+                  }
+                  Update: {
+                    "at"?: string,"domain"?: string | null,"gap_started_at"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["violation_kind"],"session_id"?: string | null,"user_id"?: string,"window_date"?: string | null,"window_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "violations_session_id_user_id_fkey"
+      columns: ["session_id","user_id"]
+isOneToOne: false
+      referencedRelation: "sessions"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"weekly_reports": {
+                  Row: {
+                    "forecast": Json | null,"id": string,"message": string | null,"stats": NonNullable<Json>,"user_id": string,"week_start": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "forecast"?: Json | null,"id"?: string,"message"?: string | null,"stats": NonNullable<Json>,"user_id": string,"week_start": string
+                  }
+                  Update: {
+                    "forecast"?: Json | null,"id"?: string,"message"?: string | null,"stats"?: NonNullable<Json>,"user_id"?: string,"week_start"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                }
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            [_ in never]: never
+          }
+          Enums: {
+            "appeal_result": "won"|"lost","block_mode": "blacklist"|"whitelist","cancel_reason": "sick"|"bankrupt"|"appeal","change_group": "schedule"|"blocking","change_kind": "tighten"|"relax","connection_provider": "leetcode"|"github"|"codeforces","contract_status": "draft"|"active"|"terminated"|"abandoned","device_kind": "extension","difficulty": "easy"|"medium"|"hard","discipline_kind": "bankruptcy"|"emergency_unlock"|"abandoned"|"sick_day","ledger_reason": "unfinished"|"failed"|"paid"|"bankrupt"|"appeal","lockdown_kind": "bankrupt"|"voluntary","notification_status": "pending"|"sent"|"failed"|"suppressed","rest_kind": "planned"|"sick","rest_status": "approved"|"cancelled","task_status": "scheduled"|"active"|"submitted"|"passed"|"failed"|"cancelled","unlock_kind": "emergency","unlock_status": "pending"|"granted"|"expired","verdict": "pass"|"fail","violation_kind": "off_task"|"late_start"|"heartbeat_gap"
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        }
+}
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+  ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : never
+
+export const Constants = {
+  "graphql_public": {
+          Enums: {
+            
+          }
+        },"public": {
+          Enums: {
+            "appeal_result": ["won", "lost"],"block_mode": ["blacklist", "whitelist"],"cancel_reason": ["sick", "bankrupt", "appeal"],"change_group": ["schedule", "blocking"],"change_kind": ["tighten", "relax"],"connection_provider": ["leetcode", "github", "codeforces"],"contract_status": ["draft", "active", "terminated", "abandoned"],"device_kind": ["extension"],"difficulty": ["easy", "medium", "hard"],"discipline_kind": ["bankruptcy", "emergency_unlock", "abandoned", "sick_day"],"ledger_reason": ["unfinished", "failed", "paid", "bankrupt", "appeal"],"lockdown_kind": ["bankrupt", "voluntary"],"notification_status": ["pending", "sent", "failed", "suppressed"],"rest_kind": ["planned", "sick"],"rest_status": ["approved", "cancelled"],"task_status": ["scheduled", "active", "submitted", "passed", "failed", "cancelled"],"unlock_kind": ["emergency"],"unlock_status": ["pending", "granted", "expired"],"verdict": ["pass", "fail"],"violation_kind": ["off_task", "late_start", "heartbeat_gap"]
+          }
+        }
+} as const

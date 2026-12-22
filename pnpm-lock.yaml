@@ -120,7 +120,11 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(vitest@5.1.2)
 
-  packages/db: {}
+  packages/db:
+    devDependencies:
+      '@repo/core':
+        specifier: workspace:*
+        version: link:../core
 
   packages/playbooks:
     dependencies:
