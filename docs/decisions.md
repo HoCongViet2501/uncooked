@@ -2,6 +2,19 @@
 
 Short log of decisions: date, decision, reason. Newest first.
 
+## 2026-12-22 — M4 database questions
+
+| Decision | Reason |
+|---|---|
+| Clients may only `select` their own rows; every write goes through the API (service role) and core | With anon key + JWT a user could otherwise mark tasks passed or delete debt rows |
+| CI runs Supabase: pgTAP tests and a check that generated types match the schema | RLS and constraints are the security boundary; they must not regress silently |
+| Storage buckets `materials` and `submissions` are private, client read limited to `<user_id>/`, uploads through signed URLs from the API | Plan §20; same write-through-API rule as tables |
+| Columns added to §17 for core: `contracts.deadline`, `contracts.commitment_sentence`, `tasks.allowed_domains`, `tasks.created_at`, `contract_changes.ops`; `devices.uninstall_token_hash` replaces the raw token | Core types need them; tokens are single-use secrets |
+| Schedule times stored as `text` `HH:mm` with a `CHECK` (`24:00` allowed as an end); statuses and kinds as Postgres enums | Matches core `LocalTime`; generated types become strict unions |
+| `anon` has no privileges on `public`; `authenticated` has `select` only, none on `quizzes` | Grants and RLS both block writes, in case a policy is ever too broad |
+| Local Supabase project `uncooked` on ports 545xx; RLS and constraints tested with pgTAP (`supabase test db`) | Runs next to other local stacks; tests run inside Postgres without extra JS dependencies |
+| Profile auto-creation trigger moves to M5 (Auth) | It belongs with sign-up |
+
 ## 2026-12-22 — M3 review fixes
 
 | Decision | Reason |
