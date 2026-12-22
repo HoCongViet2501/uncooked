@@ -2,6 +2,18 @@
 
 Short log of decisions: date, decision, reason. Newest first.
 
+## 2026-12-23 — M5 auth and app shell
+
+| Decision | Reason |
+|---|---|
+| New rules `PROF-01` (18+ confirmed, cannot be withdrawn) and `PROF-02` (IANA timezone; direct edit only without an active contract, otherwise the `TZ-01` flow) live in core | Business rules belong in core (rule 2); timezone changes under a contract have their own rules |
+| Profiles are created by a trigger `private.handle_new_user` (schema `private`, not callable by clients); timezone from sign-up metadata if valid, else `UTC`; new column `profiles.locale` (`vi`/`en`, default `vi`) | Every user has a profile; M4 review forbids security-definer functions in `public` |
+| The API checks user tokens with `supabase.auth.getUser`; data access sits behind a store interface faked in tests | Works with local and cloud JWT signing without a JWT library; unit tests make no network calls |
+| UI strings live in `packages/voice/src/ui/{vi,en}.ts` with typed keys; the web keeps the locale in `localStorage` (default `vi`) | One key space shared with persona templates (milestone M5) |
+| OAuth buttons are shown only for providers listed in `VITE_AUTH_PROVIDERS`; GitHub and Google are configured but disabled until the user creates OAuth apps | No broken buttons; credentials are a user action |
+| Dependencies: web `@supabase/supabase-js`, `@tanstack/react-query`, `tailwindcss`, `@tailwindcss/vite`, shadcn's `clsx`, `tailwind-merge`, `class-variance-authority`, `@radix-ui/react-slot`; api `@supabase/supabase-js`, `zod` | Chosen libraries and the standard shadcn/ui building blocks |
+| Local dev config lives in gitignored `apps/web/.env.local` and `apps/api/.dev.vars` with the Supabase CLI's public local defaults | The root `.env` holds the user's cloud keys and is not touched |
+
 ## 2026-12-22 — M4 review fixes
 
 | Decision | Reason |

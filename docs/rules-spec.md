@@ -1,12 +1,16 @@
 # Uncooked — Rules spec
 
-> Nguồn sự thật cho `packages/core`. Phiên bản: **v3.2** · 06/12/2026
+> Nguồn sự thật cho `packages/core`. Phiên bản: **v3.3** · 23/12/2026
 
 **Cách dùng**
 
 - Mỗi luật có một ID (ví dụ `SETTLE-02`). **Mỗi ID phải có ít nhất một test, và tên test bắt đầu bằng ID đó.**
 - Khi code và spec lệch nhau: sửa spec trước (và ghi lý do vào `docs/decisions.md`), rồi mới sửa code.
 - Ví dụ trong file dùng múi giờ `Asia/Ho_Chi_Minh` (UTC+7, không có giờ mùa hè), trừ khi ghi khác.
+
+### Thay đổi ở v3.3
+
+- Thêm nhóm `PROF` (§18): hồ sơ phải xác nhận đủ 18 tuổi; sửa múi giờ trực tiếp chỉ khi chưa có hợp đồng `active`.
 
 ### Thay đổi ở v3.2
 
@@ -569,3 +573,14 @@ Chưa từng có heartbeat thì khoảng mất tính từ lúc ký hợp đồng
 | EXIT-04 | Hợp đồng không còn `active` | Bất kỳ thông báo, email hay báo cáo nào | Bị bộ lọc chặn, **trừ** đúng một `LAST_WARNING` phát ra cùng lúc với lần chuyển trạng thái |
 | EXIT-05 | Token sai hoặc đã dùng | Mở `/exit` | Không làm gì; trang hiển thị trung tính |
 | EXIT-06 | Email `LAST_WARNING` của `HB-02` bị gửi lại do retry | Gửi | Không tạo bản thứ hai (idempotent theo `contract_id` + `kind`) |
+
+---
+
+## 18. Hồ sơ (`PROF`)
+
+Hồ sơ được tạo khi đăng ký. Múi giờ ban đầu lấy từ trình duyệt nếu hợp lệ, ngược lại là `UTC`; user xác nhận lại ở bước cổng vào (plan §7 bước 1).
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| PROF-01 | Hồ sơ chưa xác nhận đủ 18 tuổi | Lưu hồ sơ với `ageConfirmed = false`, hoặc vào các trang sau cổng vào | Từ chối `AGE_NOT_CONFIRMED`; đã xác nhận rồi thì không bỏ xác nhận được |
+| PROF-02 | Sửa múi giờ trong hồ sơ | Lưu | Múi giờ không phải IANA hợp lệ: `INVALID_TIMEZONE`. Chưa có hợp đồng `active`: đổi ngay. Đã có hợp đồng `active` và múi giờ khác hiện tại: từ chối `TZ_CHANGE_REQUIRES_REQUEST` (phải đi qua `TZ-01`) |
