@@ -330,6 +330,10 @@ export const devLeetcode: Playbook = {
 - Giá trị mặc định của verifier nằm trong `packages/config` (`VERIFIER_DEFAULTS`).
 - Kiểm tra thêm khi parse: `timeboxMin` là `[a, b]` với `5 ≤ a ≤ b ≤ 90`; `passRatio ∈ (0, 1]`; trọng số rubric cộng đúng 100; `passScore ∈ [0, 100]`; id và tên tiêu chí không trùng; `rubricId` phải tồn tại; `allowedDomains` là hostname chữ thường; `tasksPerHour > 0`; `leetcode_ac` cần connection `leetcode`, `github_commit` cần `github`.
 - Playbook MVP không dùng verifier Phase 2 (`codeforces_ac`, `ai_audio`). `allowedDomains` của `student-exam` để rỗng; domain user khai báo khi upload tài liệu được ghép thêm lúc chạy.
+- Quiz dùng `minCorrect` (số câu đúng tối thiểu, nguyên, `1 ≤ minCorrect ≤ questions`) thay cho `passRatio`, để tránh lỗi làm tròn (0,67 × 3 thành 3/3).
+- Task có `leetcode_ac` phải có `quiz` (§12). Task dùng nguồn `user_materials` cần `acceptsMaterials`; placement `api_stats` cần ít nhất một connection.
+- Mã phiên của `ai_image` là cổng bắt buộc kiểm tra trước khi chấm rubric (`requireSessionCode`), không phải một tiêu chí có trọng số.
+- Id của task type, rubric và tiêu chí là `snake_case`; trọng số rubric là số nguyên; `passScore` trong `(0, 100]`. Một phiên bản playbook đã phát hành không được sửa tại chỗ (test snapshot); muốn đổi thì tăng `version`.
 
 ---
 

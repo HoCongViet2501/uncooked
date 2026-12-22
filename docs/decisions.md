@@ -2,6 +2,18 @@
 
 Short log of decisions: date, decision, reason. Newest first.
 
+## 2026-12-22 — M3 review fixes
+
+| Decision | Reason |
+|---|---|
+| Quiz pass rule is an integer `minCorrect` instead of `passRatio` | `passRatio: 0.67` with 3 questions required 3/3 (`2/3 < 0.67`, `ceil(3 × 0.67) = 3`) |
+| `lc_review` adds a 2-question quiz (2/2); the schema requires a `quiz` wherever `leetcode_ac` is used | Plan §12; LeetCode pre-fills old code, so AC alone passes with one click (user decision) |
+| `dev-leetcode` default `tasksPerHour` 2 → 1.5 | About 40 minutes per medium problem; 2 per hour did not fit (user decision) |
+| The `ai_image` session code is a hard gate before rubric grading; the rubric criterion is legibility only | A missing code could still reach the pass score |
+| Parse-time cross checks: `user_materials` needs `acceptsMaterials`; `api_stats` placement needs a connection | Otherwise the playbook fails at runtime with an empty pool |
+| Timebox bounds, quiz question bounds and the session-code default move to `packages/config` | Architecture rule 3; `packages/ai` (M8) uses the same bounds |
+| Published playbook versions are frozen and snapshot-tested; `(slug, version)` must be unique | Editing a published version would silently change running contracts |
+
 ## 2026-12-22 — M3 playbook questions
 
 | Decision | Reason |

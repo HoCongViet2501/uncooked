@@ -22,11 +22,11 @@ export const devAiOss = definePlaybook({
     {
       id: "oss_model_try",
       description:
-        "Run a new model from Hugging Face on a small example and commit notes (setup, results, limits) to the learning-log repo, then a short quiz on the notes.",
+        "Run a new model from Hugging Face on a small example and commit notes (setup, results, limits) to the learning-log repo, then a short quiz on the model itself.",
       source: "hf_models",
       verify: [
         { type: "github_commit", pathGlob: "notes/**" },
-        { type: "quiz", questions: 3, passRatio: 0.67 },
+        { type: "quiz", questions: 3, minCorrect: 2 },
       ],
       timeboxMin: [30, 60],
       allowedDomains: ["huggingface.co", "github.com", "colab.research.google.com"],
@@ -34,11 +34,11 @@ export const devAiOss = definePlaybook({
     {
       id: "oss_repo_read",
       description:
-        "Read a trending AI repository and commit notes on its architecture and how to use it to the learning-log repo, then a short quiz on the notes.",
+        "Read a trending AI repository and commit notes on its architecture and how to use it to the learning-log repo, then a short quiz on the repository itself.",
       source: "github_repos",
       verify: [
         { type: "github_commit", pathGlob: "notes/**" },
-        { type: "quiz", questions: 3, passRatio: 0.67 },
+        { type: "quiz", questions: 3, minCorrect: 2 },
       ],
       timeboxMin: [30, 60],
       allowedDomains: ["github.com"],

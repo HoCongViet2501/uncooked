@@ -17,4 +17,6 @@ export const VERIFIER_DEFAULTS = {
   QUIZ_SECONDS_PER_QUESTION: 45,
   AI_TEXT_MAX_PASTE_CHARS: 40,
   GITHUB_MIN_CHANGED_LINES: 10,
+  /** The handwritten session code is a hard gate checked before rubric grading. */
+  AI_IMAGE_REQUIRE_SESSION_CODE: true,
 } as const;

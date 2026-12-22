@@ -24,7 +24,7 @@ function sample(): PlaybookInput {
         source: "user_materials",
         verify: [
           { type: "ai_text", rubricId: "explain" },
-          { type: "quiz", questions: 3, passRatio: 0.67 },
+          { type: "quiz", questions: 3, minCorrect: 2 },
         ],
         timeboxMin: [20, 45],
         allowedDomains: ["github.com"],
@@ -105,15 +105,18 @@ describe("playbook schema", () => {
     ).toBe(true);
   });
 
-  it("rejects a quiz pass ratio outside (0, 1] and a question count outside 2–5", () => {
+  it("rejects a quiz with minCorrect outside 1..questions or a question count outside 2–5", () => {
     const quiz = (q: object) => (p: PlaybookInput) => {
-      task(p).verify = [{ type: "quiz", questions: 3, passRatio: 0.67, ...q }];
+      task(p).verify = [
+        { type: "ai_text", rubricId: "explain" },
+        { type: "quiz", questions: 3, minCorrect: 2, ...q },
+      ];
     };
-    expect(rejects(quiz({ passRatio: 0 }))).toBe(true);
-    expect(rejects(quiz({ passRatio: 1.2 }))).toBe(true);
-    expect(rejects(quiz({ questions: 1 }))).toBe(true);
+    expect(rejects(quiz({ minCorrect: 0 }))).toBe(true);
+    expect(rejects(quiz({ minCorrect: 4 }))).toBe(true);
+    expect(rejects(quiz({ questions: 1, minCorrect: 1 }))).toBe(true);
     expect(rejects(quiz({ questions: 6 }))).toBe(true);
-    expect(rejects(quiz({ passRatio: 1 }))).toBe(false);
+    expect(rejects(quiz({ minCorrect: 3 }))).toBe(false);
   });
 
   it("rejects rubric weights that do not add up to 100 and a pass score above 100", () => {
@@ -148,7 +151,7 @@ describe("playbook schema", () => {
       rejects((p) => {
         task(p).verify = [
           { type: "ai_text", rubricId: "nope" },
-          { type: "quiz", questions: 3, passRatio: 0.67 },
+          { type: "quiz", questions: 3, minCorrect: 2 },
         ];
       }),
     ).toBe(true);
@@ -215,7 +218,7 @@ describe("playbook schema", () => {
 describe("isAutomaticVerifier", () => {
   it("is true for verifiers that need no AI and false for AI-graded ones", () => {
     const m = (v: unknown) => VerifyMethod.parse(v);
-    expect(isAutomaticVerifier(m({ type: "quiz", questions: 3, passRatio: 0.67 }))).toBe(true);
+    expect(isAutomaticVerifier(m({ type: "quiz", questions: 3, minCorrect: 2 }))).toBe(true);
     expect(isAutomaticVerifier(m({ type: "leetcode_ac" }))).toBe(true);
     expect(isAutomaticVerifier(m({ type: "github_commit" }))).toBe(true);
     expect(isAutomaticVerifier(m({ type: "ai_text", rubricId: "x" }))).toBe(false);

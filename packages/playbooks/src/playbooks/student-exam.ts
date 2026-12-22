@@ -26,7 +26,7 @@ export const studentExam = definePlaybook({
       source: "user_materials",
       verify: [
         { type: "ai_image", rubricId: "handwritten_solution" },
-        { type: "quiz", questions: 3, passRatio: 0.67 },
+        { type: "quiz", questions: 3, minCorrect: 2 },
       ],
       timeboxMin: [25, 60],
       allowedDomains: [],
@@ -38,7 +38,7 @@ export const studentExam = definePlaybook({
       source: "user_materials",
       verify: [
         { type: "ai_text", rubricId: "concept_explanation", minWords: 150 },
-        { type: "quiz", questions: 3, passRatio: 0.67 },
+        { type: "quiz", questions: 3, minCorrect: 2 },
       ],
       timeboxMin: [20, 45],
       allowedDomains: [],
@@ -47,7 +47,7 @@ export const studentExam = definePlaybook({
       id: "exam_recall",
       description: "A quick recall quiz on material studied earlier.",
       source: "user_materials",
-      verify: [{ type: "quiz", questions: 5, passRatio: 0.8 }],
+      verify: [{ type: "quiz", questions: 5, minCorrect: 4 }],
       timeboxMin: [10, 20],
       allowedDomains: [],
     },
@@ -63,9 +63,10 @@ export const studentExam = definePlaybook({
           passHint: "Every step follows from the previous one and none is skipped.",
         },
         {
-          name: "legible_with_code",
+          name: "legible",
           weight: 20,
-          passHint: "The work is readable and the handwritten session code matches.",
+          passHint:
+            "The work is readable. (The session code is checked separately before grading.)",
         },
       ],
       passScore: 70,

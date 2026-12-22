@@ -88,7 +88,8 @@ packages/playbooks/
     playbooks/dev-leetcode.ts
     playbooks/dev-ai-oss.ts
     playbooks/student-exam.ts
-    registry.ts                           # definePlaybook, PLAYBOOKS, getPlaybook, latestPlaybook
+    define.ts                             # definePlaybook
+    registry.ts                           # PLAYBOOKS, getPlaybook, latestPlaybook
     playbooks.test.ts
     index.ts                              # public API (xóa placeholder PACKAGE)
 ```

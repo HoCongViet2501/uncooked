@@ -108,7 +108,10 @@ Xong thì chạy typecheck, lint, test, đánh dấu checklist của M<x> và t�
 **Ghi chú (kết quả M3):** "Verifier tự động" là verifier không cần AI chấm (decisions 22/12/2026). Việc phát sinh:
 - M6: ghép domain user khai báo khi upload tài liệu vào `allowedDomains` của `student-exam`; hiện tên và mẫu mục tiêu theo ngôn ngữ của user (`{ vi, en }`).
 - M8: cài đủ 5 nguồn trong `SourceId`; prompt dùng `description` và `effortModel` (tiếng Anh) nhưng output theo ngôn ngữ của user.
-- M9: giá trị mặc định của verifier lấy từ `VERIFIER_DEFAULTS`; grader dùng `passHint` của rubric.
+- M9: giá trị mặc định của verifier lấy từ `VERIFIER_DEFAULTS`; grader dùng `passHint` của rubric; quiz đạt khi số câu đúng ≥ `minCorrect`; mã phiên của `ai_image` kiểm tra trước khi chấm rubric.
+- M9: khi API LeetCode hỏng, plan §12 chuyển sang `quiz` + `ai_text`, nhưng `dev-leetcode` chưa có rubric cho đường này. Cần thêm rubric (hoặc `fallbackVerify` trong `TaskType`) bằng một version playbook mới.
+- M9: nếu `github_commit` cho AI đọc diff thì tách thành một bước AI riêng, để `github_commit` vẫn là verifier không dùng AI (Q2) và phần AI chấm được khiếu nại (`APL-03`).
+- M8: `GeneratedTask.timeboxMin` và số câu quiz dùng `TASK_LIMITS` trong `packages/config`.
 
 ---
 
