@@ -74,6 +74,13 @@ export {
   startContract,
 } from "./plan";
 export {
+  isValidTimezone,
+  type Profile,
+  type ProfilePatch,
+  profileReady,
+  validateProfileUpdate,
+} from "./profile";
+export {
   isValidWindowTime,
   quotaForDay,
   quotaRef,

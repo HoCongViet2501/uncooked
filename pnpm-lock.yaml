@@ -137,7 +137,11 @@ importers:
 
   packages/verifiers: {}
 
-  packages/voice: {}
+  packages/voice:
+    dependencies:
+      '@repo/config':
+        specifier: workspace:*
+        version: link:../config
 
 packages:
 
