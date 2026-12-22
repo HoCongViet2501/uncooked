@@ -21,7 +21,7 @@ create table public.tasks (
   title text not null,
   why text,
   instructions jsonb not null default '[]',
-  timebox_min integer check (timebox_min > 0),
+  timebox_min integer not null check (timebox_min > 0),
   difficulty public.difficulty,
   acceptance jsonb not null default '[]',
   verify jsonb not null default '[]',
@@ -47,6 +47,7 @@ create table public.tasks (
   foreign key (origin_task_id, user_id) references public.tasks (id, user_id) on delete cascade
 );
 create index tasks_contract_date on public.tasks (contract_id, date);
+create index tasks_origin on public.tasks (origin_task_id) where origin_task_id is not null;
 create index tasks_open_debt on public.tasks (user_id, debt_since, created_at)
   where is_debt and status not in ('passed', 'failed', 'cancelled');
 
@@ -83,8 +84,11 @@ create table public.submissions (
   unique (task_id, attempt_no),
   unique (id, user_id),
   check ((verdict is null) = (verdict_at is null)),
+  -- Files live in the private "submissions" bucket under <user_id>/ (plan §20).
+  check (storage_path is null or storage_path like user_id::text || '/%'),
   foreign key (task_id, user_id) references public.tasks (id, user_id) on delete cascade
 );
+create index submissions_user on public.submissions (user_id);
 
 create table public.sessions (
   id uuid primary key default gen_random_uuid(),
@@ -98,7 +102,8 @@ create table public.sessions (
   check (ended_at is null or ended_at >= started_at),
   foreign key (task_id, user_id) references public.tasks (id, user_id) on delete cascade
 );
-create index sessions_open on public.sessions (user_id) where ended_at is null;
+create index sessions_task on public.sessions (task_id);
+create index sessions_user on public.sessions (user_id);
 
 -- Stores the domain only, never a full URL (CLAUDE.md rule 9).
 create table public.violations (
@@ -111,14 +116,18 @@ create table public.violations (
   window_id uuid,
   gap_started_at timestamptz,
   at timestamptz not null,
-  check (kind <> 'late_start' or (window_date is not null and window_id is not null)),
-  check (kind <> 'heartbeat_gap' or gap_started_at is not null),
+  -- Each kind fills exactly its own columns, so plain unique constraints (usable as ON CONFLICT
+  -- targets by PostgREST upserts) give "once per window" and "once per gap".
+  check ((kind = 'late_start') = (window_date is not null and window_id is not null)),
+  check (kind = 'late_start' or (window_date is null and window_id is null)),
+  check ((kind = 'heartbeat_gap') = (gap_started_at is not null)),
+  check (kind <> 'off_task' or (session_id is not null and domain is not null)),
+  unique (user_id, window_date, window_id),
+  unique (user_id, gap_started_at),
   foreign key (session_id, user_id) references public.sessions (id, user_id) on delete cascade
 );
-create unique index violations_late_start_once on public.violations (user_id, window_date, window_id)
-  where kind = 'late_start';
-create unique index violations_heartbeat_gap_once on public.violations (user_id, gap_started_at)
-  where kind = 'heartbeat_gap';
+create index violations_session on public.violations (session_id) where session_id is not null;
+create index violations_user on public.violations (user_id, at);
 
 -- Audit log; the sum of deltas equals the number of open debt tasks (DEBT-08).
 create table public.debt_ledger (
@@ -133,6 +142,7 @@ create table public.debt_ledger (
   foreign key (task_id, user_id) references public.tasks (id, user_id) on delete cascade
 );
 create index debt_ledger_user on public.debt_ledger (user_id);
+create index debt_ledger_task on public.debt_ledger (task_id) where task_id is not null;
 
 create table public.appeals (
   id uuid primary key default gen_random_uuid(),

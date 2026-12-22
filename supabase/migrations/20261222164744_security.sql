@@ -40,6 +40,8 @@ revoke all on all functions in schema public from anon, authenticated;
 alter default privileges for role postgres in schema public revoke all on tables from anon, authenticated;
 alter default privileges for role postgres in schema public revoke all on sequences from anon, authenticated;
 alter default privileges for role postgres in schema public revoke all on functions from anon, authenticated;
+-- Functions get EXECUTE for PUBLIC by default; only a global default can remove that.
+alter default privileges for role postgres revoke execute on functions from public;
 
 grant select on public.profiles, public.contracts, public.schedule_windows, public.protected_blocks, public.blocklists, public.contract_changes, public.timezone_changes, public.day_plans, public.rest_days, public.tasks, public.submissions, public.sessions, public.violations, public.debt_ledger, public.appeals, public.unlocks, public.lockdowns, public.discipline_records, public.devices, public.usage_daily, public.notifications, public.weekly_reports, public.connections, public.materials, public.roadmap_weeks to authenticated;
 
@@ -105,4 +107,5 @@ create policy "owner reads own files" on storage.objects for select to authentic
   using (
     bucket_id in ('materials', 'submissions')
     and (storage.foldername(name))[1] = (select auth.uid())::text
+    and name !~ '(^|/)\.\.(/|$)'
   );

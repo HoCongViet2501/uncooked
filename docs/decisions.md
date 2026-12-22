@@ -2,6 +2,16 @@
 
 Short log of decisions: date, decision, reason. Newest first.
 
+## 2026-12-22 — M4 review fixes
+
+| Decision | Reason |
+|---|---|
+| Global default privilege revokes `EXECUTE` on new functions from `PUBLIC`; pgTAP forbids `security definer` or client-executable functions in `public` | A per-schema revoke cannot remove the built-in `PUBLIC` grant; RPC would otherwise expose any new function |
+| Idempotency keys are plain unique constraints (usable as ON CONFLICT targets by PostgREST upserts): `notifications (user_id, kind, dedupe_key)`, generated `last_warning_contract_id`, `violations (user_id, window_date, window_id)` and `(user_id, gap_started_at)` with CHECKs that only the matching kind fills those columns | Partial unique indexes need the WHERE clause in ON CONFLICT, which PostgREST cannot send |
+| `LAST_WARNING` requires `contract_id`; `off_task` requires session and domain; `tasks.timebox_min` not null; a non-draft contract has `signed_at`; `submissions.storage_path` stays under the owner's folder; the storage read policy rejects `..` segments | Constraints match what core assumes and close cross-user file paths |
+| Migrations were edited in place before merge | They have never been applied to a shared database |
+| Seed day snapshots are computed from the schedule (weekend quota 0, `quota_ref` 1) | Seed data must follow the same rules as core |
+
 ## 2026-12-22 — M4 database questions
 
 | Decision | Reason |

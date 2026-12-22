@@ -19,22 +19,22 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@test.local'),
   ('00000000-0000-0000-0000-00000000000b', 'b@test.local');
 insert into public.contracts (id, user_id, playbook_slug, playbook_version, goal, deadline,
-  commitment_sentence, tasks_per_hour, budget_min, block_mode, status)
+  commitment_sentence, tasks_per_hour, budget_min, block_mode, status, signed_at)
 values ('10000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000a',
-        'dev-leetcode', 1, '{}', '2027-03-31', 'x', 1.5, 60, 'blacklist', 'active');
-insert into public.tasks (id, contract_id, user_id, date, task_type, title)
+        'dev-leetcode', 1, '{}', '2027-03-31', 'x', 1.5, 60, 'blacklist', 'active', now());
+insert into public.tasks (id, contract_id, user_id, date, task_type, title, timebox_min)
 values ('20000000-0000-0000-0000-00000000000a', '10000000-0000-0000-0000-00000000000a',
-        '00000000-0000-0000-0000-00000000000a', '2026-12-07', 'lc_solve', 'Two Sum II');
+        '00000000-0000-0000-0000-00000000000a', '2026-12-07', 'lc_solve', 'Two Sum II', 35);
 
 select throws_ok($$
-  insert into public.tasks (contract_id, user_id, date, task_type, title, is_debt)
+  insert into public.tasks (contract_id, user_id, date, task_type, title, is_debt, timebox_min)
   values ('10000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000a',
-          '2026-12-07', 'lc_solve', 'x', true) $$,
+          '2026-12-07', 'lc_solve', 'x', true, 35) $$,
   '23514', null, 'a debt task needs debt_since');
 select throws_ok($$
-  insert into public.tasks (contract_id, user_id, date, task_type, title)
+  insert into public.tasks (contract_id, user_id, date, task_type, title, timebox_min)
   values ('10000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b',
-          '2026-12-07', 'lc_solve', 'x') $$,
+          '2026-12-07', 'lc_solve', 'x', 35) $$,
   '23503', null, 'a task belongs to the contract owner');
 
 -- Submissions: one per (task, attempt).
@@ -69,10 +69,13 @@ select throws_ok($$
   insert into public.violations (user_id, kind, gap_started_at, at)
   values ('00000000-0000-0000-0000-00000000000a', 'heartbeat_gap', '2026-12-07T13:10Z', now()) $$,
   '23505', null, 'heartbeat_gap at most once per gap (HB-05)');
+insert into public.sessions (id, task_id, user_id, started_at)
+values ('50000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-00000000000a',
+        '00000000-0000-0000-0000-00000000000a', now());
 select lives_ok($$
-  insert into public.violations (user_id, kind, domain, at) values
-    ('00000000-0000-0000-0000-00000000000a', 'off_task', 'reddit.com', now()),
-    ('00000000-0000-0000-0000-00000000000a', 'off_task', 'reddit.com', now()) $$,
+  insert into public.violations (user_id, session_id, kind, domain, at) values
+    ('00000000-0000-0000-0000-00000000000a', '50000000-0000-0000-0000-00000000000a', 'off_task', 'reddit.com', now()),
+    ('00000000-0000-0000-0000-00000000000a', '50000000-0000-0000-0000-00000000000a', 'off_task', 'reddit.com', now()) $$,
   'off_task violations repeat');
 select throws_ok($$
   insert into public.violations (user_id, kind, at)

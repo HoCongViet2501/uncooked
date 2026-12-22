@@ -73,12 +73,17 @@ create table public.notifications (
   status public.notification_status not null default 'pending',
   created_at timestamptz not null default now(),
   sent_at timestamptz,
+  -- Set only for LAST_WARNING, so a plain unique constraint means one per contract (EXIT-06)
+  -- and works as an ON CONFLICT target.
+  last_warning_contract_id uuid generated always as
+    (case when kind = 'LAST_WARNING' then contract_id end) stored,
+  check (kind <> 'LAST_WARNING' or contract_id is not null),
+  -- NULL dedupe keys stay distinct, so only keyed due signals are deduplicated.
+  unique (user_id, kind, dedupe_key),
+  unique (last_warning_contract_id),
   foreign key (contract_id, user_id) references public.contracts (id, user_id) on delete cascade
 );
-create unique index notifications_one_last_warning on public.notifications (contract_id, kind)
-  where kind = 'LAST_WARNING';
-create unique index notifications_dedupe on public.notifications (user_id, kind, dedupe_key)
-  where dedupe_key is not null;
+create index notifications_user on public.notifications (user_id, created_at);
 create index notifications_pending on public.notifications (created_at) where status = 'pending';
 
 create table public.weekly_reports (

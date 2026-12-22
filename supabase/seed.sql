@@ -1,7 +1,7 @@
 -- Local development data (`pnpm db:reset`). Two users, password "uncooked-dev":
 --   a@uncooked.local, b@uncooked.local
 -- Each has an active dev-leetcode contract (Mon–Fri 20:00–21:00, Asia/Ho_Chi_Minh), yesterday
--- settled, today planned, one regular task for today and one debt task from yesterday.
+-- settled, today planned, one regular task for today (weekdays) and one debt task from yesterday.
 
 do $$
 declare
@@ -46,20 +46,40 @@ begin
     insert into public.blocklists (contract_id, user_id, presets, custom_domains)
     values (u.contract_id, u.id, '{social, video}', '{youtube.com, facebook.com}');
 
-    insert into public.day_plans (contract_id, user_id, date, tz, starts_at, ends_at, quota, quota_ref,
-      plan_after, planned_at, settled_at, quota_met, streak_after)
-    values
-      (u.contract_id, u.id, yesterday, tz, t_yesterday - interval '1 day', t_yesterday, 1, 2,
-       t_yesterday - interval '1 day', t_yesterday - interval '1 day', t_yesterday, false, 0),
-      (u.contract_id, u.id, today, tz, t_yesterday, t_today, 1, 2,
-       t_yesterday + interval '10 minutes', t_yesterday + interval '12 minutes', null, null, null);
+    -- Day snapshots computed like core's buildDaySnapshot: windows of that weekday, nominal
+    -- length × tasks_per_hour (QUOTA-01), quotaRef = max(1, ceil(weekly quota / 7)) = 1.
+    insert into public.day_plans (contract_id, user_id, date, tz, starts_at, ends_at, windows, quota,
+      quota_ref, plan_after, planned_at, settled_at, quota_met, streak_after)
+    select u.contract_id, u.id, d.date, tz,
+      (d.date::timestamp) at time zone tz, ((d.date + 1)::timestamp) at time zone tz,
+      coalesce(w.windows, '[]'), coalesce(w.quota, 0), 1,
+      ((d.date::timestamp) at time zone tz) + interval '10 minutes',
+      ((d.date::timestamp) at time zone tz) + interval '12 minutes',
+      case when d.date = yesterday then t_yesterday end,
+      case when d.date = yesterday then coalesce(w.quota, 0) = 0 end,
+      case when d.date = yesterday then 0 end
+    from (values (yesterday), (today)) as d(date)
+    left join lateral (
+      select
+        jsonb_agg(jsonb_build_object(
+          'id', sw.id, 'start', sw.start_time, 'end', sw.end_time,
+          'startsAt', (d.date + sw.start_time::time) at time zone tz,
+          'endsAt', (d.date + sw.end_time::time) at time zone tz,
+          'tasks', greatest(1, floor(extract(epoch from sw.end_time::time - sw.start_time::time) / 3600 * 1.5)))
+          order by sw.start_time) as windows,
+        sum(greatest(1, floor(extract(epoch from sw.end_time::time - sw.start_time::time) / 3600 * 1.5)))::int as quota
+      from public.schedule_windows sw
+      where sw.contract_id = u.contract_id and sw.weekday = extract(isodow from d.date)
+    ) w on true;
 
+    -- A regular task for today only when today has quota.
     insert into public.tasks (contract_id, user_id, date, task_type, candidate_id, title, why,
       timebox_min, difficulty, verify, allowed_domains, created_at)
-    values (u.contract_id, u.id, today, 'lc_solve', 'two-sum-ii-input-array-is-sorted',
+    select u.contract_id, u.id, today, 'lc_solve', 'two-sum-ii-input-array-is-sorted',
       'Two Sum II - Input Array Is Sorted', 'two-pointers: 3 problems solved so far', 35, 'medium',
       '[{"type": "leetcode_ac"}, {"type": "quiz", "questions": 3, "minCorrect": 2, "secondsPerQuestion": 45}]',
-      '{leetcode.com}', t_yesterday + interval '12 minutes');
+      '{leetcode.com}', t_yesterday + interval '12 minutes'
+    where (select quota from public.day_plans where contract_id = u.contract_id and date = today) > 0;
 
     insert into public.tasks (contract_id, user_id, date, task_type, candidate_id, title, timebox_min,
       difficulty, is_debt, debt_since, allowed_domains, created_at)

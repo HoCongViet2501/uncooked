@@ -15,5 +15,15 @@ select is(
   u.email || ': ledger balance equals open debts (DEBT-08)')
 from auth.users u where u.email like '%@uncooked.local';
 
+-- Day snapshots follow the schedule (QUOTA-01, QUOTA-06, QUOTA-08).
+select is(dp.quota, (select count(*)::int from public.schedule_windows sw
+            where sw.contract_id = dp.contract_id and sw.weekday = extract(isodow from dp.date)),
+  dp.date || ': quota follows the windows of that weekday')
+from public.day_plans dp join auth.users u on u.id = dp.user_id where u.email = 'a@uncooked.local';
+select is(jsonb_array_length(dp.windows), dp.quota, dp.date || ': one snapshot window per task (1h × 1.5/h)')
+from public.day_plans dp join auth.users u on u.id = dp.user_id where u.email = 'a@uncooked.local';
+select is((select distinct quota_ref from public.day_plans dp join auth.users u on u.id = dp.user_id
+           where u.email like '%@uncooked.local'), 1, 'quotaRef = max(1, ceil(5/7)) = 1');
+
 select * from finish();
 rollback;

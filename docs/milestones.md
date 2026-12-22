@@ -130,7 +130,9 @@ Xong thì chạy typecheck, lint, test, đánh dấu checklist của M<x> và t�
 **Ghi chú (từ M2b):** thêm `sessions.overtime_at`; `notifications.dedupe_key` với unique `(user_id, kind, dedupe_key)`; `debt_ledger.reason` có thêm `appeal`; `submissions.verifier` là verifier trượt đầu tiên; core định danh lần nộp bằng `(task_id, attempt_no)` nên `appeals` cần map sang `submission_id`.
 
 **Ghi chú (kết quả M4):** client chỉ đọc dòng của mình; mọi thao tác ghi đi qua API (decisions 22/12/2026). pgTAP chạy trên CI (job `db`). Việc phát sinh:
-- M5: trigger tạo `profiles` khi đăng ký; RLS hiện chặn mọi thao tác ghi, nên sửa hồ sơ (tên, múi giờ qua `TZ-*`) phải đi qua API.
+- M5: trigger tạo `profiles` khi đăng ký; RLS hiện chặn mọi thao tác ghi, nên sửa hồ sơ (tên, múi giờ qua `TZ-*`) phải đi qua API. Hàm mới trong `public` không còn quyền `EXECUTE` mặc định: hàm nào client cần gọi phải `grant` rõ ràng, và test pgTAP cấm `security definer` trong `public` (đặt trigger trong schema riêng).
+- M5/M15: xóa tài khoản phải xóa cả file trong storage (cascade của `auth.users` chỉ xóa dòng).
+- M12: `recordOffTask` không idempotent; extension gửi kèm id sự kiện để API lọc trùng trước khi ghi `violations`.
 - M6/M9: upload tài liệu và ảnh bài nộp bằng signed upload URL vào bucket `materials`/`submissions`, đường dẫn `<user_id>/…`.
 - M8/M10: mapper dòng DB sang kiểu core (`change_group` tương ứng `group`; `appeals.submission_id` tương ứng `(taskId, attemptNo)`; danh sách đen = preset mở rộng + `custom_domains`).
 - Bảng mới về sau phải tự `grant select` và tạo policy (default privileges đã bị thu hồi); test RLS sẽ báo nếu quên bật RLS.

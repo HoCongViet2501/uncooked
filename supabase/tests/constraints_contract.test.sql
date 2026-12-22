@@ -15,21 +15,21 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@test.local'),
   ('00000000-0000-0000-0000-00000000000b', 'b@test.local');
 insert into public.contracts (id, user_id, playbook_slug, playbook_version, goal, deadline,
-  commitment_sentence, tasks_per_hour, budget_min, block_mode, status)
+  commitment_sentence, tasks_per_hour, budget_min, block_mode, status, signed_at)
 values ('10000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000a',
-        'dev-leetcode', 1, '{}', '2027-03-31', 'I keep my word', 1.5, 60, 'blacklist', 'active');
+        'dev-leetcode', 1, '{}', '2027-03-31', 'I keep my word', 1.5, 60, 'blacklist', 'active', now());
 
 -- One active contract per user.
 select throws_ok($$
   insert into public.contracts (user_id, playbook_slug, playbook_version, goal, deadline,
-    commitment_sentence, tasks_per_hour, budget_min, block_mode, status)
+    commitment_sentence, tasks_per_hour, budget_min, block_mode, status, signed_at)
   values ('00000000-0000-0000-0000-00000000000a', 'dev-leetcode', 1, '{}', '2027-03-31',
-          'x', 1, 60, 'blacklist', 'active') $$, '23505', null, 'a user has at most one active contract');
+          'x', 1, 60, 'blacklist', 'active', now()) $$, '23505', null, 'a user has at most one active contract');
 select lives_ok($$
   insert into public.contracts (user_id, playbook_slug, playbook_version, goal, deadline,
-    commitment_sentence, tasks_per_hour, budget_min, block_mode, status)
+    commitment_sentence, tasks_per_hour, budget_min, block_mode, status, signed_at)
   values ('00000000-0000-0000-0000-00000000000a', 'dev-leetcode', 1, '{}', '2027-03-31',
-          'x', 1, 60, 'blacklist', 'terminated') $$, 'inactive contracts are not limited');
+          'x', 1, 60, 'blacklist', 'terminated', now()) $$, 'inactive contracts are not limited');
 
 -- Local times: HH:mm, 24:00 only as an end, start before end.
 select lives_ok($$

@@ -9,11 +9,12 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000b', 'b@test.local');
 
 create function pg_temp.fill(u uuid, c uuid, t uuid, s uuid, x text) returns void language plpgsql as $$
+declare sid uuid;
 begin
   insert into public.profiles (id, timezone) values (u, 'Asia/Ho_Chi_Minh');
   insert into public.contracts (id, user_id, playbook_slug, playbook_version, goal, deadline,
-    commitment_sentence, tasks_per_hour, budget_min, block_mode, status)
-  values (c, u, 'dev-leetcode', 1, '{}', '2027-03-31', 'x', 1.5, 60, 'blacklist', 'active');
+    commitment_sentence, tasks_per_hour, budget_min, block_mode, status, signed_at)
+  values (c, u, 'dev-leetcode', 1, '{}', '2027-03-31', 'x', 1.5, 60, 'blacklist', 'active', now());
   insert into public.schedule_windows (contract_id, user_id, weekday, start_time, end_time) values (c, u, 1, '20:00', '21:00');
   insert into public.protected_blocks (contract_id, user_id, weekday, start_time, end_time) values (c, u, 1, '23:00', '24:00');
   insert into public.blocklists (contract_id, user_id, custom_domains) values (c, u, '{youtube.com}');
@@ -23,11 +24,11 @@ begin
   insert into public.day_plans (contract_id, user_id, date, tz, starts_at, ends_at, quota, quota_ref)
     values (c, u, '2026-12-07', 'Asia/Ho_Chi_Minh', '2026-12-06T17:00Z', '2026-12-07T17:00Z', 2, 2);
   insert into public.rest_days (contract_id, user_id, date, kind, requested_at) values (c, u, '2026-12-20', 'planned', now());
-  insert into public.tasks (id, contract_id, user_id, date, task_type, title) values (t, c, u, '2026-12-07', 'lc_solve', 'x');
+  insert into public.tasks (id, contract_id, user_id, date, task_type, title, timebox_min) values (t, c, u, '2026-12-07', 'lc_solve', 'x', 35);
   insert into public.quizzes (task_id, user_id, version, items, answers) values (t, u, 1, '[]', '[1, 2, 3]');
   insert into public.submissions (id, task_id, user_id, attempt_no, submitted_at) values (s, t, u, 1, now());
-  insert into public.sessions (task_id, user_id, started_at) values (t, u, now());
-  insert into public.violations (user_id, kind, domain, at) values (u, 'off_task', 'reddit.com', now());
+  insert into public.sessions (task_id, user_id, started_at) values (t, u, now()) returning id into sid;
+  insert into public.violations (user_id, session_id, kind, domain, at) values (u, sid, 'off_task', 'reddit.com', now());
   insert into public.debt_ledger (contract_id, user_id, task_id, delta, reason, at) values (c, u, t, 1, 'unfinished', now());
   insert into public.appeals (user_id, submission_id, requested_at) values (u, s, now());
   insert into public.unlocks (user_id, requested_at, eligible_at) values (u, now(), now());

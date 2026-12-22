@@ -28,7 +28,7 @@ jobs:
       - uses: supabase/setup-cli@v3
         with:
           version: 3.5.0
-      - run: supabase start --yes < /dev/null
+      - run: supabase start --yes -x studio,mailpit,imgproxy,vector,logflare < /dev/null
       - run: supabase test db < /dev/null
       - name: Generated types match the schema
         run: |

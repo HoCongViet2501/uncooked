@@ -41,7 +41,8 @@ create table public.contracts (
   signed_at timestamptz,
   last_warning_sent_at timestamptz,
   created_at timestamptz not null default now(),
-  unique (id, user_id)
+  unique (id, user_id),
+  check (status = 'draft' or signed_at is not null)
 );
 create unique index contracts_one_active_per_user on public.contracts (user_id)
   where status = 'active';
@@ -127,6 +128,8 @@ create table public.day_plans (
   foreign key (contract_id, user_id) references public.contracts (id, user_id) on delete cascade
 );
 create index day_plans_rollover on public.day_plans (ends_at) where settled_at is null;
+create index day_plans_planning on public.day_plans (plan_after) where planned_at is null;
+create index day_plans_user on public.day_plans (user_id);
 
 create table public.rest_days (
   id uuid primary key default gen_random_uuid(),

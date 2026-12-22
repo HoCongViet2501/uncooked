@@ -17,9 +17,9 @@ select enum_has_labels('public', 'discipline_kind',
 
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-00000000000a', 'a@test.local');
 insert into public.contracts (id, user_id, playbook_slug, playbook_version, goal, deadline,
-  commitment_sentence, tasks_per_hour, budget_min, block_mode, status)
+  commitment_sentence, tasks_per_hour, budget_min, block_mode, status, signed_at)
 values ('10000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000a',
-        'dev-leetcode', 1, '{}', '2027-03-31', 'x', 1.5, 60, 'blacklist', 'abandoned');
+        'dev-leetcode', 1, '{}', '2027-03-31', 'x', 1.5, 60, 'blacklist', 'abandoned', now());
 
 -- One LAST_WARNING per contract (EXIT-06).
 insert into public.notifications (user_id, contract_id, kind, channel)
