@@ -12,6 +12,8 @@
       "!docs",
       "!**/*.md",
       "!**/routeTree.gen.ts",
+      "!**/database.types.ts",
+      "!supabase/config.jsonc",
       "!**/.wxt",
       "!**/.output",
       "!**/dist",
