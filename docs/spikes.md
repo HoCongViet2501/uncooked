@@ -1,6 +1,6 @@
 # Uncooked — Kết quả spikes (M0)
 
-> Mỗi spike gồm: câu hỏi, cách làm, kết quả (số liệu), quyết định, ảnh hưởng tới milestone. Code nằm ở `spikes/`. Ô ghi `PENDING (user)` đang chờ bước cần user ở Phase B.
+> Mỗi spike gồm: câu hỏi, cách làm, kết quả (số liệu), quyết định, ảnh hưởng tới milestone. Code nằm ở `spikes/`. M0 đã đóng ngày 22/12/2026 (xem mục cuối). Số đo còn treo được chuyển sang milestone cần đến chúng, ghi là `→ Mx`.
 
 ## Tóm tắt
 
@@ -9,8 +9,8 @@
 | S1 | Worker gọi LeetCode GraphQL được (70/70 OK, colo SIN), không bị chặn | Verifier chạy ở server, dùng query `raw` |
 | S2 | Chặn đen/trắng, `ENF-16`, cập nhật rule khi đang chạy đều chạy được; tab đang mở phải điều hướng lại | Dynamic rules + quét tab + redirect bằng regex |
 | S3 | 39/39 response hợp lệ; Flash hay 503, Flash-Lite nhanh nhưng 7/20 lần mất dấu tiếng Việt | Giữ chuỗi dự phòng, thêm retry 503 và kiểm tra ngôn ngữ |
-| S4 | Không chạy tự động được; chờ chạy trong Chrome thật | `PENDING (user)` |
-| S5 | Logic state machine và idempotency đúng (local); `rpc` tốn 3 subrequest/lô so với `rest` ~3/user | `PENDING (user)`: đo trên Workers thật |
+| S4 | Không chạy tự động được | Không làm ở M0; tùy chọn của M12, luôn có phân loại phía server |
+| S5 | Logic state machine và idempotency đúng (local); `rpc` tốn 3 subrequest/lô so với `rest` ~3/user | Bỏ `rpc`; nạp và ghi theo lô bằng SQL, luật chạy trong core; đo trên Workers thật ở M8 |
 
 ---
 
@@ -35,8 +35,8 @@
 - Khác biệt: `raw` dùng `recentAcSubmissionList` nên **chỉ trả bài AC**, có `id` và `timestamp` (giây Unix). `lib.recent_submissions` trả **mọi lần nộp** (kể cả Runtime Error, kèm `statusDisplay`), không có `id`, `timestamp` dạng chuỗi.
 - `aboutMe` đọc được (hiện đang rỗng).
 - Chỉ đo được từ colo SIN. Colo khác chưa kiểm chứng.
-- Độ trễ About Me sau khi sửa: `PENDING (user)`.
-- Độ trễ từ lúc AC đến lúc xuất hiện trong `recentAcSubmissionList`: `PENDING (user)`.
+- Độ trễ About Me sau khi sửa: → M9.
+- Độ trễ từ lúc AC đến lúc xuất hiện trong `recentAcSubmissionList`: → M9.
 
 **Quyết định:** Verifier `leetcode_ac` chạy **ở server (Worker)**, không cần đường dự phòng qua extension. Dùng query `raw` (`recentAcSubmissionList`) cho verifier, vì nó trả đúng tập AC và có `id` ổn định. Vẫn giữ `leetcode-query` cho các truy vấn khác (danh sách bài cho `refresh-pools`), theo danh sách thư viện đã chọn.
 
@@ -62,9 +62,9 @@
 | Tab đang mở, extension tự `tabs.update(url)` cho các tab bị chặn | ✅ Chuyển sang trang chặn trong < 2 s |
 | Redirect bằng `regexSubstitution` để trang chặn biết domain gốc | ✅ Regex phải khớp **cả URL** (`^https?://([^/]+).*$`); nếu chỉ khớp phần host thì path và query bị nối vào sau |
 | Thời gian `updateDynamicRules` (xóa hết rồi thêm lại) | p50 3 ms, max 5 ms trong 20 lần |
-| Incognito: bật hoặc tắt "Allow in Incognito" | `PENDING (user)` |
-| Rule động còn hiệu lực sau khi khởi động lại Chrome | `PENDING (user)` |
-| Chế độ trắng không chặn `chrome://` và Chrome Web Store | `PENDING (user)` |
+| Incognito: bật hoặc tắt "Allow in Incognito" | → M11/M12 |
+| Rule động còn hiệu lực sau khi khởi động lại Chrome | → M11/M12 |
+| Chế độ trắng không chặn `chrome://` và Chrome Web Store | → M11/M12 |
 
 **Quyết định:**
 - Dùng **dynamic rules**, mỗi lần đổi trạng thái thì thay toàn bộ (rất nhanh, không cần diff).
@@ -95,7 +95,7 @@
 - **Chất lượng:** Flash-Lite có **7/20 kế hoạch viết tiếng Việt không dấu**, và đôi chỗ lặp chữ ("That baibai bai"). Flash và hai model OpenRouter không bị (0/18). Flash chọn bài hợp lý hơn: Two Sum II để củng cố two-pointers trước khi quay lại 3Sum. Flash-Lite thì giao lại đúng bài 3Sum vừa trượt.
 - **Vấn đề prompt:** `instructions` đang lộ luôn lời giải (ví dụ ghi sẵn công thức truy hồi `dp[i] = max(...)`). M8 phải cấm điều này trong prompt.
 - Gọi Gemini từ Worker đã deploy (colo SIN): 3/3 HTTP 200, khoảng 350–500 ms với prompt ngắn. Không bị chặn theo region.
-- Free tier: gặp 429 "exceeded your current quota" ở lần gọi thứ 22 trong ngày với Flash, nhưng lần ngay sau lại thành công, nên đây giống giới hạn theo phút hơn là theo ngày. Giới hạn RPD chính xác: `PENDING (user)` (xem trong AI Studio).
+- Free tier: gặp 429 "exceeded your current quota" ở lần gọi thứ 22 trong ngày với Flash, nhưng lần ngay sau lại thành công, nên đây giống giới hạn theo phút hơn là theo ngày. Giới hạn RPD chính xác: → M8 (xem trong AI Studio).
 
 **Quyết định:**
 - Giữ thứ tự chuỗi dự phòng Flash → Flash-Lite → OpenRouter `:free` → task mẫu. Riêng Flash thêm **retry có backoff khi gặp 503**, vì lỗi 503 đến theo cụm và chỉ tạm thời.
@@ -116,9 +116,9 @@
 
 **Kết quả:**
 - Chạy tự động **không được**: Chromium của Playwright báo `availability() = "unavailable"`; Chrome bản chính thức bỏ qua `--load-extension`; Prompt API trên trang web thường trong Chrome do Playwright mở cũng báo `unavailable` (có thể do Playwright tắt component updater, kênh tải model Nano).
-- Độ chính xác, latency, thời gian tải model trong Chrome thật: `PENDING (user)`.
+- Độ chính xác, latency, thời gian tải model trong Chrome thật: → M12 (tùy chọn).
 
-**Quyết định:** `PENDING (user)`.
+**Quyết định:** Không làm ở M0. M12 luôn có phân loại phía server; Nano chỉ là lớp tăng tốc tùy chọn.
 
 **Ảnh hưởng tới milestone:** M12 (thứ tự phân loại tab). Không thể test Nano tự động trên CI, nên M12 phải có fallback phân loại phía server và test bằng fixture.
 
@@ -147,8 +147,23 @@
 
   Công thức: `rest` ≈ 3 + 3 × số user quyết toán; `rpc` = 3 cho cả lô; lập kế hoạch = 5 + số lần gọi LLM.
 - 20 lời gọi LLM chạy song song (`Promise.all`) mất khoảng 1,9 s wall time.
-- Giới hạn free hiện hành (CPU, subrequest), CPU time thật trên Workers, kích thước lô tối đa, và lần chạy cron thật 30 phút: `PENDING (user)`. Cần `SUPABASE_SERVICE_ROLE_KEY` và `SUPABASE_DB_URL`.
+- Giới hạn free hiện hành (CPU, subrequest), CPU time thật trên Workers, kích thước lô tối đa, và lần chạy cron thật 30 phút: → M8. Cần `SUPABASE_SERVICE_ROLE_KEY` và `SUPABASE_DB_URL`.
 
-**Quyết định:** Sơ bộ chọn `rpc` (logic quyết toán chạy trong Postgres, số subrequest không phụ thuộc kích thước lô). Chốt sau khi đo trên Workers thật. Lưu ý: điều này đặt một phần luật quyết toán trong SQL, mâu thuẫn với luật kiến trúc số 2 (mọi luật nằm trong core). Cần bàn ở Task 7.
+**Quyết định:** Bỏ `rpc`, vì nó đặt luật quyết toán trong SQL, trái luật kiến trúc số 2; M2a/M2b đã đặt toàn bộ quyết toán trong `packages/core`. `rollover-day` (M8) dùng hàm SQL chỉ để nạp và ghi dữ liệu theo lô, không chứa logic nghiệp vụ, rồi gọi core cho từng user; nhờ vậy số subrequest gần như không phụ thuộc số user. Kích thước lô chốt khi đo trên Workers thật ở M8.
 
-**Ảnh hưởng tới milestone:** M8 và M13 (`rollover-day`), M4 (có thể cần hàm SQL). `PENDING (user)`.
+**Ảnh hưởng tới milestone:** M8 và M13 (`rollover-day`), M4 (có thể cần hàm SQL). → M8.
+
+---
+
+## Đóng M0 (22/12/2026)
+
+Phase A đã trả lời mọi câu hỏi có thể chặn dự án: LeetCode gọi được từ Worker (S1), DNR chặn được cả danh sách đen lẫn trắng (S2), Gemini trả structured output hợp lệ và có đường dự phòng (S3), logic rollover idempotent (S5). Phase B chỉ còn các số đo để tinh chỉnh, nên được làm trong milestone cần đến chúng thay vì giữ M0 mở:
+
+| Số đo | Làm ở |
+|---|---|
+| Độ trễ `aboutMe` và AC của LeetCode | M9 |
+| Incognito, khởi động lại Chrome, `chrome://` và Web Store | M11/M12 |
+| Gemini Nano (S4) | M12, tùy chọn |
+| Giới hạn RPD của Gemini; CPU, subrequest và kích thước lô trên Workers thật | M8 |
+
+Worker `uncooked-spike-probe` đã xóa; worker cron của S5 chưa từng deploy. Code trong `spikes/` giữ lại để tham khảo.
