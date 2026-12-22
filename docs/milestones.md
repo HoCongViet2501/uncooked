@@ -29,13 +29,15 @@ Xong thì chạy typecheck, lint, test, đánh dấu checklist của M<x> và t�
 
 **Mục tiêu:** kiểm chứng các giả định kỹ thuật rủi ro nhất trước khi xây thật. Code nằm trong `spikes/`, được phép bỏ đi sau đó.
 
-- [ ] **S1. LeetCode từ Cloudflare Workers:** gọi `recentAcSubmissionList` và `matchedUser { profile { aboutMe } }`. Nếu bị chặn, thử gọi từ background của extension (có host permission) và ghi lại phương án.
-- [ ] **S2. DNR:** dùng rule động để chuyển hướng domain về trang của extension; làm chế độ danh sách trắng (chặn mọi `main_frame` trừ các domain cho phép); cập nhật rule khi đang chạy.
-- [ ] **S3. Gemini qua AI SDK:** structured output theo schema `DayPlan` (Zod), chạy 20 lần và đo tỷ lệ hợp lệ; thử fallback sang OpenRouter `:free`.
-- [ ] **S4 (không bắt buộc). Gemini Nano trong extension:** phân loại "tiêu đề + domain có liên quan đến task không".
-- [ ] **S5. Cron trên Workers free:** gọi Supabase bằng service role; đo CPU time và số subrequest cho một batch giả lập 50 user; thử rollover dạng state machine chạy qua nhiều lần cron 5 phút (mỗi lần một lô) và tìm kích thước lô tối đa.
+- [x] **S1. LeetCode từ Cloudflare Workers:** gọi `recentAcSubmissionList` và `matchedUser { profile { aboutMe } }`. Nếu bị chặn, thử gọi từ background của extension (có host permission) và ghi lại phương án.
+- [x] **S2. DNR:** dùng rule động để chuyển hướng domain về trang của extension; làm chế độ danh sách trắng (chặn mọi `main_frame` trừ các domain cho phép); cập nhật rule khi đang chạy.
+- [x] **S3. Gemini qua AI SDK:** structured output theo schema `DayPlan` (Zod), chạy 20 lần và đo tỷ lệ hợp lệ; thử fallback sang OpenRouter `:free`.
+- [ ] ~~**S4 (không bắt buộc). Gemini Nano trong extension:** phân loại "tiêu đề + domain có liên quan đến task không".~~ Không làm ở M0 (xem ghi chú).
+- [x] **S5. Cron trên Workers free:** gọi Supabase bằng service role; đo CPU time và số subrequest cho một batch giả lập 50 user; thử rollover dạng state machine chạy qua nhiều lần cron 5 phút (mỗi lần một lô) và tìm kích thước lô tối đa.
 
 **Hoàn thành khi:** có `docs/spikes.md` ghi kết quả và quyết định cho từng spike. Nếu S1 thất bại cả hai cách, dừng lại bàn lại phương án nghiệm thu cho LeetCode.
+
+**Ghi chú (đóng M0, 22/12/2026):** Phase A đã trả lời mọi câu hỏi có thể chặn dự án (S1, S2, S3 chạy được; S5 đúng logic). Các số đo còn treo được chuyển sang milestone cần đến chúng: độ trễ LeetCode → M9; incognito, khởi động lại Chrome, `chrome://` → M11/M12; giới hạn RPD của Gemini, CPU và subrequest trên Workers thật → M8. S4 (Gemini Nano) là tùy chọn của M12. S5 bỏ phương án `rpc` (decisions 22/12/2026). Worker spike đã xóa.
 
 ---
 
@@ -165,6 +167,11 @@ Xong thì chạy typecheck, lint, test, đánh dấu checklist của M<x> và t�
 - [ ] Job `plan-guard` sinh task mẫu khi khung giờ sắp bắt đầu mà chưa có kế hoạch (`PLAN-04`)
 - [ ] Test với LLM giả lập: output sai schema, ID lạ, mọi provider lỗi đều vẫn ra đủ task
 
+**Ghi chú (từ M0):**
+- Chuỗi dự phòng theo S3: retry có backoff khi Flash trả 503; Gemini 3.x dùng `thinkingLevel: "low"`; validator kiểm tra đúng ngôn ngữ (tiếng Việt phải có dấu); prompt cấm lộ lời giải.
+- `rollover-day`: không đặt luật quyết toán trong SQL. Dùng hàm SQL chỉ nạp và ghi dữ liệu theo lô (không có logic nghiệp vụ), gọi core cho từng user. Đo CPU time và số subrequest trên Workers thật, chạy cron thật 30 phút, rồi chốt kích thước lô.
+- Đo giới hạn RPD của Gemini free tier (AI Studio) để ước tính số user gánh được.
+
 ---
 
 ## M9 — Verifiers
@@ -176,6 +183,8 @@ Xong thì chạy typecheck, lint, test, đánh dấu checklist của M<x> và t�
 - [ ] `ai_text`: editor ghi nhận thao tác dán; prompt grader + rubric
 - [ ] `ai_image`: chụp bằng camera, mã phiên viết tay, grader kiểm tra có mã
 - [ ] Test bằng fixture cho từng verifier
+
+**Ghi chú (từ M0):** `leetcode_ac` chạy ở server với query `recentAcSubmissionList` (S1). Đo độ trễ từ lúc AC đến lúc xuất hiện trong danh sách, và độ trễ của `aboutMe` sau khi sửa, để đặt thời gian poll và timeout.
 
 ---
 
@@ -211,6 +220,8 @@ Xong thì chạy typecheck, lint, test, đánh dấu checklist của M<x> và t�
 - [ ] Gửi vi phạm theo lô; heartbeat mỗi 5 phút
 - [ ] Thông báo bằng template của `packages/voice`
 - [ ] `setUninstallURL` với token; kiểm tra incognito; nối vào bước 7 của onboarding
+
+**Ghi chú (từ M0):** Kiểm tra trong Chrome thật: rule động còn sau khi khởi động lại Chrome, hành vi ở incognito, chế độ trắng không chặn `chrome://` và Chrome Web Store. Gemini Nano (S4) là tùy chọn; luôn có phân loại phía server.
 
 ---
 

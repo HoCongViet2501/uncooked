@@ -2,6 +2,15 @@
 
 Short log of decisions: date, decision, reason. Newest first.
 
+## 2026-12-22 — Close M0
+
+| Decision | Reason |
+|---|---|
+| Close M0 with the Phase A results; move the remaining measurements to the milestones that need them (LeetCode latency → M9, Chrome manual checks → M11/M12, Gemini RPD and Workers CPU/subrequests → M8) | Phase A answered every go/no-go question; the rest only tunes numbers and is more accurate measured against real code |
+| Drop the S5 `rpc` variant; `rollover-day` uses SQL functions that only load and store data in batches, and calls core for every rule | `rpc` put settlement rules in SQL, against architecture rule 2; batch load/store keeps subrequests roughly constant |
+| S4 (Gemini Nano) not done in M0; optional in M12 with server-side classification always available | It cannot run in automated Chrome, and it is not required |
+| Delete the deployed spike worker `uncooked-spike-probe` | No longer needed; nothing should stay deployed from spikes |
+
 ## 2026-12-06 — M2b review spec questions
 
 | Decision | Reason |
