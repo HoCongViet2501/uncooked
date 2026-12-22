@@ -103,9 +103,17 @@ Xong thì chạy typecheck, lint, test, đánh dấu checklist của M<x> và t�
 
 **Phụ thuộc:** M1 (có thể làm song song với M2)
 
-- [ ] Schema Zod (`VerifyMethod`, `TaskType`, `Rubric`, `Playbook`) theo mục 10 của plan
-- [ ] 3 playbook: `dev-leetcode`, `dev-ai-oss`, `student-exam` (có rubric cho `ai_image` và `ai_text`)
-- [ ] Test: mọi playbook parse được; mọi `taskType` có ít nhất 1 verifier tự động; mọi `rubricId` được tham chiếu đều tồn tại
+- [x] Schema Zod (`VerifyMethod`, `TaskType`, `Rubric`, `Playbook`) theo mục 10 của plan
+- [x] 3 playbook: `dev-leetcode`, `dev-ai-oss`, `student-exam` (có rubric cho `ai_image` và `ai_text`)
+- [x] Test: mọi playbook parse được; mọi `taskType` có ít nhất 1 verifier tự động; mọi `rubricId` được tham chiếu đều tồn tại
+
+**Ghi chú (kết quả M3):** "Verifier tự động" là verifier không cần AI chấm (decisions 22/12/2026). Việc phát sinh:
+- M6: ghép domain user khai báo khi upload tài liệu vào `allowedDomains` của `student-exam`; hiện tên và mẫu mục tiêu theo ngôn ngữ của user (`{ vi, en }`).
+- M8: cài đủ 5 nguồn trong `SourceId`; prompt dùng `description` và `effortModel` (tiếng Anh) nhưng output theo ngôn ngữ của user.
+- M9: giá trị mặc định của verifier lấy từ `VERIFIER_DEFAULTS`; grader dùng `passHint` của rubric; quiz đạt khi số câu đúng ≥ `minCorrect`; mã phiên của `ai_image` kiểm tra trước khi chấm rubric.
+- M9: khi API LeetCode hỏng, plan §12 chuyển sang `quiz` + `ai_text`, nhưng `dev-leetcode` chưa có rubric cho đường này. Cần thêm rubric (hoặc `fallbackVerify` trong `TaskType`) bằng một version playbook mới.
+- M9: nếu `github_commit` cho AI đọc diff thì tách thành một bước AI riêng, để `github_commit` vẫn là verifier không dùng AI (Q2) và phần AI chấm được khiếu nại (`APL-03`).
+- M8: `GeneratedTask.timeboxMin` và số câu quiz dùng `TASK_LIMITS` trong `packages/config`.
 
 ---
 

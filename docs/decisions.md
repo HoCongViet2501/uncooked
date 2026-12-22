@@ -2,6 +2,29 @@
 
 Short log of decisions: date, decision, reason. Newest first.
 
+## 2026-12-22 — M3 review fixes
+
+| Decision | Reason |
+|---|---|
+| Quiz pass rule is an integer `minCorrect` instead of `passRatio` | `passRatio: 0.67` with 3 questions required 3/3 (`2/3 < 0.67`, `ceil(3 × 0.67) = 3`) |
+| `lc_review` adds a 2-question quiz (2/2); the schema requires a `quiz` wherever `leetcode_ac` is used | Plan §12; LeetCode pre-fills old code, so AC alone passes with one click (user decision) |
+| `dev-leetcode` default `tasksPerHour` 2 → 1.5 | About 40 minutes per medium problem; 2 per hour did not fit (user decision) |
+| The `ai_image` session code is a hard gate before rubric grading; the rubric criterion is legibility only | A missing code could still reach the pass score |
+| Parse-time cross checks: `user_materials` needs `acceptsMaterials`; `api_stats` placement needs a connection | Otherwise the playbook fails at runtime with an empty pool |
+| Timebox bounds, quiz question bounds and the session-code default move to `packages/config` | Architecture rule 3; `packages/ai` (M8) uses the same bounds |
+| Published playbook versions are frozen and snapshot-tested; `(slug, version)` must be unique | Editing a published version would silently change running contracts |
+
+## 2026-12-22 — M3 playbook questions
+
+| Decision | Reason |
+|---|---|
+| User-facing playbook text (`name`, goal templates) is `{ vi, en }` inside the playbook; AI-facing text (task descriptions, `effortModel`, rubric hints) is English | Playbooks stay self-contained; adding a role needs no web i18n change; prompts are versioned in English |
+| "Automatic verifier" means not AI-graded (`leetcode_ac`, `github_commit`, `codeforces_ac`, `quiz`); every task type needs at least one | No task depends only on an AI judgement |
+| `source` is a closed enum (`leetcode_pool`, `review_queue`, `hf_models`, `github_repos`, `user_materials`) | M8 must implement each pool; typos fail at parse |
+| Verifier defaults (`QUIZ_SECONDS_PER_QUESTION` 45, `AI_TEXT_MAX_PASTE_CHARS` 40, `GITHUB_MIN_CHANGED_LINES` 10) and `AUTOMATIC_VERIFIERS` live in `packages/config` | Architecture rule 3 |
+| Playbooks are written as schema input and parsed once at import; registry looked up by `(slug, version)`, old versions kept | Defaults are filled in one place; a broken playbook fails at import; existing contracts keep their version |
+| Dependency: `zod` in `packages/playbooks` | Chosen library; the schema is the playbook contract |
+
 ## 2026-12-22 — Close M0
 
 | Decision | Reason |

@@ -1,0 +1,348 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`published versions > dev-ai-oss@1 is unchanged (bump the version to change a published playbook) 1`] = `
+{
+  "acceptsMaterials": false,
+  "connections": [
+    "github",
+  ],
+  "defaults": {
+    "tasksPerHour": 1,
+  },
+  "effortModel": "Each model try or repo read with notes takes about 45 minutes. Estimate hours as the number of notes in the goal times 0.75.",
+  "goalTemplates": [
+    {
+      "example": {
+        "en": "40 notes by 31 March",
+        "vi": "40 ghi chú trước 31/03",
+      },
+      "label": {
+        "en": "Keep up with open-source AI",
+        "vi": "Theo kịp AI mã nguồn mở",
+      },
+      "metric": {
+        "en": "models or repos tried and written up",
+        "vi": "số model hoặc repo đã thử và ghi chú",
+      },
+    },
+  ],
+  "name": {
+    "en": "Open-source AI exploration",
+    "vi": "Khám phá AI mã nguồn mở",
+  },
+  "placement": {
+    "kind": "quiz",
+    "minutes": 10,
+  },
+  "role": "developer",
+  "rubrics": [],
+  "slug": "dev-ai-oss",
+  "taskTypes": [
+    {
+      "allowedDomains": [
+        "huggingface.co",
+        "github.com",
+        "colab.research.google.com",
+      ],
+      "description": "Run a new model from Hugging Face on a small example and commit notes (setup, results, limits) to the learning-log repo, then a short quiz on the model itself.",
+      "id": "oss_model_try",
+      "source": "hf_models",
+      "timeboxMin": [
+        30,
+        60,
+      ],
+      "verify": [
+        {
+          "minChangedLines": 10,
+          "pathGlob": "notes/**",
+          "type": "github_commit",
+        },
+        {
+          "minCorrect": 2,
+          "questions": 3,
+          "secondsPerQuestion": 45,
+          "type": "quiz",
+        },
+      ],
+    },
+    {
+      "allowedDomains": [
+        "github.com",
+      ],
+      "description": "Read a trending AI repository and commit notes on its architecture and how to use it to the learning-log repo, then a short quiz on the repository itself.",
+      "id": "oss_repo_read",
+      "source": "github_repos",
+      "timeboxMin": [
+        30,
+        60,
+      ],
+      "verify": [
+        {
+          "minChangedLines": 10,
+          "pathGlob": "notes/**",
+          "type": "github_commit",
+        },
+        {
+          "minCorrect": 2,
+          "questions": 3,
+          "secondsPerQuestion": 45,
+          "type": "quiz",
+        },
+      ],
+    },
+  ],
+  "version": 1,
+}
+`;
+
+exports[`published versions > dev-leetcode@1 is unchanged (bump the version to change a published playbook) 1`] = `
+{
+  "acceptsMaterials": false,
+  "connections": [
+    "leetcode",
+  ],
+  "defaults": {
+    "tasksPerHour": 1.5,
+  },
+  "effortModel": "Estimate from the target: an intermediate solver needs about 40 minutes per medium problem and about 25 per easy one, including the quiz. Add one review task for every three new problems.",
+  "goalTemplates": [
+    {
+      "example": {
+        "en": "70% of mediums by 15 March",
+        "vi": "70% medium trước 15/03",
+      },
+      "label": {
+        "en": "Interview prep",
+        "vi": "Chuẩn bị phỏng vấn",
+      },
+      "metric": {
+        "en": "share of medium problems solved within 35 minutes",
+        "vi": "tỷ lệ giải bài medium trong 35 phút",
+      },
+    },
+    {
+      "example": {
+        "en": "12 of 15 tags by 30 April",
+        "vi": "12/15 tag trước 30/04",
+      },
+      "label": {
+        "en": "Topic coverage",
+        "vi": "Phủ chủ đề",
+      },
+      "metric": {
+        "en": "tags at a solid level",
+        "vi": "số tag đạt mức thành thạo",
+      },
+    },
+  ],
+  "name": {
+    "en": "Algorithms / LeetCode",
+    "vi": "Thuật toán / LeetCode",
+  },
+  "placement": {
+    "kind": "api_stats",
+    "minutes": 10,
+  },
+  "role": "developer",
+  "rubrics": [],
+  "slug": "dev-leetcode",
+  "taskTypes": [
+    {
+      "allowedDomains": [
+        "leetcode.com",
+      ],
+      "description": "Solve one problem from the user's weakest tag at the right difficulty, then a short quiz on the approach and complexity.",
+      "id": "lc_solve",
+      "source": "leetcode_pool",
+      "timeboxMin": [
+        20,
+        45,
+      ],
+      "verify": [
+        {
+          "type": "leetcode_ac",
+        },
+        {
+          "minCorrect": 2,
+          "questions": 3,
+          "secondsPerQuestion": 45,
+          "type": "quiz",
+        },
+      ],
+    },
+    {
+      "allowedDomains": [
+        "leetcode.com",
+      ],
+      "description": "Solve again a problem from the user's history that is due for review, then a short quiz on the approach.",
+      "id": "lc_review",
+      "source": "review_queue",
+      "timeboxMin": [
+        15,
+        30,
+      ],
+      "verify": [
+        {
+          "type": "leetcode_ac",
+        },
+        {
+          "minCorrect": 2,
+          "questions": 2,
+          "secondsPerQuestion": 45,
+          "type": "quiz",
+        },
+      ],
+    },
+  ],
+  "version": 1,
+}
+`;
+
+exports[`published versions > student-exam@1 is unchanged (bump the version to change a published playbook) 1`] = `
+{
+  "acceptsMaterials": true,
+  "connections": [],
+  "defaults": {
+    "tasksPerHour": 1,
+  },
+  "effortModel": "Estimate per chapter from the outline: about 2 practice tasks, 1 explanation and 1 recall quiz, roughly 2.5 hours per chapter of average length.",
+  "goalTemplates": [
+    {
+      "example": {
+        "en": "8 of 10 chapters before the 20 January exam",
+        "vi": "8/10 chương trước kỳ thi 20/01",
+      },
+      "label": {
+        "en": "Exam prep",
+        "vi": "Ôn thi",
+      },
+      "metric": {
+        "en": "chapters fully reviewed",
+        "vi": "số chương đã ôn xong",
+      },
+    },
+  ],
+  "name": {
+    "en": "Exam preparation",
+    "vi": "Ôn thi",
+  },
+  "placement": {
+    "kind": "quiz",
+    "minutes": 15,
+  },
+  "role": "student",
+  "rubrics": [
+    {
+      "criteria": [
+        {
+          "name": "correct_answer",
+          "passHint": "The final answers are correct.",
+          "weight": 40,
+        },
+        {
+          "name": "valid_steps",
+          "passHint": "Every step follows from the previous one and none is skipped.",
+          "weight": 40,
+        },
+        {
+          "name": "legible",
+          "passHint": "The work is readable. (The session code is checked separately before grading.)",
+          "weight": 20,
+        },
+      ],
+      "id": "handwritten_solution",
+      "passScore": 70,
+    },
+    {
+      "criteria": [
+        {
+          "name": "accuracy",
+          "passHint": "The explanation is factually correct.",
+          "weight": 50,
+        },
+        {
+          "name": "own_words",
+          "passHint": "It is in the learner's own words and includes a concrete example.",
+          "weight": 30,
+        },
+        {
+          "name": "structure",
+          "passHint": "It is clear and logically ordered.",
+          "weight": 20,
+        },
+      ],
+      "id": "concept_explanation",
+      "passScore": 70,
+    },
+  ],
+  "slug": "student-exam",
+  "taskTypes": [
+    {
+      "allowedDomains": [],
+      "description": "Solve the given exercises on paper (chapter and pages from the user's material), photograph the work with the handwritten session code, then a short quiz.",
+      "id": "exam_practice",
+      "source": "user_materials",
+      "timeboxMin": [
+        25,
+        60,
+      ],
+      "verify": [
+        {
+          "requireSessionCode": true,
+          "rubricId": "handwritten_solution",
+          "type": "ai_image",
+        },
+        {
+          "minCorrect": 2,
+          "questions": 3,
+          "secondsPerQuestion": 45,
+          "type": "quiz",
+        },
+      ],
+    },
+    {
+      "allowedDomains": [],
+      "description": "Explain one concept from the user's material in their own words with an example, then a short quiz.",
+      "id": "exam_explain",
+      "source": "user_materials",
+      "timeboxMin": [
+        20,
+        45,
+      ],
+      "verify": [
+        {
+          "maxPasteChars": 40,
+          "minWords": 150,
+          "rubricId": "concept_explanation",
+          "type": "ai_text",
+        },
+        {
+          "minCorrect": 2,
+          "questions": 3,
+          "secondsPerQuestion": 45,
+          "type": "quiz",
+        },
+      ],
+    },
+    {
+      "allowedDomains": [],
+      "description": "A quick recall quiz on material studied earlier.",
+      "id": "exam_recall",
+      "source": "user_materials",
+      "timeboxMin": [
+        10,
+        20,
+      ],
+      "verify": [
+        {
+          "minCorrect": 4,
+          "questions": 5,
+          "secondsPerQuestion": 45,
+          "type": "quiz",
+        },
+      ],
+    },
+  ],
+  "version": 1,
+}
+`;

@@ -8,5 +8,9 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
+  },
+  "dependencies": {
+    "@repo/config": "workspace:*",
+    "zod": "^4.6.7"
   }
 }
