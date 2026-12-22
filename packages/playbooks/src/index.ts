@@ -1,1 +1,15 @@
-export const PACKAGE = "@repo/playbooks" as const;
+// Public API of @repo/playbooks: playbook schema, the MVP playbooks and the registry.
+export { devAiOss } from "./playbooks/dev-ai-oss";
+export { devLeetcode } from "./playbooks/dev-leetcode";
+export { studentExam } from "./playbooks/student-exam";
+export { definePlaybook, getPlaybook, latestPlaybook, PLAYBOOKS } from "./registry";
+export {
+  isAutomaticVerifier,
+  LocalizedText,
+  Playbook,
+  type PlaybookInput,
+  Rubric,
+  SourceId,
+  TaskType,
+  VerifyMethod,
+} from "./schema";
