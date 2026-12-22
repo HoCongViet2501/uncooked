@@ -20,3 +20,17 @@ jobs:
       - run: pnpm lint
       - run: pnpm test
       - run: pnpm build
+
+  db:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.5.0
+      - run: supabase start --yes < /dev/null
+      - run: supabase test db < /dev/null
+      - name: Generated types match the schema
+        run: |
+          supabase gen types typescript --local > packages/db/src/database.types.ts
+          git diff --exit-code packages/db/src/database.types.ts

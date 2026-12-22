@@ -49,7 +49,10 @@ pnpm --filter @repo/core test
 pnpm --filter api dev             # wrangler dev
 pnpm --filter web dev             # vite
 pnpm --filter extension dev       # wxt; Chrome 137+ không tự load extension: load .output/chrome-mv3-dev bằng tay
-supabase start                    # Postgres + Auth local (từ M4)
+pnpm db:start | pnpm db:stop       # Supabase local (project uncooked, cổng 545xx; cần Docker)
+pnpm db:reset                     # áp lại migrations + seed (user dev: a@uncooked.local / b@uncooked.local, mật khẩu uncooked-dev)
+pnpm db:test                      # pgTAP: ràng buộc, RLS, seed
+pnpm db:types                     # sinh type vào packages/db/src/database.types.ts (commit file này)
 ```
 
 Ghi chú: file config của tool (ví dụ `vite.config.ts`) không import `@repo/*` qua tên package, vì Node không nạp được source TS của package; dùng đường dẫn tương đối như trong `apps/web/vite.config.ts`. Spike cài riêng: `pnpm -C spikes install --ignore-workspace`.
