@@ -122,7 +122,14 @@ importers:
 
   packages/db: {}
 
-  packages/playbooks: {}
+  packages/playbooks:
+    dependencies:
+      '@repo/config':
+        specifier: workspace:*
+        version: link:../config
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
 
   packages/verifiers: {}
 
