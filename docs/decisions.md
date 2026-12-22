@@ -2,6 +2,17 @@
 
 Short log of decisions: date, decision, reason. Newest first.
 
+## 2026-12-22 — M3 playbook questions
+
+| Decision | Reason |
+|---|---|
+| User-facing playbook text (`name`, goal templates) is `{ vi, en }` inside the playbook; AI-facing text (task descriptions, `effortModel`, rubric hints) is English | Playbooks stay self-contained; adding a role needs no web i18n change; prompts are versioned in English |
+| "Automatic verifier" means not AI-graded (`leetcode_ac`, `github_commit`, `codeforces_ac`, `quiz`); every task type needs at least one | No task depends only on an AI judgement |
+| `source` is a closed enum (`leetcode_pool`, `review_queue`, `hf_models`, `github_repos`, `user_materials`) | M8 must implement each pool; typos fail at parse |
+| Verifier defaults (`QUIZ_SECONDS_PER_QUESTION` 45, `AI_TEXT_MAX_PASTE_CHARS` 40, `GITHUB_MIN_CHANGED_LINES` 10) and `AUTOMATIC_VERIFIERS` live in `packages/config` | Architecture rule 3 |
+| Playbooks are written as schema input and parsed once at import; registry looked up by `(slug, version)`, old versions kept | Defaults are filled in one place; a broken playbook fails at import; existing contracts keep their version |
+| Dependency: `zod` in `packages/playbooks` | Chosen library; the schema is the playbook contract |
+
 ## 2026-12-06 — M2b review spec questions
 
 | Decision | Reason |

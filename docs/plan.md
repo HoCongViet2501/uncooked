@@ -323,6 +323,14 @@ export const devLeetcode: Playbook = {
 
 **Playbook cho MVP (đã chốt):** `dev-leetcode`, `dev-ai-oss` (khám phá model và repo AI mới, nghiệm thu bằng commit ghi chú vào repo learning-log và quiz), `student-exam`.
 
+**Quy ước cho playbook (chốt ở M3):**
+- Chuỗi hiển thị cho user (`name`, các field của `goalTemplates`) có dạng `{ vi, en }` ngay trong playbook. Chuỗi chỉ dành cho AI (`description` của task type, `effortModel`, `passHint` của rubric) viết tiếng Anh.
+- Mỗi task type có ít nhất một verifier **không cần AI chấm** (`leetcode_ac`, `github_commit`, `codeforces_ac`, `quiz`), nên không task nào chỉ dựa vào phán đoán của AI.
+- `source` thuộc tập cố định: `leetcode_pool`, `review_queue`, `hf_models`, `github_repos`, `user_materials`.
+- Giá trị mặc định của verifier nằm trong `packages/config` (`VERIFIER_DEFAULTS`).
+- Kiểm tra thêm khi parse: `timeboxMin` là `[a, b]` với `5 ≤ a ≤ b ≤ 90`; `passRatio ∈ (0, 1]`; trọng số rubric cộng đúng 100; `passScore ∈ [0, 100]`; id và tên tiêu chí không trùng; `rubricId` phải tồn tại; `allowedDomains` là hostname chữ thường; `tasksPerHour > 0`; `leetcode_ac` cần connection `leetcode`, `github_commit` cần `github`.
+- Playbook MVP không dùng verifier Phase 2 (`codeforces_ac`, `ai_audio`). `allowedDomains` của `student-exam` để rỗng; domain user khai báo khi upload tài liệu được ghép thêm lúc chạy.
+
 ---
 
 ## 11. Task engine
