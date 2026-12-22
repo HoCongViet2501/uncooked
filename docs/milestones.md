@@ -156,7 +156,10 @@ Xong thì chạy typecheck, lint, test, đánh dấu checklist của M<x> và t�
 3. Local: đặt `SUPABASE_AUTH_EXTERNAL_GITHUB_CLIENT_ID`, `SUPABASE_AUTH_EXTERNAL_GITHUB_SECRET`, `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID`, `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET` trong `supabase/.env` (gitignore), đổi `enabled` thành `true` trong `supabase/config.jsonc`, `pnpm db:stop && pnpm db:start`. Cloud: nhập trong Dashboard → Authentication → Providers.
 4. Web: `VITE_AUTH_PROVIDERS=github,google`.
 
-**Việc phát sinh:** M6 dùng `/setup` làm bước 1 của onboarding; M13 thêm endpoint đổi múi giờ khi có hợp đồng (`TZ-01`); M15: test E2E Playwright cho luồng đăng nhập và xóa file storage khi xóa tài khoản.
+**Việc phát sinh:**
+- M6: dùng `/setup` làm bước 1 của onboarding; thêm middleware `requireReady` ở API cho mọi route sau cổng vào (PROF-01 phía server).
+- M13: endpoint đổi múi giờ khi có hợp đồng (`TZ-01`).
+- M15: test E2E Playwright cho luồng đăng nhập; xóa file storage khi xóa tài khoản; khi triển khai cloud: bật "Confirm email", whitelist redirect đúng URL `https://<app>/app` (không wildcard), cân nhắc tắt đăng ký bằng mật khẩu (app chỉ dùng magic link/OAuth), SMTP riêng (mặc định chỉ khoảng 2 email/giờ).
 
 ---
 

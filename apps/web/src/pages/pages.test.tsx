@@ -1,6 +1,7 @@
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { I18nProvider } from "../i18n/I18nProvider";
+import { ErrorScreen } from "./ErrorScreen";
 import { GatePage } from "./GatePage";
 import { LoginForm } from "./LoginForm";
 import { SetupForm } from "./SetupForm";
@@ -47,5 +48,20 @@ describe("pages", () => {
       "en",
     );
     expect(html).toContain("You must confirm you are 18 or older.");
+  });
+
+  it("an unknown setup failure shows the generic error, not a time zone error", () => {
+    const html = render(
+      <SetupForm initialTimezone="UTC" zones={["UTC"]} onSave={noop} error="UNKNOWN" />,
+      "en",
+    );
+    expect(html).toContain("Something went wrong. Try again.");
+    expect(html).not.toContain("time zone is not valid");
+  });
+
+  it("the error screen offers a retry and a sign-out", () => {
+    const html = render(<ErrorScreen onRetry={noop} onSignOut={noop} />, "en");
+    expect(html).toContain("Try again");
+    expect(html).toContain("Sign out");
   });
 });

@@ -3,6 +3,9 @@
 export const vi = {
   "common.loading": "Đang tải…",
   "common.error": "Có lỗi. Thử lại.",
+  "common.retry": "Thử lại",
+  "locale.vi": "Tiếng Việt",
+  "locale.en": "English",
   "nav.language": "Ngôn ngữ",
   "nav.signOut": "Đăng xuất",
 
@@ -17,11 +20,11 @@ export const vi = {
   "login.emailLabel": "Email",
   "login.emailPlaceholder": "ban@vidu.com",
   "login.sendLink": "Gửi link đăng nhập",
-  "login.linkSent": "Đã gửi link tới {email}. Mở email để đăng nhập.",
+  "login.linkSent": "Đã gửi link tới {email}. Mở link trên chính trình duyệt này.",
   "login.or": "hoặc",
   "login.github": "Tiếp tục với GitHub",
   "login.google": "Tiếp tục với Google",
-  "login.error": "Không đăng nhập được. Kiểm tra lại email.",
+  "login.error": "Không gửi được link. Kiểm tra email hoặc thử lại sau vài phút.",
 
   "setup.title": "Cổng vào",
   "setup.ageLabel": "Tôi đủ 18 tuổi.",

@@ -10,9 +10,21 @@ export type Profile = {
 };
 export type ProfilePatch = Partial<Profile>;
 
-/** An IANA zone Luxon can resolve (PROF-02, TZ-02). */
+const ZONE_NAME = /^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+)*$/;
+
+/**
+ * PROF-02: an IANA zone name. Offsets ("+07:00", which Postgres reads with the opposite sign) and
+ * names in the wrong letter case are refused; aliases of the same zone (Asia/Ho_Chi_Minh,
+ * Asia/Saigon) are both fine.
+ */
 export function isValidTimezone(tz: string): boolean {
-  return IANAZone.isValidZone(tz);
+  if (!ZONE_NAME.test(tz) || !IANAZone.isValidZone(tz)) return false;
+  try {
+    const resolved = new Intl.DateTimeFormat("en-US", { timeZone: tz }).resolvedOptions().timeZone;
+    return resolved === tz || resolved.toLowerCase() !== tz.toLowerCase();
+  } catch {
+    return false;
+  }
 }
 
 /** PROF-01: the app is usable only after the 18+ confirmation. */

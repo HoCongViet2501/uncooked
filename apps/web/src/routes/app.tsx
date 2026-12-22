@@ -1,4 +1,4 @@
-import { LOCALES, type Locale } from "@repo/config";
+import { LOCALES } from "@repo/config";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServices } from "../app/services";
 import { useAuth } from "../auth/AuthProvider";
@@ -7,12 +7,17 @@ import { useI18n } from "../i18n/I18nProvider";
 
 function AppHome() {
   const { api } = useServices();
-  const { signOut, me } = useAuth();
+  const { signOut, me, refreshMe } = useAuth();
   const { t, locale, setLocale } = useI18n();
 
-  async function changeLocale(next: Locale) {
+  async function changeLocale(value: string) {
+    const next = LOCALES.find((l) => l === value);
+    if (next === undefined) return;
     setLocale(next);
-    if (me?.ready) await api.saveProfile({ locale: next });
+    if (!me?.ready) return;
+    // The local switch already applied; a failed save only means the email locale stays as it was.
+    await api.saveProfile({ locale: next }).catch(() => undefined);
+    await refreshMe();
   }
 
   return (
@@ -27,11 +32,11 @@ function AppHome() {
             id="locale"
             className="h-8 rounded-md border border-neutral-300 px-2 text-sm"
             value={locale}
-            onChange={(e) => void changeLocale(e.target.value as Locale)}
+            onChange={(e) => void changeLocale(e.target.value)}
           >
             {LOCALES.map((l) => (
               <option key={l} value={l}>
-                {l.toUpperCase()}
+                {t(`locale.${l}`)}
               </option>
             ))}
           </select>

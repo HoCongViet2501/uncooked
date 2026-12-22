@@ -4,7 +4,8 @@ import { z } from "zod";
 const Env = z.object({
   SUPABASE_URL: z.url(),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
-  APP_ORIGIN: z.url(),
+  // Compared with the Origin header, so keep only scheme://host:port (no trailing slash).
+  APP_ORIGIN: z.url().transform((url) => new URL(url).origin),
 });
 export type Env = z.output<typeof Env>;
 

@@ -32,7 +32,7 @@ function Setup() {
           await refreshMe();
         } catch (e) {
           const code = e instanceof ApiError ? KNOWN.find((k) => k === e.code) : undefined;
-          setError(code ?? "INVALID_TIMEZONE");
+          setError(code ?? "UNKNOWN");
         }
       }}
     />

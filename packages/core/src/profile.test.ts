@@ -39,6 +39,25 @@ describe("profile", () => {
       });
     }
     expect(isValidTimezone("America/New_York")).toBe(true);
+    expect(isValidTimezone("Asia/Saigon")).toBe(true); // what Chrome reports for Vietnam
+    expect(isValidTimezone("UTC")).toBe(true);
+    expect(isValidTimezone("Asia/Ho_Chi_Minh")).toBe(true); // alias of Asia/Saigon
+  });
+
+  it("PROF-02: offsets, wrong case and non-canonical aliases are not IANA names here", () => {
+    // Postgres reads "+07:00" as POSIX (opposite sign), so offsets are never stored.
+    // Rare deprecated aliases Postgres no longer ships (US/Pacific-New) are a known gap.
+    for (const tz of [
+      "+07:00",
+      "-05:00",
+      "asia/tokyo",
+      "ASIA/SAIGON",
+      "utc",
+      "Factory",
+      "posix/Asia/Tokyo",
+    ]) {
+      expect(isValidTimezone(tz), tz).toBe(false);
+    }
   });
 
   it("PROF-02: with an active contract a different timezone goes through the TZ-01 flow", () => {

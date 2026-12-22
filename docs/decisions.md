@@ -2,6 +2,15 @@
 
 Short log of decisions: date, decision, reason. Newest first.
 
+## 2026-12-23 — M5 review fixes
+
+| Decision | Reason |
+|---|---|
+| The web guard waits (loading) on protected pages until the profile has loaded | `/app` rendered for an unconfirmed user while `/me` was in flight |
+| `isValidTimezone` refuses offsets (`+07:00`) and wrong-case names but accepts aliases (`Asia/Ho_Chi_Minh` and `Asia/Saigon`); the sign-up trigger refuses `posix/*`, `right/*` and `Factory` | Postgres reads `+07:00` with the opposite sign; core, browser and Postgres must agree on stored zones |
+| Profiles are backfilled for users created before the trigger; the error screen offers retry and sign-out; a 401 from the API signs the user out | No dead ends for existing or revoked sessions |
+| The API answers a JSON 500 (`CONFIGURATION`) on invalid bindings and normalises `APP_ORIGIN` | Opaque Worker errors and a trailing slash silently broke CORS |
+
 ## 2026-12-23 — M5 auth and app shell
 
 | Decision | Reason |

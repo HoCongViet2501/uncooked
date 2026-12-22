@@ -1,6 +1,14 @@
 import { DEFAULT_LOCALE, LOCALES, type Locale } from "@repo/config";
 import { t as translate, type UiKey } from "@repo/voice";
-import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 
 const STORAGE_KEY = "locale";
 
@@ -29,8 +37,11 @@ export function I18nProvider({
   const setLocale = useCallback((next: Locale) => {
     setLocaleState(next);
     if (typeof localStorage !== "undefined") localStorage.setItem(STORAGE_KEY, next);
-    if (typeof document !== "undefined") document.documentElement.lang = next;
   }, []);
+  // Keep <html lang> in step with the active locale, including the one restored at start-up.
+  useEffect(() => {
+    if (typeof document !== "undefined") document.documentElement.lang = locale;
+  }, [locale]);
   const value = useMemo<I18n>(
     () => ({ locale, setLocale, t: (key, params) => translate(locale, key, params) }),
     [locale, setLocale],

@@ -4,6 +4,8 @@ import { createContext, type ReactNode, useContext, useEffect, useMemo, useState
 import { useServices } from "../app/services";
 import type { MeResponse } from "../lib/api";
 
+import { ApiError } from "../lib/api";
+
 type Auth = {
   /** undefined until the stored session (or the sign-in redirect) has been read. */
   session: Session | null | undefined;
@@ -31,8 +33,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryKey: ["me", userId],
     queryFn: () => api.getMe(),
     enabled: userId !== undefined,
-    retry: 1,
+    // Client errors (no profile, revoked session) will not fix themselves; only retry the rest.
+    retry: (count, error) => !(error instanceof ApiError && error.status < 500) && count < 1,
   });
+
+  // A revoked or deleted session: the API refuses the token, so sign out instead of getting stuck.
+  const unauthorized = me.error instanceof ApiError && me.error.status === 401;
+  useEffect(() => {
+    if (unauthorized) void supabase.auth.signOut();
+  }, [unauthorized, supabase]);
 
   const value = useMemo<Auth>(
     () => ({

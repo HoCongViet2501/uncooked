@@ -19,6 +19,14 @@ select is((select timezone from public.profiles where id = '00000000-0000-0000-0
 select has_table('public', 'tasks', 'the hostile value did not run as SQL');
 select is((select age_confirmed from public.profiles where id = '00000000-0000-0000-0000-0000000000a1'), false, 'age is not confirmed at sign-up (PROF-01)');
 
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-0000000000a5', 'posix@test.local', '{"timezone": "posix/Asia/Tokyo"}'),
+  ('00000000-0000-0000-0000-0000000000a6', 'factory@test.local', '{"timezone": "Factory"}');
+select is((select timezone from public.profiles where id = '00000000-0000-0000-0000-0000000000a5'), 'UTC', 'posix/* zones give UTC (core rejects them)');
+select is((select timezone from public.profiles where id = '00000000-0000-0000-0000-0000000000a6'), 'UTC', 'Factory gives UTC (core rejects it)');
+select is((select count(*)::int from auth.users u where not exists (select 1 from public.profiles p where p.id = u.id)), 0,
+  'every user has a profile (backfill for users created before the trigger)');
+
 select has_function('private', 'handle_new_user', 'the trigger function lives in schema private');
 select is(has_schema_privilege('authenticated', 'private', 'usage'), false, 'clients cannot use schema private');
 select is(has_function_privilege('authenticated', 'private.handle_new_user()', 'execute'), false, 'clients cannot call it');

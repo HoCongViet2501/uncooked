@@ -4,6 +4,9 @@ import type { UiKey } from "./vi";
 export const en: Record<UiKey, string> = {
   "common.loading": "Loading…",
   "common.error": "Something went wrong. Try again.",
+  "common.retry": "Try again",
+  "locale.vi": "Tiếng Việt",
+  "locale.en": "English",
   "nav.language": "Language",
   "nav.signOut": "Sign out",
 
@@ -18,11 +21,11 @@ export const en: Record<UiKey, string> = {
   "login.emailLabel": "Email",
   "login.emailPlaceholder": "you@example.com",
   "login.sendLink": "Send sign-in link",
-  "login.linkSent": "Link sent to {email}. Open the email to sign in.",
+  "login.linkSent": "Link sent to {email}. Open it in this same browser.",
   "login.or": "or",
   "login.github": "Continue with GitHub",
   "login.google": "Continue with Google",
-  "login.error": "Could not sign in. Check the email address.",
+  "login.error": "Could not send the link. Check the address or try again in a few minutes.",
 
   "setup.title": "Entry",
   "setup.ageLabel": "I am 18 or older.",

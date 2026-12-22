@@ -26,7 +26,12 @@ describe("routeFor", () => {
     expect(routeFor("/app", ready)).toBeNull();
   });
 
-  it("while the profile is loading nothing redirects", () => {
-    expect(routeFor("/app", { signedIn: true, ready: null })).toBeNull();
+  it("PROF-01: while the profile is loading, protected pages wait instead of rendering", () => {
+    const loading = { signedIn: true, ready: null };
+    expect(routeFor("/app", loading)).toBe("wait");
+    expect(routeFor("/app/x", loading)).toBe("wait");
+    expect(routeFor("/setup", loading)).toBe("wait");
+    expect(routeFor("/login", loading)).toBe("wait");
+    expect(routeFor("/", loading)).toBeNull();
   });
 });

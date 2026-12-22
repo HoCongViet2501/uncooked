@@ -17,7 +17,9 @@ declare
   lang text := new.raw_user_meta_data ->> 'locale';
 begin
   -- The browser's zone is a hint only; anything unknown becomes UTC (confirmed at setup).
-  if tz is null or length(tz) > 64
+  -- Same set core accepts (isValidTimezone): real zone names, no posix/ or right/ copies.
+  if tz is null or length(tz) > 64 or tz !~ '^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)*$'
+     or tz like 'posix/%' or tz like 'right/%' or tz = 'Factory'
      or not exists (select 1 from pg_catalog.pg_timezone_names where name = tz) then
     tz := 'UTC';
   end if;
@@ -35,3 +37,8 @@ revoke all on function private.handle_new_user() from public, anon, authenticate
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function private.handle_new_user();
+
+-- Users who signed up before this trigger existed get a profile too.
+insert into public.profiles (id, timezone)
+select id, 'UTC' from auth.users
+on conflict (id) do nothing;

@@ -3,10 +3,11 @@ import { useEffect, useRef } from "react";
 import { useAuth } from "../auth/AuthProvider";
 import { routeFor } from "../auth/routing";
 import { useI18n } from "../i18n/I18nProvider";
+import { ErrorScreen } from "../pages/ErrorScreen";
 
 /** Sends the user to /login, /setup or /app according to routeFor (PROF-01). */
 function Guard() {
-  const { session, me, meFailed } = useAuth();
+  const { session, me, meFailed, refreshMe, signOut } = useAuth();
   const { t, locale, setLocale } = useI18n();
   const { pathname } = useLocation();
   const profileLocale = me?.profile.locale;
@@ -20,8 +21,9 @@ function Guard() {
   }, [profileLocale, locale, setLocale]);
 
   if (session === undefined) return <p className="p-6 text-neutral-500">{t("common.loading")}</p>;
-  if (meFailed) return <p className="p-6 text-red-700">{t("common.error")}</p>;
+  if (meFailed && session !== null) return <ErrorScreen onRetry={refreshMe} onSignOut={signOut} />;
   const target = routeFor(pathname, { signedIn: session !== null, ready: me?.ready ?? null });
+  if (target === "wait") return <p className="p-6 text-neutral-500">{t("common.loading")}</p>;
   if (target !== null) return <Navigate to={target} replace />;
   return <Outlet />;
 }

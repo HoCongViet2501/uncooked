@@ -4,7 +4,11 @@ import { Card } from "../components/ui/card";
 import { Label } from "../components/ui/label";
 import { useI18n } from "../i18n/I18nProvider";
 
-export type SetupError = "AGE_NOT_CONFIRMED" | "INVALID_TIMEZONE" | "TZ_CHANGE_REQUIRES_REQUEST";
+export type SetupError =
+  | "AGE_NOT_CONFIRMED"
+  | "INVALID_TIMEZONE"
+  | "TZ_CHANGE_REQUIRES_REQUEST"
+  | "UNKNOWN";
 
 type Props = {
   initialTimezone: string;
@@ -67,7 +71,7 @@ export function SetupForm({ initialTimezone, zones, onSave, error }: Props) {
           </div>
           {error !== null && (
             <p role="alert" className="text-sm text-red-700">
-              {t(`setup.error.${error}`)}
+              {error === "UNKNOWN" ? t("common.error") : t(`setup.error.${error}`)}
             </p>
           )}
           <Button type="submit" disabled={busy}>
