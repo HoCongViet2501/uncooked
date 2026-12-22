@@ -122,6 +122,9 @@ importers:
 
   packages/db:
     devDependencies:
+      '@repo/config':
+        specifier: workspace:*
+        version: link:../config
       '@repo/core':
         specifier: workspace:*
         version: link:../core

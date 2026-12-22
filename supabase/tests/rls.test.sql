@@ -11,7 +11,7 @@ insert into auth.users (id, email) values
 create function pg_temp.fill(u uuid, c uuid, t uuid, s uuid, x text) returns void language plpgsql as $$
 declare sid uuid;
 begin
-  insert into public.profiles (id, timezone) values (u, 'Asia/Ho_Chi_Minh');
+  update public.profiles set timezone = 'Asia/Ho_Chi_Minh' where id = u;
   insert into public.contracts (id, user_id, playbook_slug, playbook_version, goal, deadline,
     commitment_sentence, tasks_per_hour, budget_min, block_mode, status, signed_at)
   values (c, u, 'dev-leetcode', 1, '{}', '2027-03-31', 'x', 1.5, 60, 'blacklist', 'active', now());

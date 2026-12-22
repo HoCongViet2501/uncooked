@@ -1,3 +1,4 @@
+import type { Locale } from "@repo/config";
 import type {
   BlockMode,
   CancelReason,
@@ -28,6 +29,7 @@ describe("database types match @repo/core", () => {
     expectTypeOf<Enums<"lockdown_kind">>().toEqualTypeOf<Lockdown["kind"]>();
     expectTypeOf<Enums<"rest_kind">>().toEqualTypeOf<RestDay["kind"]>();
     expectTypeOf<Enums<"rest_status">>().toEqualTypeOf<RestDay["status"]>();
+    expectTypeOf<Enums<"locale">>().toEqualTypeOf<Locale>();
   });
 
   it("task rows carry the fields core needs", () => {
