@@ -167,10 +167,12 @@ Xong thì chạy typecheck, lint, test, đánh dấu checklist của M<x> và t�
 
 **Phụ thuộc:** M3, M5
 
-- [ ] Bước 1: cổng vào, nói rõ app căng
-- [ ] Bước 2: chuẩn hóa mục tiêu qua `packages/ai` (Zod), hỏi lại khi mơ hồ
-- [ ] Bước 3: kết nối LeetCode (xác minh qua `aboutMe` theo kết quả S1), GitHub; upload PDF → trích dàn ý; dựng lộ trình theo tuần
-- [ ] Bước 4: bài kiểm tra đầu vào theo `placement` của playbook
+Chia làm **M6a** (`packages/ai`, hợp đồng nháp, chọn playbook, bước 2) và **M6b** (bước 3–4), mỗi phần một PR (decisions 25/12/2026).
+
+- [x] Bước 1: cổng vào, nói rõ app căng (làm ở M5: `/` và `/setup`)
+- [ ] Bước 2: chuẩn hóa mục tiêu qua `packages/ai` (Zod), hỏi lại khi mơ hồ (M6a)
+- [ ] Bước 3: kết nối LeetCode (xác minh qua `aboutMe` theo kết quả S1), GitHub; upload PDF → trích dàn ý; dựng lộ trình theo tuần (M6b)
+- [ ] Bước 4: bài kiểm tra đầu vào theo `placement` của playbook, lưu thành `assessment` (M6b)
 
 ---
 

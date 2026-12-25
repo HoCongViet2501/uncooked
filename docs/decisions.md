@@ -2,6 +2,20 @@
 
 Short log of decisions: date, decision, reason. Newest first.
 
+## 2026-12-25 — M6 onboarding (part 1)
+
+| Decision | Reason |
+|---|---|
+| Split M6 into M6a (`packages/ai`, draft contract, playbook choice, goal) and M6b (LeetCode/GitHub, PDF outline, roadmap, placement) | One reviewable PR each |
+| Placement is stored as an `assessment` of the draft contract, not a task (user decision) | Tasks need an active contract and a day snapshot, which exist only after signing (step 8) |
+| Onboarding writes to one draft contract per user; contract columns that only signing sets may be null while `draft` | Keeps the existing foreign keys (materials, roadmap, assessments) without a parallel onboarding table |
+| `ONB-01` deadline within `[today + 7, today + 730]` days, `ONB-02` goal accepted only without open questions, at most 3 clarification rounds (constants in config) | Measurable goals with a realistic horizon; bounded AI round-trips |
+| `packages/ai` runs the S3 chain (Gemini Flash → Flash-Lite → OpenRouter `:free`) with Zod output, a Vietnamese-diacritics check and versioned prompts; models are injected so tests use AI SDK mocks; model ids live in config | Architecture rule 5; S3 findings |
+| Local manual runs use the user's real `GEMINI_API_KEY` and `OPENROUTER_API_KEY`, copied into gitignored `apps/api/.dev.vars` (user decision) | Unit tests stay on fixtures |
+| PDF text is extracted on the server with `unpdf` before the AI sees it (user decision); GitHub is connected in M6b with the user's OAuth app | User decisions |
+| Dependencies: `ai`, `@ai-sdk/google`, `@openrouter/ai-sdk-provider` (Vercel AI SDK); later `unpdf`, `leetcode-query` | Chosen libraries plus the PDF parser the user picked |
+| No per-user AI rate limit yet; noted for M15 | Needs a counter store; not required for onboarding to work |
+
 ## 2026-12-23 — M5 review fixes
 
 | Decision | Reason |
