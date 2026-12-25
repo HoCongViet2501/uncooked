@@ -91,6 +91,9 @@ importers:
       '@repo/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@repo/playbooks':
+        specifier: workspace:*
+        version: link:../../packages/playbooks
       '@repo/voice':
         specifier: workspace:*
         version: link:../../packages/voice

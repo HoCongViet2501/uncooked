@@ -41,4 +41,25 @@ export const en: Record<UiKey, string> = {
 
   "app.home.title": "Today",
   "app.home.noContract": "No contract yet. No orders.",
+
+  "onboarding.pick.title": "Choose a track",
+  "onboarding.pick.hint":
+    "Each track assigns and checks work its own way. Switching tracks restarts onboarding.",
+  "onboarding.pick.current": "Selected",
+  "onboarding.goal.title": "Goal",
+  "onboarding.goal.label": "What do you want to reach, and by when?",
+  "onboarding.goal.examples": "For example:",
+  "onboarding.goal.submit": "Normalise",
+  "onboarding.goal.questions": "{chef} needs more facts:",
+  "onboarding.goal.accepted": "Goal set:",
+  "onboarding.goal.deadline": "Deadline: {date}",
+  "onboarding.goal.next": "The next step (sources and roadmap) is being built.",
+  "onboarding.goal.error.DEADLINE_TOO_SOON": "The deadline must be at least 7 days from today.",
+  "onboarding.goal.error.DEADLINE_TOO_FAR": "The deadline cannot be more than 2 years away.",
+  "onboarding.goal.error.INVALID_DEADLINE":
+    "The deadline is not a valid date. State the date clearly.",
+  "onboarding.goal.error.CLARIFY_LIMIT":
+    "Three rounds of questions already. Rewrite the goal more clearly.",
+  "onboarding.goal.error.AI_UNAVAILABLE": "The AI is overloaded. Try again in a few minutes.",
+  "onboarding.goal.error.UNKNOWN": "Something went wrong. Try again.",
 };

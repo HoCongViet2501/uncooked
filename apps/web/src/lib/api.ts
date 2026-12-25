@@ -7,7 +7,28 @@ const Profile = z.object({
   ageConfirmed: z.boolean(),
   locale: z.enum(LOCALES),
 });
-const MeResponse = z.object({ profile: Profile, ready: z.boolean() });
+const Onboarding = z.object({ contractId: z.string(), playbookSlug: z.string(), step: z.string() });
+const MeResponse = z.object({
+  profile: Profile,
+  ready: z.boolean(),
+  hasActiveContract: z.boolean().optional(),
+  onboarding: Onboarding.nullable().optional(),
+});
+const ProfileResponse = z.object({ profile: Profile, ready: z.boolean() });
+const StartResponse = z.object({ onboarding: Onboarding });
+export const AcceptedGoal = z.object({
+  statement: z.string(),
+  metric: z.string(),
+  target: z.string(),
+  deadline: z.string(),
+  assumptions: z.array(z.string()),
+});
+export type AcceptedGoal = z.output<typeof AcceptedGoal>;
+const GoalResponse = z.discriminatedUnion("status", [
+  z.object({ status: z.literal("questions"), questions: z.array(z.string()) }),
+  z.object({ status: z.literal("accepted"), goal: AcceptedGoal }),
+]);
+export type GoalResponse = z.output<typeof GoalResponse>;
 export type MeResponse = z.output<typeof MeResponse>;
 export type ProfileBody = Partial<z.output<typeof Profile>>;
 
@@ -51,7 +72,17 @@ export function createApiClient(
   return {
     getMe: () => call("/me", MeResponse),
     saveProfile: (body: ProfileBody) =>
-      call("/me/profile", MeResponse, { method: "PUT", body: JSON.stringify(body) }),
+      call("/me/profile", ProfileResponse, { method: "PUT", body: JSON.stringify(body) }),
+    startOnboarding: (playbookSlug: string) =>
+      call("/onboarding/start", StartResponse, {
+        method: "POST",
+        body: JSON.stringify({ playbookSlug }),
+      }),
+    submitGoal: (body: {
+      text: string;
+      answers: { question: string; answer: string }[];
+      round: number;
+    }) => call("/onboarding/goal", GoalResponse, { method: "POST", body: JSON.stringify(body) }),
   };
 }
 export type ApiClient = ReturnType<typeof createApiClient>;
