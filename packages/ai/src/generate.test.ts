@@ -108,4 +108,36 @@ describe("generateStructured", () => {
   it("throws when the chain is empty (no API keys configured)", async () => {
     await expect(generateStructured(request([]))).rejects.toBeInstanceOf(AiUnavailableError);
   });
+
+  it("gives up on a model that hangs and moves on (per-call timeout)", async () => {
+    const hang = new MockLanguageModelV4({
+      modelId: "hang",
+      doGenerate: (options) =>
+        new Promise((_resolve, reject) => {
+          options.abortSignal?.addEventListener("abort", () => reject(new Error("aborted")));
+        }),
+    });
+    const b = model("b", [text('{"statement":"ok"}')]);
+    const result = await generateStructured({
+      ...request([{ id: "hang", model: hang, retries503: 0 }, b]),
+      timeoutMs: 20,
+    });
+    expect(result.model).toBe("b");
+  });
+
+  it("reports which model answered and what failed before it", async () => {
+    const seen: unknown[] = [];
+    const a = model("a", [fail(429)]);
+    const b = model("b", [text('{"statement":"ok"}')]);
+    await generateStructured({ ...request([a, b]), onResult: (info) => seen.push(info) });
+    expect(seen).toEqual([{ model: "b", attempts: [{ model: "a", reason: "rate_limit" }] }]);
+  });
+
+  it("interactive mode does not retry 503 so the user is not kept waiting", async () => {
+    const a = model("a", [fail(503), text('{"statement":"late"}')], 2);
+    const b = model("b", [text('{"statement":"ok"}')]);
+    const result = await generateStructured({ ...request([a, b]), mode: "interactive" });
+    expect(result.model).toBe("b");
+    expect(a.calls()).toBe(1);
+  });
 });

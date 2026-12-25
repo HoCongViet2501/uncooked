@@ -170,9 +170,11 @@ Xong thì chạy typecheck, lint, test, đánh dấu checklist của M<x> và t�
 Chia làm **M6a** (`packages/ai`, hợp đồng nháp, chọn playbook, bước 2) và **M6b** (bước 3–4), mỗi phần một PR (decisions 25/12/2026).
 
 - [x] Bước 1: cổng vào, nói rõ app căng (làm ở M5: `/` và `/setup`)
-- [ ] Bước 2: chuẩn hóa mục tiêu qua `packages/ai` (Zod), hỏi lại khi mơ hồ (M6a)
+- [x] Bước 2: chuẩn hóa mục tiêu qua `packages/ai` (Zod), hỏi lại khi mơ hồ (M6a)
 - [ ] Bước 3: kết nối LeetCode (xác minh qua `aboutMe` theo kết quả S1), GitHub; upload PDF → trích dàn ý; dựng lộ trình theo tuần (M6b)
 - [ ] Bước 4: bài kiểm tra đầu vào theo `placement` của playbook, lưu thành `assessment` (M6b)
+
+**Ghi chú (kết quả M6a):** `packages/ai` có chuỗi dự phòng với timeout và chế độ `interactive`; hợp đồng nháp; `/onboarding` (chọn playbook) và `/onboarding/goal`; `ONB-01/02` trong core. Chạy tay với Gemini thật: Flash đang quá tải (121 giây hoặc 503), chế độ `interactive` chuyển sang Flash-Lite sau 20 giây. Flash-Lite đôi khi hiểu sai ý (ví dụ "8/10 điểm" thành "8/10 chương"); cân nhắc đưa Flash-Lite lên đầu cho bước tương tác hoặc thêm bước user xác nhận/sửa mục tiêu ở M6b.
 
 ---
 

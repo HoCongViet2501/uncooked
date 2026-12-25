@@ -14,3 +14,9 @@ export const AI_MODELS = [
 ] as const;
 
 export type AiModelConfig = (typeof AI_MODELS)[number];
+
+/** Per-call limit; a model that has not answered by then is skipped (Flash p95 was 54 s in S3). */
+export const AI_CALL_TIMEOUT_MS = 45_000;
+
+/** Calls a user waits on (onboarding): a shorter limit and no 503 retries, so Flash-Lite answers fast. */
+export const AI_INTERACTIVE_TIMEOUT_MS = 20_000;

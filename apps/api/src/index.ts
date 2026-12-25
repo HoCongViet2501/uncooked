@@ -47,6 +47,8 @@ export default {
           prompt,
           locale: input.locale,
           promptVersion: GOAL_PROMPT_VERSION,
+          mode: "interactive",
+          onResult: (info) => console.info("ai", GOAL_PROMPT_VERSION, info),
         });
       },
       now: () => new Date().toISOString(),

@@ -7,15 +7,6 @@ const Profile = z.object({
   ageConfirmed: z.boolean(),
   locale: z.enum(LOCALES),
 });
-const Onboarding = z.object({ contractId: z.string(), playbookSlug: z.string(), step: z.string() });
-const MeResponse = z.object({
-  profile: Profile,
-  ready: z.boolean(),
-  hasActiveContract: z.boolean().optional(),
-  onboarding: Onboarding.nullable().optional(),
-});
-const ProfileResponse = z.object({ profile: Profile, ready: z.boolean() });
-const StartResponse = z.object({ onboarding: Onboarding });
 export const AcceptedGoal = z.object({
   statement: z.string(),
   metric: z.string(),
@@ -24,6 +15,20 @@ export const AcceptedGoal = z.object({
   assumptions: z.array(z.string()),
 });
 export type AcceptedGoal = z.output<typeof AcceptedGoal>;
+const Onboarding = z.object({
+  contractId: z.string(),
+  playbookSlug: z.string(),
+  step: z.string(),
+  goal: AcceptedGoal.nullable().optional(),
+});
+const MeResponse = z.object({
+  profile: Profile,
+  ready: z.boolean(),
+  hasActiveContract: z.boolean().optional(),
+  onboarding: Onboarding.nullable().optional(),
+});
+const ProfileResponse = z.object({ profile: Profile, ready: z.boolean() });
+const StartResponse = z.object({ onboarding: Onboarding });
 const GoalResponse = z.discriminatedUnion("status", [
   z.object({ status: z.literal("questions"), questions: z.array(z.string()) }),
   z.object({ status: z.literal("accepted"), goal: AcceptedGoal }),

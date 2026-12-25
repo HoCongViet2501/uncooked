@@ -75,7 +75,12 @@ describe("POST /onboarding/start", () => {
     const res = await s.app.request("/onboarding/start", post({ playbookSlug: "student-exam" }));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
-      onboarding: { contractId: "cstudent-exam", playbookSlug: "student-exam", step: "goal" },
+      onboarding: {
+        contractId: "cstudent-exam",
+        playbookSlug: "student-exam",
+        step: "goal",
+        goal: null,
+      },
     });
   });
 
@@ -208,5 +213,20 @@ describe("GET /me onboarding fields", () => {
       hasActiveContract: false,
       onboarding: { contractId: "c1", playbookSlug: "dev-leetcode", step: "goal" },
     });
+  });
+
+  it("returns the accepted goal (without its source) once it is saved", async () => {
+    const s = setup({ draft: true });
+    await s.app.request(
+      "/onboarding/goal",
+      post({ text: "giỏi thuật toán", answers: [], round: 0 }),
+    );
+    const res = await s.app.request("/me", { headers: { Authorization: "Bearer good" } });
+    const body = (await res.json()) as {
+      onboarding: { step: string; goal: Record<string, unknown> };
+    };
+    expect(body.onboarding.step).toBe("sources");
+    expect(body.onboarding.goal).toMatchObject({ deadline: "2027-03-15" });
+    expect(body.onboarding.goal).not.toHaveProperty("source");
   });
 });

@@ -1,4 +1,4 @@
-import type { Locale } from "@repo/config";
+import { AI_CALL_TIMEOUT_MS, AI_INTERACTIVE_TIMEOUT_MS, type Locale } from "@repo/config";
 import { APICallError, generateText, type LanguageModel, Output } from "ai";
 import type { z } from "zod";
 
@@ -13,7 +13,7 @@ export type ChainModel = {
 
 export type Attempt = {
   model: string;
-  reason: "unavailable" | "rate_limit" | "invalid_output" | "language" | "error";
+  reason: "unavailable" | "rate_limit" | "invalid_output" | "language" | "timeout" | "error";
 };
 
 /** Every model failed; callers decide the fallback (an error for onboarding, a template task in M8). */
@@ -34,6 +34,15 @@ export type StructuredRequest<T> = {
   locale: Locale;
   promptVersion: string;
   sleep?: (ms: number) => Promise<void>;
+  /** Per-call limit; a model that has not answered by then is skipped. Defaults to AI_CALL_TIMEOUT_MS. */
+  /**
+   * "interactive": the user is waiting (onboarding): shorter timeout, no 503 retries.
+   * "batch" (default): nightly planning can wait longer.
+   */
+  mode?: "interactive" | "batch";
+  timeoutMs?: number;
+  /** Observability hook: which model answered and what failed before it. */
+  onResult?: (info: { model: string; attempts: Attempt[] }) => void;
 };
 
 export type StructuredResult<T> = { value: T; model: string; promptVersion: string };
@@ -48,7 +57,7 @@ function strings(value: unknown): string[] {
   return [];
 }
 
-/** True if the output reads as Vietnamese with diacritics (any field long enough to judge). */
+/** True if the output reads as Vietnamese with diacritics (or has no text to judge). */
 export function looksVietnamese(value: unknown): boolean {
   const text = strings(value).join(" ");
   return text.trim().length === 0 || VIETNAMESE_MARKS.test(text);
@@ -56,17 +65,32 @@ export function looksVietnamese(value: unknown): boolean {
 
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
+function failureReason(error: unknown, aborted: boolean): Attempt["reason"] {
+  if (aborted) return "timeout";
+  const status = APICallError.isInstance(error) ? error.statusCode : undefined;
+  if (status === 503) return "unavailable";
+  if (status === 429) return "rate_limit";
+  if (error instanceof Error && error.name.includes("NoObjectGenerated")) return "invalid_output";
+  return "error";
+}
+
 /**
  * Architecture rule 5: try each model in order; validate with Zod (and the language check);
- * retry 503 with backoff on models that allow it; never return unvalidated output.
+ * retry 503 with backoff where allowed; cap every call with a timeout; never return unvalidated
+ * output.
  */
 export async function generateStructured<T>(
   req: StructuredRequest<T>,
 ): Promise<StructuredResult<T>> {
   const attempts: Attempt[] = [];
   const sleep = req.sleep ?? defaultSleep;
+  const interactive = req.mode === "interactive";
+  const timeoutMs = req.timeoutMs ?? (interactive ? AI_INTERACTIVE_TIMEOUT_MS : AI_CALL_TIMEOUT_MS);
   for (const entry of req.chain) {
-    for (let attempt = 0; attempt <= entry.retries503; attempt++) {
+    const retries = interactive ? 0 : entry.retries503;
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
       try {
         const result = await generateText({
           model: entry.model,
@@ -74,6 +98,7 @@ export async function generateStructured<T>(
           prompt: req.prompt,
           output: Output.object({ schema: req.schema }),
           maxRetries: 0,
+          abortSignal: controller.signal,
           providerOptions: entry.providerOptions,
         });
         const parsed = req.schema.safeParse(result.output);
@@ -82,27 +107,20 @@ export async function generateStructured<T>(
         } else if (req.locale === "vi" && !looksVietnamese(parsed.data)) {
           attempts.push({ model: entry.id, reason: "language" });
         } else {
+          req.onResult?.({ model: entry.id, attempts });
           return { value: parsed.data, model: entry.id, promptVersion: req.promptVersion };
         }
         break;
       } catch (error) {
-        const status = APICallError.isInstance(error) ? error.statusCode : undefined;
-        if (status === 503 && attempt < entry.retries503) {
+        const reason = failureReason(error, controller.signal.aborted);
+        if (reason === "unavailable" && attempt < retries) {
           await sleep(BACKOFF_MS * (attempt + 1));
           continue;
         }
-        attempts.push({
-          model: entry.id,
-          reason:
-            status === 503
-              ? "unavailable"
-              : status === 429
-                ? "rate_limit"
-                : error instanceof Error && error.name.includes("NoObjectGenerated")
-                  ? "invalid_output"
-                  : "error",
-        });
+        attempts.push({ model: entry.id, reason });
         break;
+      } finally {
+        clearTimeout(timer);
       }
     }
   }

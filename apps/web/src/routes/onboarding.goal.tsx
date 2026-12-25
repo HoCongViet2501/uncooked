@@ -35,7 +35,7 @@ function Goal() {
       examples={examples}
       questions={questions}
       error={error}
-      accepted={accepted}
+      accepted={accepted ?? draft.goal ?? null}
       onSubmit={async (text, answers) => {
         setError(null);
         const answered = [

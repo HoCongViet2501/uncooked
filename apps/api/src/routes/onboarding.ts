@@ -9,7 +9,7 @@ import { latestPlaybook } from "@repo/playbooks";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { AuthVariables } from "../auth";
-import type { Draft, OnboardingStore, ProfileStore } from "../store";
+import type { Draft, OnboardingStore, ProfileStore, StoredGoal } from "../store";
 
 export type OnboardingDeps = {
   store: ProfileStore;
@@ -21,10 +21,16 @@ export type OnboardingDeps = {
 /** Onboarding progress as the web app sees it (M6a: goal; M6b adds sources and placement). */
 export function onboardingView(draft: Draft | null) {
   if (draft === null) return null;
+  let goal: Omit<StoredGoal, "source"> | null = null;
+  if (draft.goal !== null) {
+    const { source: _source, ...rest } = draft.goal;
+    goal = rest;
+  }
   return {
     contractId: draft.id,
     playbookSlug: draft.playbookSlug,
     step: draft.goal === null ? "goal" : "sources",
+    goal,
   };
 }
 

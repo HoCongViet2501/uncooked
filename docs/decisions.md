@@ -2,6 +2,14 @@
 
 Short log of decisions: date, decision, reason. Newest first.
 
+## 2026-12-25 — M6a manual run findings
+
+| Decision | Reason |
+|---|---|
+| Every AI call has a timeout (`AI_CALL_TIMEOUT_MS` 45 s); calls a user waits on use `mode: "interactive"` (`AI_INTERACTIVE_TIMEOUT_MS` 20 s, no 503 retries) | Manual run: Gemini 3.8 Flash was overloaded (121 s answers, 503 "high demand"); goal calls took 105 s and 232 s. With the interactive mode the same step took 21 s (Flash timed out, Flash-Lite answered) |
+| The API logs which model answered and why earlier ones failed (model ids and reasons only, no content) | Needed to diagnose the chain in production |
+| `/me` returns the accepted goal so the goal page survives a reload | Manual run: a reload showed an empty form for a saved goal |
+
 ## 2026-12-25 — M6 onboarding (part 1)
 
 | Decision | Reason |
