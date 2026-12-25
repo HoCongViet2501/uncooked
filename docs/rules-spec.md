@@ -601,4 +601,4 @@ Mục tiêu do AI chuẩn hóa (plan §7 bước 2) có dạng `{statement, metr
 | ID | Given | When | Then |
 |---|---|---|---|
 | ONB-01 | Mục tiêu có deadline D | Nhận mục tiêu | D trước `hôm nay + GOAL_MIN_DAYS`: `DEADLINE_TOO_SOON`. D sau `hôm nay + GOAL_MAX_DAYS`: `DEADLINE_TOO_FAR`. Hai biên đều hợp lệ |
-| ONB-02 | AI còn câu hỏi (`questions` không rỗng) | Nhận mục tiêu | Chưa nhận: `GOAL_NEEDS_ANSWERS`; user trả lời và gửi lại, tối đa `GOAL_CLARIFY_ROUNDS` vòng, hết vòng thì phải viết lại mục tiêu |
+| ONB-02 | AI còn câu hỏi (`questions` không rỗng) | Nhận mục tiêu | Chưa nhận: `GOAL_NEEDS_ANSWERS`. User được trả lời và gửi lại tối đa `GOAL_CLARIFY_ROUNDS` lần. Nếu AI vẫn hỏi sau lần trả lời cuối (không còn lượt) thì trả `CLARIFY_LIMIT` ngay thay vì hiện câu hỏi không trả lời được; user viết lại mục tiêu |

@@ -26,7 +26,10 @@ describe("goal prompt", () => {
     // A closing tag typed by the user cannot end the data block early.
     expect(prompt.match(/<\/user_goal>/g)).toHaveLength(1);
     expect(prompt).toContain("Which language?");
-    expect(GOAL_PROMPT_VERSION).toBe("goal-normalize@1");
+    expect(GOAL_PROMPT_VERSION).toBe("goal-normalize@2");
+    // ONB-01 window from config, so the model does not guess a deadline that core will refuse.
+    expect(system).toContain("2027-01-01");
+    expect(system).toContain("2028-12-24");
   });
 
   it("limits the normalised goal: at most 3 questions, bounded field lengths", () => {

@@ -159,6 +159,7 @@ Xong thì chạy typecheck, lint, test, đánh dấu checklist của M<x> và t�
 **Việc phát sinh:**
 - M6: dùng `/setup` làm bước 1 của onboarding; thêm middleware `requireReady` ở API cho mọi route sau cổng vào (PROF-01 phía server).
 - M13: endpoint đổi múi giờ khi có hợp đồng (`TZ-01`).
+- M15: giới hạn số lần gọi AI theo user (bộ đếm theo ngày; `round` của bước mục tiêu chỉ là gợi ý, không phải giới hạn chi phí); thay bản nháp hợp đồng trong một transaction (hàm SQL gọi từ API);
 - M15: test E2E Playwright cho luồng đăng nhập; xóa file storage khi xóa tài khoản; khi triển khai cloud: bật "Confirm email", whitelist redirect đúng URL `https://<app>/app` (không wildcard), cân nhắc tắt đăng ký bằng mật khẩu (app chỉ dùng magic link/OAuth), SMTP riêng (mặc định chỉ khoảng 2 email/giờ).
 
 ---

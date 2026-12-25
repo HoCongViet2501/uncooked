@@ -1,4 +1,4 @@
-import { PERSONA_NAME } from "@repo/config";
+import { PERSONA_NAME, RULES } from "@repo/config";
 import { type FormEvent, useState } from "react";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
@@ -20,7 +20,8 @@ type Props = {
   questions: string[];
   error: GoalError | null;
   accepted: AcceptedGoal | null;
-  onSubmit: (text: string, answers: string[]) => Promise<void>;
+  /** Resolves true when the request went through; answers are kept for a retry otherwise. */
+  onSubmit: (text: string, answers: string[]) => Promise<boolean>;
 };
 
 const area = "min-h-20 w-full rounded-md border border-neutral-300 bg-white p-2 text-sm";
@@ -36,11 +37,11 @@ export function GoalForm({ examples, questions, error, accepted, onSubmit }: Pro
     event.preventDefault();
     setBusy(true);
     try {
-      await onSubmit(
+      const sent = await onSubmit(
         text,
         questions.map((_, i) => answers[i] ?? ""),
       );
-      setAnswers([]);
+      if (sent) setAnswers([]);
     } finally {
       setBusy(false);
     }
@@ -90,7 +91,11 @@ export function GoalForm({ examples, questions, error, accepted, onSubmit }: Pro
                 {t("onboarding.goal.questions", { chef: PERSONA_NAME })}
               </p>
               {questions.map((q, i) => (
-                <div key={q} className="flex flex-col gap-1">
+                // A repeated question keeps a unique key: its text plus how often it came before.
+                <div
+                  key={`${q}#${questions.slice(0, i).filter((x) => x === q).length}`}
+                  className="flex flex-col gap-1"
+                >
                   <Label htmlFor={`answer-${i}`}>{q}</Label>
                   <textarea
                     id={`answer-${i}`}
@@ -109,12 +114,21 @@ export function GoalForm({ examples, questions, error, accepted, onSubmit }: Pro
           )}
           {error !== null && (
             <p role="alert" className="text-sm text-red-700">
-              {t(`onboarding.goal.error.${error}`)}
+              {t(`onboarding.goal.error.${error}`, {
+                days: error === "DEADLINE_TOO_FAR" ? RULES.GOAL_MAX_DAYS : RULES.GOAL_MIN_DAYS,
+                rounds: RULES.GOAL_CLARIFY_ROUNDS,
+              })}
             </p>
           )}
-          <Button type="submit" disabled={busy}>
-            {t("onboarding.goal.submit")}
-          </Button>
+          <p className="text-xs text-neutral-500">{t("onboarding.goal.aiNotice")}</p>
+          <div className="flex items-center justify-between gap-2">
+            <a className="text-sm text-neutral-600 underline" href="/onboarding">
+              {t("onboarding.goal.back")}
+            </a>
+            <Button type="submit" disabled={busy}>
+              {t("onboarding.goal.submit")}
+            </Button>
+          </div>
         </form>
       </Card>
     </main>

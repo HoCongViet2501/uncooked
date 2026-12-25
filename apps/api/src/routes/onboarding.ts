@@ -4,8 +4,8 @@ import {
   type NormalizedGoal,
   type StructuredResult,
 } from "@repo/ai";
-import { checkClarifyRound, localDate, validateGoal } from "@repo/core";
-import { latestPlaybook } from "@repo/playbooks";
+import { canAskAgain, checkClarifyRound, localDate, validateGoal } from "@repo/core";
+import { getPlaybook, latestPlaybook } from "@repo/playbooks";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { AuthVariables } from "../auth";
@@ -70,12 +70,15 @@ export function onboardingRoutes(deps: OnboardingDeps) {
       const round = checkClarifyRound(body.data.round);
       if (!round.ok) return c.json({ error: round.code }, 422);
       const userId = c.get("userId");
-      const [draft, profile] = await Promise.all([
+      const [draft, profile, active] = await Promise.all([
         deps.onboarding.getDraft(userId),
         deps.store.getProfile(userId),
+        deps.store.hasActiveContract(userId),
       ]);
+      if (active) return c.json({ error: "CONTRACT_ACTIVE" }, 409);
       if (draft === null || profile === null) return c.json({ error: "NO_DRAFT" }, 409);
-      const playbook = latestPlaybook(draft.playbookSlug);
+      // The draft keeps the playbook version it started with, even after a newer one ships.
+      const playbook = getPlaybook(draft.playbookSlug, draft.playbookVersion);
       if (playbook === undefined) return c.json({ error: "UNKNOWN_PLAYBOOK" }, 409);
       const now = deps.now();
       const { locale, timezone: tz } = profile;
@@ -98,11 +101,19 @@ export function onboardingRoutes(deps: OnboardingDeps) {
           locale,
         });
       } catch (error) {
-        if (error instanceof AiUnavailableError) return c.json({ error: "AI_UNAVAILABLE" }, 503);
+        if (error instanceof AiUnavailableError) {
+          // Model ids and failure reasons only; never prompt or user content.
+          console.warn("ai unavailable", { attempts: error.attempts });
+          return c.json({ error: "AI_UNAVAILABLE" }, 503);
+        }
         throw error;
       }
       const { questions, ...rest } = result.value;
-      if (questions.length > 0) return c.json({ status: "questions", questions });
+      if (questions.length > 0) {
+        // ONB-02: show questions only if the user can still answer them.
+        if (!canAskAgain(body.data.round)) return c.json({ error: "CLARIFY_LIMIT" }, 422);
+        return c.json({ status: "questions", questions });
+      }
       const checked = validateGoal(result.value, { now, tz });
       if (!checked.ok)
         return c.json({ error: checked.code, goal: rest }, GOAL_STATUS[checked.code]);
@@ -110,7 +121,9 @@ export function onboardingRoutes(deps: OnboardingDeps) {
         ...rest,
         source: { model: result.model, promptVersion: result.promptVersion },
       };
-      await deps.onboarding.saveGoal(userId, draft.id, goal);
+      const saved = await deps.onboarding.saveGoal(userId, draft.id, goal);
+      // The draft was replaced (playbook switched in another tab) while the AI was answering.
+      if (!saved) return c.json({ error: "DRAFT_CHANGED" }, 409);
       return c.json({ status: "accepted", goal: rest });
     });
 }

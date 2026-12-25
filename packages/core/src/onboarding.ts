@@ -32,7 +32,12 @@ export function validateGoal(
   return ok(goal);
 }
 
-/** ONB-02: another clarification round is allowed while fewer than GOAL_CLARIFY_ROUNDS were used. */
-export function checkClarifyRound(roundsUsed: number): Result<true, "CLARIFY_LIMIT"> {
-  return roundsUsed < RULES.GOAL_CLARIFY_ROUNDS ? ok(true) : err("CLARIFY_LIMIT");
+/** ONB-02: a request may carry up to GOAL_CLARIFY_ROUNDS answered rounds. */
+export function checkClarifyRound(answeredRounds: number): Result<true, "CLARIFY_LIMIT"> {
+  return answeredRounds <= RULES.GOAL_CLARIFY_ROUNDS ? ok(true) : err("CLARIFY_LIMIT");
+}
+
+/** ONB-02: new questions are worth showing only if the user can still answer them. */
+export function canAskAgain(answeredRounds: number): boolean {
+  return answeredRounds < RULES.GOAL_CLARIFY_ROUNDS;
 }

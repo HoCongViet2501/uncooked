@@ -60,7 +60,7 @@ export {
   type FeasibilityInput,
 } from "./feasibility";
 export { activeLockdown, cancelLockdown, startLockdown } from "./lockdown";
-export { checkClarifyRound, type Goal, validateGoal } from "./onboarding";
+export { canAskAgain, checkClarifyRound, type Goal, validateGoal } from "./onboarding";
 export {
   buildDaySnapshot,
   type ContractSetup,

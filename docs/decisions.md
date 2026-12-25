@@ -2,6 +2,18 @@
 
 Short log of decisions: date, decision, reason. Newest first.
 
+## 2026-12-25 — M6a review fixes
+
+| Decision | Reason |
+|---|---|
+| `ONB-02` counts answered rounds: a request may carry up to 3; questions after the third answer end in `CLARIFY_LIMIT` instead of being shown | The last set of questions could never be answered |
+| The Vietnamese check is per field: every field with 3+ words must carry diacritics; numbers, dates and short terms are exempt | One marked character let partly unmarked Flash-Lite output through |
+| Interactive AI calls have a total budget (`AI_INTERACTIVE_BUDGET_MS` 30 s) on top of the per-call timeout; every 503 retry is recorded | The per-call timeout alone allowed about 60 s across the chain |
+| `goal-normalize@2` states the `ONB-01` deadline window and asks for a date instead of guessing | Fewer 422s from guessed deadlines |
+| All-model failures are logged (ids and reasons); `saveGoal` reports a replaced draft (`DRAFT_CHANGED`); `/goal` refuses with an active contract; the draft keeps its playbook version; stored goals are parsed with Zod | Review findings |
+| Web: answers survive a failed submit, the plan §20 free-tier notice is on the goal page, numbers in messages come from config, a link back to the picker, `/me` refreshed after acceptance | Review findings |
+| Atomic draft replacement (one transaction) and a per-user AI counter are deferred; `round` is advisory, not a cost limit | Noted in M15 |
+
 ## 2026-12-25 — M6a manual run findings
 
 | Decision | Reason |

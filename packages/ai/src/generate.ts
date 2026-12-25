@@ -1,4 +1,9 @@
-import { AI_CALL_TIMEOUT_MS, AI_INTERACTIVE_TIMEOUT_MS, type Locale } from "@repo/config";
+import {
+  AI_CALL_TIMEOUT_MS,
+  AI_INTERACTIVE_BUDGET_MS,
+  AI_INTERACTIVE_TIMEOUT_MS,
+  type Locale,
+} from "@repo/config";
 import { APICallError, generateText, type LanguageModel, Output } from "ai";
 import type { z } from "zod";
 
@@ -34,13 +39,15 @@ export type StructuredRequest<T> = {
   locale: Locale;
   promptVersion: string;
   sleep?: (ms: number) => Promise<void>;
-  /** Per-call limit; a model that has not answered by then is skipped. Defaults to AI_CALL_TIMEOUT_MS. */
   /**
-   * "interactive": the user is waiting (onboarding): shorter timeout, no 503 retries.
-   * "batch" (default): nightly planning can wait longer.
+   * "interactive": the user is waiting (onboarding): shorter per-call timeout, no 503 retries and
+   * a total budget for the whole chain. "batch" (default): nightly planning can wait longer.
    */
   mode?: "interactive" | "batch";
+  /** Per-call limit; a model that has not answered by then is skipped. */
   timeoutMs?: number;
+  /** Total time for the whole chain; later calls get only what is left. Interactive default applies. */
+  budgetMs?: number;
   /** Observability hook: which model answered and what failed before it. */
   onResult?: (info: { model: string; attempts: Attempt[] }) => void;
 };
@@ -57,10 +64,20 @@ function strings(value: unknown): string[] {
   return [];
 }
 
-/** True if the output reads as Vietnamese with diacritics (or has no text to judge). */
+/** Words worth judging: letters only, so numbers, dates and percentages are ignored. */
+const WORDS = /\p{L}+/gu;
+/** A field with at least this many words must carry diacritics; shorter ones may be names/terms. */
+const MIN_WORDS_TO_JUDGE = 3;
+
+/**
+ * True if every text field long enough to judge reads as Vietnamese with diacritics. S3 found
+ * Flash-Lite dropping marks in whole fields, so one marked character elsewhere is not enough.
+ */
 export function looksVietnamese(value: unknown): boolean {
-  const text = strings(value).join(" ");
-  return text.trim().length === 0 || VIETNAMESE_MARKS.test(text);
+  return strings(value).every((field) => {
+    const words = field.match(WORDS) ?? [];
+    return words.length < MIN_WORDS_TO_JUDGE || VIETNAMESE_MARKS.test(field);
+  });
 }
 
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -70,7 +87,8 @@ function failureReason(error: unknown, aborted: boolean): Attempt["reason"] {
   const status = APICallError.isInstance(error) ? error.statusCode : undefined;
   if (status === 503) return "unavailable";
   if (status === 429) return "rate_limit";
-  if (error instanceof Error && error.name.includes("NoObjectGenerated")) return "invalid_output";
+  if (error instanceof Error && /No(Object|Output)Generated/.test(error.name))
+    return "invalid_output";
   return "error";
 }
 
@@ -86,11 +104,18 @@ export async function generateStructured<T>(
   const sleep = req.sleep ?? defaultSleep;
   const interactive = req.mode === "interactive";
   const timeoutMs = req.timeoutMs ?? (interactive ? AI_INTERACTIVE_TIMEOUT_MS : AI_CALL_TIMEOUT_MS);
+  const budgetMs = req.budgetMs ?? (interactive ? AI_INTERACTIVE_BUDGET_MS : undefined);
+  const deadline = budgetMs === undefined ? undefined : Date.now() + budgetMs;
   for (const entry of req.chain) {
+    if (deadline !== undefined && Date.now() >= deadline) {
+      attempts.push({ model: entry.id, reason: "timeout" });
+      continue;
+    }
     const retries = interactive ? 0 : entry.retries503;
     for (let attempt = 0; attempt <= retries; attempt++) {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      const limit = deadline === undefined ? timeoutMs : Math.min(timeoutMs, deadline - Date.now());
+      const timer = setTimeout(() => controller.abort(), Math.max(0, limit));
       try {
         const result = await generateText({
           model: entry.model,
@@ -113,11 +138,11 @@ export async function generateStructured<T>(
         break;
       } catch (error) {
         const reason = failureReason(error, controller.signal.aborted);
+        attempts.push({ model: entry.id, reason });
         if (reason === "unavailable" && attempt < retries) {
           await sleep(BACKOFF_MS * (attempt + 1));
           continue;
         }
-        attempts.push({ model: entry.id, reason });
         break;
       } finally {
         clearTimeout(timer);

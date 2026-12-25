@@ -42,7 +42,9 @@ function setup(opts: { ready?: boolean; active?: boolean; ai?: Ai; draft?: boole
       return draft;
     },
     saveGoal: async (_u, id, g: StoredGoal) => {
-      if (draft?.id === id) draft = { ...draft, goal: g };
+      if (draft?.id !== id) return false;
+      draft = { ...draft, goal: g };
+      return true;
     },
   };
   const calls: unknown[] = [];
@@ -163,7 +165,7 @@ describe("POST /onboarding/goal", () => {
     const s = setup({ draft: true });
     const res = await s.app.request(
       "/onboarding/goal",
-      post({ text: "x".repeat(10), answers: [], round: 3 }),
+      post({ text: "x".repeat(10), answers: [], round: 4 }),
     );
     expect(res.status).toBe(422);
     expect(await res.json()).toEqual({ error: "CLARIFY_LIMIT" });
@@ -228,5 +230,83 @@ describe("GET /me onboarding fields", () => {
     expect(body.onboarding.step).toBe("sources");
     expect(body.onboarding.goal).toMatchObject({ deadline: "2027-03-15" });
     expect(body.onboarding.goal).not.toHaveProperty("source");
+  });
+
+  it("ONB-02: questions after the last answered round end in CLARIFY_LIMIT, not unanswerable questions", async () => {
+    const s = setup({
+      draft: true,
+      ai: async () => ({
+        value: goal({ questions: ["Còn gì nữa?"] }),
+        model: "m",
+        promptVersion: "p",
+      }),
+    });
+    const res = await s.app.request(
+      "/onboarding/goal",
+      post({ text: "x".repeat(10), answers: [], round: 3 }),
+    );
+    expect(res.status).toBe(422);
+    expect(await res.json()).toEqual({ error: "CLARIFY_LIMIT" });
+    const earlier = await s.app.request(
+      "/onboarding/goal",
+      post({ text: "x".repeat(10), answers: [], round: 2 }),
+    );
+    expect(await earlier.json()).toEqual({ status: "questions", questions: ["Còn gì nữa?"] });
+  });
+
+  it("a goal for a draft replaced meanwhile is not reported as accepted", async () => {
+    const s = setup({ draft: true });
+    const app = createApp({
+      allowedOrigin: "http://localhost:5173",
+      verifyToken: async () => USER,
+      store: {
+        getProfile: async () => ({
+          displayName: null,
+          timezone: "Asia/Ho_Chi_Minh",
+          ageConfirmed: true,
+          locale: "vi",
+        }),
+        saveProfile: async () => {},
+        hasActiveContract: async () => false,
+      },
+      onboarding: {
+        getDraft: async () => ({
+          id: "gone",
+          playbookSlug: "dev-leetcode",
+          playbookVersion: 1,
+          goal: null,
+        }),
+        startDraft: async () => {
+          throw new Error("unused");
+        },
+        saveGoal: async () => false,
+      },
+      normalizeGoal: async () => ({ value: goal(), model: "m", promptVersion: "p" }),
+      now: () => NOW,
+    });
+    const res = await app.request(
+      "/onboarding/goal",
+      post({ text: "x".repeat(10), answers: [], round: 0 }),
+    );
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: "DRAFT_CHANGED" });
+    expect(s.drafts()).toBe(1);
+  });
+
+  it("refuses goals once a contract is active", async () => {
+    const res = await setup({ draft: true, active: true }).app.request(
+      "/onboarding/goal",
+      post({ text: "x".repeat(10), answers: [], round: 0 }),
+    );
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: "CONTRACT_ACTIVE" });
+  });
+
+  it("switching playbook replaces the draft instead of adding one", async () => {
+    const s = setup({ draft: true });
+    await s.app.request("/onboarding/start", post({ playbookSlug: "student-exam" }));
+    expect(s.drafts()).toBe(1);
+    expect(s.current()?.playbookSlug).toBe("student-exam");
+    expect(s.current()?.goal).toBeNull();
   });
 });

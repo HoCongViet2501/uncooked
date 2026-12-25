@@ -2,7 +2,12 @@ import { APICallError } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { AiUnavailableError, type ChainModel, generateStructured } from "./generate";
+import {
+  AiUnavailableError,
+  type ChainModel,
+  generateStructured,
+  looksVietnamese,
+} from "./generate";
 
 const Schema = z.object({ statement: z.string().max(40) });
 const usage = {
@@ -84,7 +89,7 @@ describe("generateStructured", () => {
   });
 
   it("falls back when the output breaks the schema", async () => {
-    const a = model("a", [text('{"statement":"' + "x".repeat(60) + '"}')]);
+    const a = model("a", [text(`{"statement":"${"x".repeat(60)}"}`)]);
     const b = model("b", [text("not json")]);
     const c = model("c", [text('{"statement":"ok"}')]);
     expect((await generateStructured(request([a, b, c]))).model).toBe("c");
@@ -139,5 +144,75 @@ describe("generateStructured", () => {
     const result = await generateStructured({ ...request([a, b]), mode: "interactive" });
     expect(result.model).toBe("b");
     expect(a.calls()).toBe(1);
+  });
+
+  it("records every 503 retry and an empty-output error as invalid output", async () => {
+    const seen: unknown[] = [];
+    const empty = Object.assign(new Error("No output generated"), {
+      name: "AI_NoOutputGeneratedError",
+    });
+    const a = model("a", [fail(503), fail(503), fail(503)], 2);
+    const b = model("b", [empty]);
+    const c = model("c", [text('{"statement":"ok"}')]);
+    await generateStructured({ ...request([a, b, c]), onResult: (info) => seen.push(info) });
+    expect(seen).toEqual([
+      {
+        model: "c",
+        attempts: [
+          { model: "a", reason: "unavailable" },
+          { model: "a", reason: "unavailable" },
+          { model: "a", reason: "unavailable" },
+          { model: "b", reason: "invalid_output" },
+        ],
+      },
+    ]);
+  });
+
+  it("interactive mode stops the whole chain at its total budget", async () => {
+    const hanging = (id: string): ChainModel => ({
+      id,
+      retries503: 0,
+      model: new MockLanguageModelV4({
+        modelId: id,
+        doGenerate: (options) =>
+          new Promise((_resolve, reject) => {
+            options.abortSignal?.addEventListener("abort", () => reject(new Error("aborted")));
+          }),
+      }),
+    });
+    const started = Date.now();
+    await expect(
+      generateStructured({
+        ...request([hanging("a"), hanging("b"), hanging("c")]),
+        mode: "interactive",
+        timeoutMs: 40,
+        budgetMs: 60,
+      }),
+    ).rejects.toBeInstanceOf(AiUnavailableError);
+    expect(Date.now() - started).toBeLessThan(110);
+  });
+});
+
+describe("looksVietnamese", () => {
+  it("requires marks in every field with enough words, not just one character", () => {
+    expect(
+      looksVietnamese({
+        statement: "Đạt 70% bài medium",
+        metric: "so bai medium giai trong 35 phut",
+      }),
+    ).toBe(false);
+    expect(looksVietnamese({ assumptions: ["Nguoi dung biet Python co ban"] })).toBe(false);
+  });
+
+  it("exempts numbers, dates and short technical terms", () => {
+    expect(
+      looksVietnamese({
+        statement: "Sẵn sàng phỏng vấn thuật toán",
+        target: "70%",
+        deadline: "2027-03-15",
+        metric: "LeetCode medium",
+        assumptions: [],
+      }),
+    ).toBe(true);
   });
 });

@@ -28,7 +28,7 @@ function setup(initial: Partial<Profile> = {}, activeContract = false) {
       startDraft: async () => {
         throw new Error("unused");
       },
-      saveGoal: async () => {},
+      saveGoal: async () => true,
     },
     normalizeGoal: async () => {
       throw new Error("unused");

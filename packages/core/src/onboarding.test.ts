@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkClarifyRound, type Goal, validateGoal } from "./onboarding";
+import { canAskAgain, checkClarifyRound, type Goal, validateGoal } from "./onboarding";
 
 const goal = (deadline: string, questions: string[] = []): Goal => ({
   statement: "Interview ready",
@@ -42,9 +42,15 @@ describe("onboarding goal", () => {
     });
   });
 
-  it("ONB-02: at most 3 clarification rounds", () => {
+  it("ONB-02: up to 3 answered rounds may be sent; a fourth is refused", () => {
     expect(checkClarifyRound(0).ok).toBe(true);
-    expect(checkClarifyRound(2).ok).toBe(true);
-    expect(checkClarifyRound(3)).toEqual({ ok: false, code: "CLARIFY_LIMIT" });
+    expect(checkClarifyRound(3).ok).toBe(true);
+    expect(checkClarifyRound(4)).toEqual({ ok: false, code: "CLARIFY_LIMIT" });
+  });
+
+  it("ONB-02: questions are shown only while another answered round is left", () => {
+    expect(canAskAgain(0)).toBe(true);
+    expect(canAskAgain(2)).toBe(true);
+    expect(canAskAgain(3)).toBe(false);
   });
 });

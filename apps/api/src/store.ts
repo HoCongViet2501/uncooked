@@ -1,6 +1,7 @@
 import type { Profile } from "@repo/core";
 import type { Database } from "@repo/db";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { z } from "zod";
 
 /** Data access for profile routes; faked in unit tests (no network). */
 export type ProfileStore = {
@@ -91,12 +92,23 @@ export type OnboardingStore = {
   getDraft(userId: string): Promise<Draft | null>;
   /** Replaces any existing draft (its onboarding data cascades away). */
   startDraft(userId: string, playbookSlug: string, playbookVersion: number): Promise<Draft>;
-  saveGoal(userId: string, draftId: string, goal: StoredGoal): Promise<void>;
+  /** False if no draft row matched (it was replaced or signed meanwhile). */
+  saveGoal(userId: string, draftId: string, goal: StoredGoal): Promise<boolean>;
 };
 
+const StoredGoalSchema = z.object({
+  statement: z.string(),
+  metric: z.string(),
+  target: z.string(),
+  deadline: z.string(),
+  assumptions: z.array(z.string()),
+  source: z.object({ model: z.string(), promptVersion: z.string() }),
+});
+
+/** contracts.goal is jsonb; parse it at the boundary (CLAUDE.md: Zod at every boundary). */
 function storedGoal(value: unknown): StoredGoal | null {
-  if (typeof value !== "object" || value === null || !("statement" in value)) return null;
-  return value as StoredGoal;
+  const parsed = StoredGoalSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
 }
 
 export function supabaseOnboardingStore(db: ServiceClient): OnboardingStore {
@@ -138,13 +150,15 @@ export function supabaseOnboardingStore(db: ServiceClient): OnboardingStore {
       return { id: data.id, playbookSlug, playbookVersion, goal: null };
     },
     async saveGoal(userId, draftId, goal) {
-      const { error } = await db
+      const { data, error } = await db
         .from("contracts")
         .update({ goal, deadline: goal.deadline })
         .eq("id", draftId)
         .eq("user_id", userId)
-        .eq("status", "draft");
+        .eq("status", "draft")
+        .select("id");
       if (error) throw error;
+      return data.length > 0;
     },
   };
 }
