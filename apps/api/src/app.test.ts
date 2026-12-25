@@ -23,6 +23,17 @@ function setup(initial: Partial<Profile> = {}, activeContract = false) {
     allowedOrigin: ORIGIN,
     verifyToken: async (token) => (token === "good" ? USER : token === "other" ? OTHER : null),
     store,
+    onboarding: {
+      getDraft: async () => null,
+      startDraft: async () => {
+        throw new Error("unused");
+      },
+      saveGoal: async () => {},
+    },
+    normalizeGoal: async () => {
+      throw new Error("unused");
+    },
+    now: () => "2026-12-25T02:00:00.000Z",
   };
   return { app: createApp(deps), profiles };
 }
@@ -63,6 +74,8 @@ describe("authentication", () => {
     expect(await res.json()).toEqual({
       profile: { displayName: null, timezone: "UTC", ageConfirmed: false, locale: "vi" },
       ready: false,
+      hasActiveContract: false,
+      onboarding: null,
     });
   });
 });

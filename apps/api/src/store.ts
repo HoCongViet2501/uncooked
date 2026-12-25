@@ -68,3 +68,83 @@ export function supabaseTokenVerifier(
     return error || data.user === null ? null : data.user.id;
   };
 }
+
+/** A goal as stored on the draft contract, with the model and prompt that produced it (rule 5). */
+export type StoredGoal = {
+  statement: string;
+  metric: string;
+  target: string;
+  deadline: string;
+  assumptions: string[];
+  source: { model: string; promptVersion: string };
+};
+
+export type Draft = {
+  id: string;
+  playbookSlug: string;
+  playbookVersion: number;
+  goal: StoredGoal | null;
+};
+
+/** Onboarding data on the user's single draft contract (M6a). */
+export type OnboardingStore = {
+  getDraft(userId: string): Promise<Draft | null>;
+  /** Replaces any existing draft (its onboarding data cascades away). */
+  startDraft(userId: string, playbookSlug: string, playbookVersion: number): Promise<Draft>;
+  saveGoal(userId: string, draftId: string, goal: StoredGoal): Promise<void>;
+};
+
+function storedGoal(value: unknown): StoredGoal | null {
+  if (typeof value !== "object" || value === null || !("statement" in value)) return null;
+  return value as StoredGoal;
+}
+
+export function supabaseOnboardingStore(db: ServiceClient): OnboardingStore {
+  return {
+    async getDraft(userId) {
+      const { data, error } = await db
+        .from("contracts")
+        .select("id, playbook_slug, playbook_version, goal")
+        .eq("user_id", userId)
+        .eq("status", "draft")
+        .maybeSingle();
+      if (error) throw error;
+      if (data === null) return null;
+      return {
+        id: data.id,
+        playbookSlug: data.playbook_slug,
+        playbookVersion: data.playbook_version,
+        goal: storedGoal(data.goal),
+      };
+    },
+    async startDraft(userId, playbookSlug, playbookVersion) {
+      const removed = await db
+        .from("contracts")
+        .delete()
+        .eq("user_id", userId)
+        .eq("status", "draft");
+      if (removed.error) throw removed.error;
+      const { data, error } = await db
+        .from("contracts")
+        .insert({
+          user_id: userId,
+          playbook_slug: playbookSlug,
+          playbook_version: playbookVersion,
+          status: "draft",
+        })
+        .select("id")
+        .single();
+      if (error) throw error;
+      return { id: data.id, playbookSlug, playbookVersion, goal: null };
+    },
+    async saveGoal(userId, draftId, goal) {
+      const { error } = await db
+        .from("contracts")
+        .update({ goal, deadline: goal.deadline })
+        .eq("id", draftId)
+        .eq("user_id", userId)
+        .eq("status", "draft");
+      if (error) throw error;
+    },
+  };
+}
