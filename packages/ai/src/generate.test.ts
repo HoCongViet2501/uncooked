@@ -1,0 +1,111 @@
+import { APICallError } from "ai";
+import { MockLanguageModelV4 } from "ai/test";
+import { describe, expect, it } from "vitest";
+import { z } from "zod";
+import { AiUnavailableError, type ChainModel, generateStructured } from "./generate";
+
+const Schema = z.object({ statement: z.string().max(40) });
+const usage = {
+  inputTokens: { total: 10, noCache: 10, cacheRead: 0, cacheWrite: 0 },
+  outputTokens: { total: 5, text: 5, reasoning: 0 },
+};
+const text = (t: string) => ({
+  content: [{ type: "text" as const, text: t }],
+  finishReason: { unified: "stop" as const, raw: "stop" },
+  usage,
+  warnings: [],
+});
+const fail = (status: number) =>
+  new APICallError({
+    message: `HTTP ${status}`,
+    url: "https://x.test",
+    requestBodyValues: {},
+    statusCode: status,
+  });
+
+function model(
+  id: string,
+  results: (ReturnType<typeof text> | Error)[],
+  retries503 = 0,
+): ChainModel & { calls: () => number } {
+  let n = 0;
+  const mock = new MockLanguageModelV4({
+    modelId: id,
+    doGenerate: async () => {
+      const r = results[Math.min(n, results.length - 1)];
+      n++;
+      if (r instanceof Error) throw r;
+      if (r === undefined) throw new Error("no result");
+      return r;
+    },
+  });
+  return { id, model: mock, retries503, calls: () => n };
+}
+
+const request = (chain: ChainModel[], locale: "vi" | "en" = "en") => ({
+  chain,
+  schema: Schema,
+  system: "s",
+  prompt: "p",
+  locale,
+  promptVersion: "goal-normalize@1",
+  sleep: async () => {},
+});
+
+describe("generateStructured", () => {
+  it("uses the first model when it answers with valid output", async () => {
+    const a = model("a", [text('{"statement":"Ready for interviews"}')]);
+    const b = model("b", [text('{"statement":"unused"}')]);
+    expect(await generateStructured(request([a, b]))).toEqual({
+      value: { statement: "Ready for interviews" },
+      model: "a",
+      promptVersion: "goal-normalize@1",
+    });
+    expect(b.calls()).toBe(0);
+  });
+
+  it("retries the first model on 503, then falls back", async () => {
+    const a = model("a", [fail(503), fail(503), fail(503)], 2);
+    const b = model("b", [text('{"statement":"ok"}')]);
+    expect((await generateStructured(request([a, b]))).model).toBe("b");
+    expect(a.calls()).toBe(3);
+  });
+
+  it("recovers on the same model when a 503 retry succeeds", async () => {
+    const a = model("a", [fail(503), text('{"statement":"ok"}')], 2);
+    expect((await generateStructured(request([a]))).model).toBe("a");
+  });
+
+  it("falls back on 429 without retrying", async () => {
+    const a = model("a", [fail(429)], 2);
+    const b = model("b", [text('{"statement":"ok"}')]);
+    expect((await generateStructured(request([a, b]))).model).toBe("b");
+    expect(a.calls()).toBe(1);
+  });
+
+  it("falls back when the output breaks the schema", async () => {
+    const a = model("a", [text('{"statement":"' + "x".repeat(60) + '"}')]);
+    const b = model("b", [text("not json")]);
+    const c = model("c", [text('{"statement":"ok"}')]);
+    expect((await generateStructured(request([a, b, c]))).model).toBe("c");
+  });
+
+  it("falls back when Vietnamese output has no diacritics (S3)", async () => {
+    const a = model("a", [text('{"statement":"San sang phong van thuat toan"}')]);
+    const b = model("b", [text('{"statement":"Sẵn sàng phỏng vấn thuật toán"}')]);
+    expect((await generateStructured(request([a, b], "vi"))).model).toBe("b");
+  });
+
+  it("throws AiUnavailableError with every attempt when all models fail", async () => {
+    const a = model("a", [fail(500)]);
+    const b = model("b", [text("{}")]);
+    await expect(generateStructured(request([a, b]))).rejects.toBeInstanceOf(AiUnavailableError);
+    await generateStructured(request([a, b])).catch((e: AiUnavailableError) => {
+      expect(e.attempts.map((x) => x.model)).toEqual(["a", "b"]);
+    });
+  });
+
+  it("throws when the chain is empty (no API keys configured)", async () => {
+    await expect(generateStructured(request([]))).rejects.toBeInstanceOf(AiUnavailableError);
+  });
+});
