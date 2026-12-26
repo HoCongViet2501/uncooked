@@ -1,12 +1,16 @@
 # Uncooked — Rules spec
 
-> Nguồn sự thật cho `packages/core`. Phiên bản: **v3.5** · 26/12/2026
+> Nguồn sự thật cho `packages/core`. Phiên bản: **v3.6** · 26/12/2026
 
 **Cách dùng**
 
 - Mỗi luật có một ID (ví dụ `SETTLE-02`). **Mỗi ID phải có ít nhất một test, và tên test bắt đầu bằng ID đó.**
 - Khi code và spec lệch nhau: sửa spec trước (và ghi lý do vào `docs/decisions.md`), rồi mới sửa code.
 - Ví dụ trong file dùng múi giờ `Asia/Ho_Chi_Minh` (UTC+7, không có giờ mùa hè), trừ khi ghi khác.
+
+### Thay đổi ở v3.6
+
+- `ONB-07` đến `ONB-10`: bài kiểm tra đầu vào (điều kiện làm, thời hạn, cách tính trình độ và phần còn yếu). `ONB-04` thêm bước `schedule` sau `placement`.
 
 ### Thay đổi ở v3.5
 
@@ -608,6 +612,10 @@ Mục tiêu do AI chuẩn hóa (plan §7 bước 2) có dạng `{statement, metr
 | ONB-01 | Mục tiêu có deadline D | Nhận mục tiêu | D trước `hôm nay + GOAL_MIN_DAYS`: `DEADLINE_TOO_SOON`. D sau `hôm nay + GOAL_MAX_DAYS`: `DEADLINE_TOO_FAR`. Hai biên đều hợp lệ |
 | ONB-02 | AI còn câu hỏi (`questions` không rỗng) | Nhận mục tiêu | Chưa nhận: `GOAL_NEEDS_ANSWERS`. User được trả lời và gửi lại tối đa `GOAL_CLARIFY_ROUNDS` lần. Nếu AI vẫn hỏi sau lần trả lời cuối (không còn lượt) thì trả `CLARIFY_LIMIT` ngay thay vì hiện câu hỏi không trả lời được; user viết lại mục tiêu |
 | ONB-03 | AI trả mục tiêu hợp lệ (`ONB-01`, `ONB-02`) | Lưu, sửa, xác nhận | AI trả về: lưu ở dạng đề xuất (chưa xác nhận). User được sửa mọi field rồi xác nhận; bản xác nhận phải qua lại `ONB-01`, và `statement`, `metric`, `target` không được rỗng (`GOAL_INCOMPLETE`). Chưa xác nhận thì các bước sau từ chối `GOAL_NOT_CONFIRMED`. Mỗi lần lưu hoặc xác nhận mục tiêu, lộ trình cũ bị xóa |
-| ONB-04 | Hợp đồng nháp | Tính bước hiện tại | Thứ tự `goal` → `sources` → `placement`. Xong `sources` khi: mọi connection playbook cần đã xác minh (playbook có `github_commit` thì phải chọn thêm repo); playbook có task nguồn `user_materials` thì có ít nhất 1 tài liệu đã trích dàn ý; đã có lộ trình. Dựng lộ trình khi còn thiếu nguồn: `SOURCES_INCOMPLETE` |
+| ONB-04 | Hợp đồng nháp | Tính bước hiện tại | Thứ tự `goal` → `sources` → `placement` → `schedule` (bước 5, M7). Xong `sources` khi: mọi connection playbook cần đã xác minh (playbook có `github_commit` thì phải chọn thêm repo); playbook có task nguồn `user_materials` thì có ít nhất 1 tài liệu đã trích dàn ý; đã có lộ trình. Dựng lộ trình khi còn thiếu nguồn: `SOURCES_INCOMPLETE` |
 | ONB-05 | Mục tiêu đã xác nhận với deadline D | Dựng lộ trình | Số tuần = `ceil((D − hôm nay) / 7)`. AI trả các giai đoạn có số tuần; core chia lại cho tổng đúng bằng số tuần, mỗi giai đoạn ít nhất 1 tuần. Nhiều giai đoạn hơn số tuần, hoặc không có giai đoạn nào: `INVALID_PHASES`. D là hôm nay hoặc đã qua: `DEADLINE_PASSED` |
 | ONB-06 | User khai báo tài khoản LeetCode | Xác minh | Chỉ `verified` khi `aboutMe` của profile chứa mã ngẫu nhiên do server cấp (không phân biệt hoa thường); không thì `CODE_NOT_FOUND`. Khai báo username khác thì mất trạng thái đã xác minh và nhận mã mới |
+| ONB-07 | Hợp đồng nháp | Bắt đầu hoặc nộp bài đầu vào | Chỉ khi đang ở bước `placement`; còn ở bước trước: `SOURCES_INCOMPLETE`; đã có kết quả: `PLACEMENT_DONE`. Xong bước khi có kết quả. Lưu hoặc xác nhận mục tiêu, đổi tài liệu đã trích dàn ý, hoặc đổi tài khoản LeetCode thì bài và kết quả cũ bị xóa; dựng lại lộ trình thì không |
+| ONB-08 | Bài đầu vào có hạn `minutes` phút của playbook, bắt đầu lúc T | Nộp quiz | Nhận đến hết `T + minutes + PLACEMENT.GRACE_SECONDS`; muộn hơn: `PLACEMENT_EXPIRED`, user làm lại với bộ câu mới. Đang còn hạn mà bắt đầu lại thì nhận lại đúng bài cũ, đồng hồ không chạy lại |
+| ONB-09 | Quiz có N câu, mỗi câu thuộc một chủ đề | Chấm | Câu bỏ trống tính sai. Tỷ lệ đúng dưới `INTERMEDIATE_RATIO`: `beginner`; dưới `ADVANCED_RATIO`: `intermediate`; còn lại `advanced`. Phần yếu là các chủ đề có tỷ lệ đúng dưới `WEAK_RATIO`, yếu nhất trước, tối đa `MAX_WEAK_AREAS` |
+| ONB-10 | Playbook dùng `api_stats` (LeetCode) | Chấm | Trình độ theo số bài medium và hard đã giải (`LEETCODE_LEVELS`). User phải AC một bài easy được giao trong khoảng từ T đến hết hạn; không có AC thì hạ một bậc (thấp nhất `beginner`). Phần yếu là các tag nền tảng có dưới `WEAK_TAG_SOLVED` bài đã giải, ít nhất trước, tối đa `MAX_WEAK_AREAS` |

@@ -136,4 +136,33 @@ Chốt ngày 26/12/2026: thêm bước user xem và sửa mục tiêu; placement
 
 ## M6c — Bước 4 (bài kiểm tra đầu vào)
 
-Lập kế hoạch chi tiết khi M6b xong.
+Luật: `ONB-04` (bước `schedule`), `ONB-07` đến `ONB-10`. Quyết định: `decisions.md` ngày 26/12/2026.
+
+### Review Focus (M6c)
+
+1. **Đáp án lộ xuống client** qua `POST /placement`, `GET /placement` hoặc lỗi. Kỳ vọng chỉ có câu hỏi và lựa chọn.
+2. **Nộp hai lần, hai tab, hoặc nộp sau khi mục tiêu đổi.** Kỳ vọng một kết quả duy nhất, không ghi vào bài đã bị thay.
+3. **Đóng tab rồi quay lại.** Kỳ vọng còn hạn thì tiếp tục đúng bài cũ; hết hạn thì làm bộ mới.
+4. **AI trả câu trùng lựa chọn, sai số câu, chủ đề lạ.** Kỳ vọng bị schema từ chối.
+5. **LeetCode không trả lời lúc bắt đầu hoặc lúc nộp.** Kỳ vọng 503, bài vẫn còn và nộp lại được; AC trong hạn vẫn tính dù nộp muộn.
+
+### Task 14: Config và core
+- [ ] `PLACEMENT`, `LEETCODE_LEVELS` trong `packages/config/src/placement.ts`.
+- [ ] `packages/core/src/placement.ts`: `scorePlacementQuiz`, `placementFromStats`, `placementOpen`, `solvedInTime`, `pickProblem(pool, recent, seed)`. `onboardingStep` nhận `placementDone`. Test `ONB-04`, `ONB-07`–`ONB-10`.
+
+### Task 15: Playbooks, verifiers, AI
+- [ ] `LEETCODE_CORE_TAGS`, `LEETCODE_EASY_PROBLEMS` trong `packages/playbooks`.
+- [ ] `fetchLeetcodeStats(username)`, `fetchRecentAccepted(username)` trong `packages/verifiers`.
+- [ ] Prompt `placement-quiz@1`: `placementSchema(count, topicIds)`, `buildPlacementPrompt`; chủ đề dùng id ngắn như lộ trình.
+
+### Task 16: DB
+- [ ] pgTAP RED rồi migration: `assessments` có `started_at`, `model`, `prompt_version`; tối đa một `placement` cho mỗi hợp đồng. Sinh type.
+
+### Task 17: API
+- [ ] `placement-store.ts`, `routes/placement.ts`: `GET /onboarding/placement`, `POST /onboarding/placement`, `POST /onboarding/placement/submit`. Ghi `contracts.level`. Xóa bài cũ theo `ONB-07`.
+
+### Task 18: Web
+- [ ] `/onboarding/placement`: giới thiệu, quiz có đồng hồ, bài LeetCode có đồng hồ, kết quả. `stepPath` cho `placement`. Chuỗi vi, en.
+
+### Task 19: Hoàn tất M6c
+- [ ] Chạy thử tay với AI thật; toàn bộ test; reviewer độc lập; PR; CI.
