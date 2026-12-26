@@ -23,6 +23,8 @@ declare const chrome: {
     query: (filter: object) => Promise<FoundTab[]>;
     update: (id: number, change: { url: string }) => Promise<unknown>;
   };
+  notifications: { getAll: () => Promise<Record<string, unknown>> };
+  management: { uninstallSelf: () => Promise<void> };
   windows: { create: (o: { incognito: boolean; url: string }) => Promise<unknown> };
   developerPrivate: {
     updateProfileConfiguration: (o: object) => Promise<void>;
@@ -40,11 +42,20 @@ const USER = "11111111-1111-4111-8111-111111111111";
 const DEVICE = "22222222-2222-4222-8222-222222222222";
 const TOKEN = "t".repeat(43);
 
-const CONNECT = { type: "connect", userId: USER, deviceId: DEVICE, token: TOKEN };
+const BYE = "b".repeat(43);
+const CONNECT = {
+  type: "connect",
+  userId: USER,
+  deviceId: DEVICE,
+  token: TOKEN,
+  uninstallToken: BYE,
+};
 
 const OUTSIDE = "2027-01-05T09:00:00.000Z";
 const IN_WINDOW = "2027-01-05T13:30:00.000Z";
 const api = { now: OUTSIDE, status: 200, whitelist: false, allowed: [] as string[], calls: 0 };
+/** Off-task visits the extension reported: id and entry of the list. */
+const visits = new Map<string, string>();
 
 function answer() {
   const session = api.allowed.length > 0;
@@ -98,7 +109,7 @@ function answer() {
               taskId: "task",
               startedAt: "2027-01-05T13:20:00.000Z",
               endedAt: null,
-              violationCount: 0,
+              violationCount: visits.size,
               overtimeAt: null,
             },
           ]
@@ -122,6 +133,8 @@ function answer() {
   };
 }
 
+/** Paths the web server was asked for. */
+const requests: string[] = [];
 let sites: Server;
 let apiServer: Server;
 let context: BrowserContext;
@@ -176,6 +189,7 @@ async function openBrowser() {
 
 test.beforeAll(async () => {
   sites = createServer((request, response) => {
+    requests.push(request.url ?? "");
     response.setHeader("content-type", "text/html");
     response.end(`<title>${request.headers.host}</title><p>a page</p>`);
   });
@@ -184,7 +198,15 @@ test.beforeAll(async () => {
     const known = request.headers.authorization === `Bearer ${TOKEN}`;
     response.statusCode = known ? api.status : 401;
     response.setHeader("content-type", "application/json");
-    response.end(JSON.stringify(known ? answer() : { error: "UNAUTHORIZED" }));
+    let body = "";
+    request.on("data", (part) => {
+      body += part;
+    });
+    request.on("end", () => {
+      const sent = JSON.parse(body) as { offTask: { id: string; domain: string }[] };
+      if (known) for (const v of sent.offTask) visits.set(v.id, v.domain);
+      response.end(JSON.stringify(known ? answer() : { error: "UNAUTHORIZED" }));
+    });
   });
   await new Promise<void>((done) => sites.listen(4317, done));
   await new Promise<void>((done) => apiServer.listen(API_PORT, done));
@@ -220,8 +242,8 @@ test("EXT-01: connects and blocks only while the window is open", async () => {
   expect(await send(CONNECT)).toEqual({ ok: true });
   expect(await lands("http://listed.test/")).toBe("http://listed.test/");
   await serverSays({});
-  expect(await lands("http://listed.test/a?secret=1#x")).toBe(`${BLOCKED}?d=listed.test`);
-  expect(await lands("http://name:pass@www.listed.test/")).toBe(`${BLOCKED}?d=www.listed.test`);
+  expect(await lands("http://listed.test/a?secret=1#x")).toBe(`${BLOCKED}?d=listed.test&m=1`);
+  expect(await lands("http://name:pass@www.listed.test/")).toBe(`${BLOCKED}?d=www.listed.test&m=1`);
   expect(await lands("http://open.test/")).toBe("http://open.test/");
 });
 
@@ -241,7 +263,7 @@ test("EXT-09: the blocked page says why and links to the app", async () => {
 
 test("whitelist mode leaves the list, the app and the sign-in sites open", async () => {
   await serverSays({ whitelist: true });
-  expect(await lands("http://open.test/")).toBe(`${BLOCKED}?d=open.test`);
+  expect(await lands("http://open.test/")).toBe(`${BLOCKED}?d=open.test&m=1`);
   expect(await lands("http://study.test/")).toBe("http://study.test/");
   expect(await lands(`${APP}/app`)).toBe(`${APP}/app`);
 });
@@ -251,15 +273,37 @@ test("ENF-16: the sites of the running session are open", async () => {
   expect(await lands("http://listed.test/")).toBe("http://listed.test/");
 });
 
+test("SIG-02, SIG-03, SIG-05: opening a listed site during a session counts once", async () => {
+  visits.clear();
+  await serverSays({ allowed: ["study.test"] });
+  const page = await context.newPage();
+  await page.goto("http://study.test/");
+  await page.goto("http://unknown.test/");
+  expect([...visits.values()]).toEqual([]);
+
+  await page.goto("http://www.listed.test/a?private=1").catch(() => undefined);
+  await expect(page).toHaveURL(`${BLOCKED}?d=www.listed.test&m=1`);
+  await expect.poll(() => [...visits.values()]).toEqual(["listed.test"]);
+  await page.reload();
+  await page.goto("http://study.test/");
+  await page.goBack();
+  await expect(page).toHaveURL(`${BLOCKED}?d=www.listed.test&m=1`);
+  await page.close();
+  expect([...visits.values()]).toEqual(["listed.test"]);
+  const [id] = [...visits.keys()];
+  const shown = () => worker.evaluate(() => chrome.notifications.getAll());
+  await expect.poll(async () => Object.keys(await shown())).toContain(`off_task:${id}`);
+});
+
 test("EXT-08: a page that is open already moves when the lock starts", async () => {
   await serverSays({ now: OUTSIDE });
   const page = await context.newPage();
   await page.goto("http://listed.test/read");
   await serverSays({});
-  await expect(page).toHaveURL(`${BLOCKED}?d=listed.test`);
+  await expect(page).toHaveURL(`${BLOCKED}?d=listed.test&m=1`);
   // Nor does the back button bring it back.
   await page.goBack().catch(() => undefined);
-  await expect(page).toHaveURL(`${BLOCKED}?d=listed.test`);
+  await expect(page).toHaveURL(`${BLOCKED}?d=listed.test&m=1`);
   await page.close();
 });
 
@@ -299,7 +343,7 @@ test("incognito windows are blocked too, once they are allowed", async () => {
   await serverSays({});
   // Chrome shows its own error page in place of ours here: an extension that runs once for all
   // windows has no pages in incognito tabs. The site is locked all the same.
-  await expect.poll(urls).toEqual([`${BLOCKED}?d=listed.test`]);
+  await expect.poll(urls).toEqual([`${BLOCKED}?d=listed.test&m=1`]);
   const visit = (url: string) =>
     worker.evaluate(async (to) => {
       const tab = (await chrome.tabs.query({})).find((t) => t.incognito);
@@ -317,7 +361,7 @@ test("EXT-04: the lock starts by the alarm while the server is away", async () =
   api.status = 503;
   const page = await context.newPage();
   await page.goto("http://listed.test/");
-  await expect(page).toHaveURL(`${BLOCKED}?d=listed.test`, { timeout: 90_000 });
+  await expect(page).toHaveURL(`${BLOCKED}?d=listed.test&m=1`, { timeout: 90_000 });
   await page.close();
 });
 
@@ -326,7 +370,7 @@ test("EXT-04: a browser that starts again without the server is still locked", a
   api.status = 503;
   await context.close();
   await openBrowser();
-  expect(await lands("http://listed.test/")).toBe(`${BLOCKED}?d=listed.test`);
+  expect(await lands("http://listed.test/")).toBe(`${BLOCKED}?d=listed.test&m=1`);
   expect(await lands("http://open.test/")).toBe("http://open.test/");
   expect(await send({ type: "hello" })).toMatchObject({ userId: USER });
 });
@@ -337,4 +381,14 @@ test("EXT-10: a refused token takes every rule away", async () => {
   await serverSays({ status: 401 });
   expect(await lands("http://listed.test/")).toBe("http://listed.test/");
   expect(await send({ type: "hello" })).toMatchObject({ userId: null });
+});
+
+// The last test: after it there is no extension.
+test("SIG-09: removing the extension opens the exit page, with a token that stays out of requests", async () => {
+  await serverSays({});
+  const opened = context.waitForEvent("page");
+  await worker.evaluate(() => chrome.management.uninstallSelf()).catch(() => undefined);
+  const page = await opened;
+  await expect(page).toHaveURL(`${APP}/exit#t=${BYE}`);
+  expect(requests.filter((url) => url.includes("/exit"))).toEqual(["/exit"]);
 });
