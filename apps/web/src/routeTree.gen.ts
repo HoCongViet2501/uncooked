@@ -18,6 +18,7 @@ import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppContractRouteImport } from './routes/app.contract'
 import { Route as AppEndRouteImport } from './routes/app.end'
 import { Route as AppRecordRouteImport } from './routes/app.record'
+import { Route as AppReportRouteImport } from './routes/app.report'
 import { Route as AppTimeOffRouteImport } from './routes/app.time-off'
 import { Route as AppUnlockRouteImport } from './routes/app.unlock'
 import { Route as OnboardingIndexRouteImport } from './routes/onboarding.index'
@@ -72,6 +73,11 @@ const AppEndRoute = AppEndRouteImport.update({
 const AppRecordRoute = AppRecordRouteImport.update({
   id: '/record',
   path: '/record',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppReportRoute = AppReportRouteImport.update({
+  id: '/report',
+  path: '/report',
   getParentRoute: () => AppRoute,
 } as any)
 const AppTimeOffRoute = AppTimeOffRouteImport.update({
@@ -134,6 +140,7 @@ export interface FileRoutesByFullPath {
   '/app/contract': typeof AppContractRoute
   '/app/end': typeof AppEndRoute
   '/app/record': typeof AppRecordRoute
+  '/app/report': typeof AppReportRoute
   '/app/time-off': typeof AppTimeOffRoute
   '/app/unlock': typeof AppUnlockRoute
   '/onboarding/blocking': typeof OnboardingBlockingRoute
@@ -154,6 +161,7 @@ export interface FileRoutesByTo {
   '/app/contract': typeof AppContractRoute
   '/app/end': typeof AppEndRoute
   '/app/record': typeof AppRecordRoute
+  '/app/report': typeof AppReportRoute
   '/app/time-off': typeof AppTimeOffRoute
   '/app/unlock': typeof AppUnlockRoute
   '/onboarding/blocking': typeof OnboardingBlockingRoute
@@ -176,6 +184,7 @@ export interface FileRoutesById {
   '/app/contract': typeof AppContractRoute
   '/app/end': typeof AppEndRoute
   '/app/record': typeof AppRecordRoute
+  '/app/report': typeof AppReportRoute
   '/app/time-off': typeof AppTimeOffRoute
   '/app/unlock': typeof AppUnlockRoute
   '/onboarding/blocking': typeof OnboardingBlockingRoute
@@ -199,6 +208,7 @@ export interface FileRouteTypes {
     | '/app/contract'
     | '/app/end'
     | '/app/record'
+    | '/app/report'
     | '/app/time-off'
     | '/app/unlock'
     | '/onboarding/blocking'
@@ -219,6 +229,7 @@ export interface FileRouteTypes {
     | '/app/contract'
     | '/app/end'
     | '/app/record'
+    | '/app/report'
     | '/app/time-off'
     | '/app/unlock'
     | '/onboarding/blocking'
@@ -240,6 +251,7 @@ export interface FileRouteTypes {
     | '/app/contract'
     | '/app/end'
     | '/app/record'
+    | '/app/report'
     | '/app/time-off'
     | '/app/unlock'
     | '/onboarding/blocking'
@@ -333,6 +345,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRecordRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/report': {
+      id: '/app/report'
+      path: '/report'
+      fullPath: '/app/report'
+      preLoaderRoute: typeof AppReportRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/time-off': {
       id: '/app/time-off'
       path: '/time-off'
@@ -410,6 +429,7 @@ interface AppRouteChildren {
   AppContractRoute: typeof AppContractRoute
   AppEndRoute: typeof AppEndRoute
   AppRecordRoute: typeof AppRecordRoute
+  AppReportRoute: typeof AppReportRoute
   AppTimeOffRoute: typeof AppTimeOffRoute
   AppUnlockRoute: typeof AppUnlockRoute
   AppIndexRoute: typeof AppIndexRoute
@@ -420,6 +440,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppContractRoute: AppContractRoute,
   AppEndRoute: AppEndRoute,
   AppRecordRoute: AppRecordRoute,
+  AppReportRoute: AppReportRoute,
   AppTimeOffRoute: AppTimeOffRoute,
   AppUnlockRoute: AppUnlockRoute,
   AppIndexRoute: AppIndexRoute,

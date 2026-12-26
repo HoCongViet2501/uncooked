@@ -248,6 +248,21 @@ const DebtRecord = z.object({
 });
 /** Debts and the record of the user (BOARD-05). */
 export type RecordView = z.output<typeof DebtRecord>;
+const WeeklyReport = z.object({
+  week: z.number(),
+  from: z.string(),
+  to: z.string(),
+  assigned: z.number(),
+  passed: z.number(),
+  percent: z.number().nullable(),
+  debts: z.number(),
+  violations: z.number(),
+  leisureMin: z.number(),
+  leisureTasks: z.number().nullable(),
+  forecast: z.object({ date: z.string().nullable(), lateDays: z.number().nullable() }).nullable(),
+});
+/** The numbers of one week (REP-08). */
+export type ReportView = z.output<typeof WeeklyReport>;
 const ExitFacts = z.object({
   days: z.number(),
   minutes: z.number(),
@@ -532,6 +547,8 @@ export function createApiClient(
       unlockCall("POST", "/confirm", { id, sentence }),
     getBoard: async () => (await call("/me/state", z.object({ board: Board.nullable() }))).board,
     getRecord: async () => (await call("/me/record", z.object({ record: DebtRecord }))).record,
+    getReports: async () =>
+      (await call("/me/reports", z.object({ reports: z.array(WeeklyReport) }))).reports,
     getTask: (id: string) => taskCall("GET", id),
     startTask: (id: string) => taskCall("POST", id, "/start"),
     submitTask: (id: string, body: SubmitBody) => taskCall("POST", id, "/submit", body),

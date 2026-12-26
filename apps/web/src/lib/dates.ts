@@ -11,6 +11,16 @@ export function formatDate(locale: Locale, date: string): string {
   }).format(new Date(`${date}T00:00:00Z`));
 }
 
+/** From one plain date to another, in digits. */
+export function formatDateRange(locale: Locale, from: string, to: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  }).formatRange(new Date(`${from}T00:00:00Z`), new Date(`${to}T00:00:00Z`));
+}
+
 /** The time of day of an instant in `timeZone`. */
 export function formatTime(locale: Locale, instant: string, timeZone: string): string {
   return new Intl.DateTimeFormat(locale, {
