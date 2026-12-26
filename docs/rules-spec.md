@@ -1,12 +1,17 @@
 # Uncooked — Rules spec
 
-> Nguồn sự thật cho `packages/core`. Phiên bản: **v3.11** · 27/12/2026
+> Nguồn sự thật cho `packages/core`. Phiên bản: **v3.12** · 27/12/2026
 
 **Cách dùng**
 
 - Mỗi luật có một ID (ví dụ `SETTLE-02`). **Mỗi ID phải có ít nhất một test, và tên test bắt đầu bằng ID đó.**
 - Khi code và spec lệch nhau: sửa spec trước (và ghi lý do vào `docs/decisions.md`), rồi mới sửa code.
 - Ví dụ trong file dùng múi giờ `Asia/Ho_Chi_Minh` (UTC+7, không có giờ mùa hè), trừ khi ghi khác.
+
+### Thay đổi ở v3.12
+
+- Mục 22 (`EXT-01` đến `EXT-10`): kết nối trình duyệt, bản chụp để chạy offline, đếm ngân sách, trang chặn.
+- `EMG-11`: trang mở khẩn cấp nói trước điều server sẽ trả lời.
 
 ### Thay đổi ở v3.11
 
@@ -404,6 +409,7 @@ Hợp đồng không còn `active` thì luôn là `FREE` (`EXIT-01`).
 | EMG-08 | Đang có một yêu cầu chờ | Yêu cầu thêm | Từ chối `REQUEST_PENDING` |
 | EMG-09 | Đang ở bất kỳ trạng thái khóa toàn bộ nào | Yêu cầu | Từ chối `LOCKDOWN_ACTIVE` |
 | EMG-10 | Được cấp khi nợ > 0 | Sau khi cấp | Nợ không đổi |
+| EMG-11 | — | Mở trang mở khẩn cấp | Cho biết: lý do yêu cầu mới sẽ bị từ chối (nếu có), yêu cầu đang chờ với giờ được xác nhận và giờ hết hạn, giờ đóng lại nếu đang mở, số lần được cấp còn lại trong 7 ngày. Câu phải gõ là câu cam kết của chính hợp đồng |
 
 ---
 
@@ -699,3 +705,22 @@ Web và extension chỉ hiển thị kết quả của core, không tự suy ra 
 | BOARD-05 | — | Mở trang nợ và hồ sơ | Streak, nợ đang mở, ngưỡng phá sản của ngày đang mở, nhật ký nợ mới nhất trước (tối đa `RECORD_LIMIT` dòng) và mọi bản ghi kỷ luật của user, kể cả của hợp đồng cũ. Không có cách xóa |
 | BOARD-06 | Ngày đang mở | Mở bảng việc | Kèm giai đoạn của ngày: `not_started` (chưa tới `T(D−1)`), `planning` (chưa có kế hoạch, còn kịp giao), `unplanned` (chưa có kế hoạch và khung cuối đã quá mốc của `PLAN-12`), `ended` (đã qua `T(D)`, chờ quyết toán), còn lại là `open`. Trang nói rõ giai đoạn thay vì để một danh sách trống |
 | BOARD-07 | Phiên gần nhất của task đã đóng ở `SESS-12`, không có lần nộp nào kể từ lúc phiên đó bắt đầu, task vẫn `active` | Mở task | Cho biết phiên đã đóng mà chưa nộp. Không mất lượt |
+
+---
+
+## 22. Extension (`EXT`)
+
+Extension không có luật riêng: nó đưa bản chụp từ server vào `computeEnforcement` và `blockPolicy` (§8).
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| EXT-01 | User đã đăng nhập trên web, trình duyệt có extension | Kết nối | Server cấp cho trình duyệt đó một mã thiết bị ngẫu nhiên, chỉ trả về một lần và chỉ lưu bản băm. Kết nối lại cùng thiết bị thì mã cũ hết hiệu lực. Mỗi user tối đa `MAX_DEVICES` thiết bị, quá thì bỏ thiết bị lâu không đồng bộ nhất |
+| EXT-02 | Có mã thiết bị | Gọi API | Chỉ gọi được `/ext/*`. Mã đăng nhập của user không gọi được `/ext/*`. Mã thiết bị không ký, không sửa hợp đồng, không mở khẩn cấp được |
+| EXT-03 | Không có hợp đồng `active` | Đồng bộ | Không có bản chụp; extension gỡ toàn bộ rule (`EXIT-01`) |
+| EXT-04 | Mất mạng | Mỗi phút | Tính trạng thái từ bản chụp gần nhất, theo giờ server (giờ máy cộng độ lệch đo lúc đồng bộ). Bản chụp có các ngày trong `OFFLINE_HOURS` giờ tới; sau đó không còn khung giờ nào, nhưng nợ vẫn khóa (`ENF-18`) |
+| EXT-05 | Hệ thống chưa lập được kế hoạch cho ngày đang mở | Lập bản chụp | Khung giờ đã quá mốc của `PLAN-12` không khóa: không có việc để làm vì lỗi của hệ thống |
+| EXT-06 | Đang `BUDGET` | Mỗi phút | Tính một phút (`ENF-12`) khi có domain trong danh sách đen ở tab đang xem của cửa sổ đang dùng, hoặc ở tab đang phát tiếng. Nhiều tab cùng lúc vẫn là một phút. Domain luôn được mở thì không tính |
+| EXT-07 | Extension báo tổng số phút của ngày | Đồng bộ | Server chỉ cộng phần tăng thêm của thiết bị đó, nên gửi lại không cộng hai lần; các thiết bị cộng dồn. Chỉ nhận ngày có trong kế hoạch đang mở hoặc vừa quyết toán |
+| EXT-08 | Trạng thái chặn đổi, tab đang mở nằm trên domain vừa bị chặn | Áp dụng | Tab đó chuyển sang trang chặn |
+| EXT-09 | Một trang bị chặn | Hiện trang chặn | Trang chỉ biết domain, không biết URL (luật 9). Cho thấy lý do khóa, giờ hết khóa nếu có, số nợ, việc nên làm tiếp, phút giải trí đã dùng, và đường tới trang mở khẩn cấp |
+| EXT-10 | Tin nhắn gửi tới extension từ bên ngoài | Nhận | Chỉ nhận từ đúng origin của web app. Server từ chối mã thiết bị thì extension bỏ kết nối và gỡ rule |
