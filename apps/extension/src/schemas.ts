@@ -87,6 +87,7 @@ const Snapshot = z.object({
     blacklist: z.array(z.string()),
     whitelist: z.array(z.string()),
   }),
+  settled: z.object({ date: z.string(), at: instant, quota: z.number() }).nullable().default(null),
 }) satisfies z.ZodType<EnforcementSnapshot>;
 
 const Board = z.object({
@@ -106,11 +107,24 @@ export const SyncAnswer = z.object({
 export type SyncAnswer = z.output<typeof SyncAnswer>;
 
 const Minutes = z.object({ date: z.string(), minutes: z.number() });
+const Visit = z.object({
+  id: z.string(),
+  sessionId: z.string(),
+  /** The entry of the list, not the host that was opened (SIG-01). */
+  domain: z.string(),
+  at: instant,
+  sent: z.boolean(),
+});
 /** Everything the extension remembers. The service worker may be stopped at any moment. */
 export const Stored = z.object({
   /** Set by the web app (EXT-01). */
   connection: z
-    .object({ userId: z.string(), deviceId: z.string(), token: z.string() })
+    .object({
+      userId: z.string(),
+      deviceId: z.string(),
+      token: z.string(),
+      uninstallToken: z.string(),
+    })
     .nullable()
     .default(null),
   snapshot: Snapshot.nullable().default(null),
@@ -128,12 +142,17 @@ export const Stored = z.object({
   countedAt: z.number().nullable().default(null),
   /** Leisure minutes this browser counted (EXT-06). */
   minutes: z.array(Minutes).default([]),
-  /** The rules in force, to leave them alone while nothing changes. */
+  /** Off-task visits of the open session; those not sent yet wait for the network (SIG-04). */
+  offTask: z.array(Visit).default([]),
+  /** Keys of the notices that were shown (SIG-07). */
+  noticed: z.array(z.string()).default([]),
+  /** The rules and the uninstall page in force, to leave them alone while nothing changes. */
   applied: z.string().nullable().default(null),
 });
 export type Stored = z.output<typeof Stored>;
 export const EMPTY: Stored = Stored.parse({});
 
+const token = z.string().regex(/^[\w-]{43}$/);
 /** From the web app only (EXT-10). */
 export const OutsideMessage = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("hello") }),
@@ -141,7 +160,9 @@ export const OutsideMessage = z.discriminatedUnion("type", [
     type: z.literal("connect"),
     userId: z.uuid(),
     deviceId: z.uuid(),
-    token: z.string().regex(/^[\w-]{43}$/),
+    token,
+    /** Opens the uninstall page only (SIG-09). */
+    uninstallToken: token,
   }),
   /** Something changed on the server: a task, an unlock. */
   z.strictObject({ type: z.literal("sync") }),

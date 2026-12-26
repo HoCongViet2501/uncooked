@@ -23,6 +23,7 @@ export function memoryWorkStore(
     appeals: [] as Row[],
     ledger: [] as WorkPatch["ledger"],
     submissions: [] as Submission[],
+    violations: [] as WorkPatch["violations"],
     quizzes: [] as Quiz[],
     appealRetry: new Map<string, string>(),
     workAfter: new Map<string, string>(),
@@ -88,6 +89,7 @@ export function memoryWorkStore(
         });
     }
     db.ledger.push(...patch.ledger);
+    db.violations.push(...patch.violations);
     for (const a of patch.appeals) {
       const known = db.appeals.find((x) => x.id === a.id);
       if (known) Object.assign(known, a);
@@ -126,6 +128,9 @@ export function memoryWorkStore(
       if (revision !== db.revision) return false;
       save(structuredClone(patch));
       return true;
+    },
+    async offTaskOf(_userId, sessionId) {
+      return structuredClone(db.violations.filter((v) => v.sessionId === sessionId));
     },
     async loadSubmission(_userId, taskId, attemptNo) {
       const s = find(taskId, attemptNo);

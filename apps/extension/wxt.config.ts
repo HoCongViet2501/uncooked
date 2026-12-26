@@ -11,7 +11,7 @@ export default defineConfig({
   manifest: () => ({
     name: APP_NAME,
     key: EXTENSION_KEY,
-    permissions: ["declarativeNetRequest", "tabs", "alarms", "storage"],
+    permissions: ["declarativeNetRequest", "tabs", "alarms", "storage", "notifications"],
     host_permissions: ["<all_urls>"],
     incognito: "spanning",
     externally_connectable: { matches: [`${parseOrigins(process.env).app}/*`] },

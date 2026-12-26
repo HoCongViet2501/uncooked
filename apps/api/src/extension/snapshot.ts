@@ -1,9 +1,12 @@
 import type { Locale } from "@repo/config";
 import {
+  addHours,
+  type DayPlanState,
   dayBoard,
   type EnforcementSnapshot,
   effectiveTerms,
   type Instant,
+  isBefore,
   snapshotDays,
 } from "@repo/core";
 import { appealContext } from "../work/context";
@@ -31,6 +34,10 @@ export function syncAnswer(work: LoadedWork, locks: LoadedLocks, now: Instant): 
   const day = work.days.find((d) => d.settledAt === null);
   const board =
     day === undefined ? null : dayBoard(work.state, day, () => null, appealContext(work, now), now);
+  const settled = work.days.reduce<DayPlanState | null>(
+    (a, d) => (d.settledAt !== null && (a === null || d.date > a.date) ? d : a),
+    null,
+  );
   const next = board?.next == null ? null : findTask(work.state, board.next);
   return {
     now,
@@ -64,12 +71,19 @@ export function syncAnswer(work: LoadedWork, locks: LoadedLocks, now: Instant): 
         timeboxMin: t.timeboxMin,
         quizVersion: t.quizVersion,
       })),
-      sessions: work.state.sessions.filter((s) => s.endedAt === null),
+      // Reminders look at the sessions of the window, which is no longer than a day (SIG-07).
+      sessions: work.state.sessions.filter(
+        (s) => s.endedAt === null || isBefore(addHours(now, -24), s.endedAt),
+      ),
       lockdowns: locks.lockdowns,
       unlocks: locks.unlocks,
       usage: locks.usage,
       budgetMin,
       lists: { blockMode, blacklist, whitelist },
+      settled:
+        settled?.settledAt == null
+          ? null
+          : { date: settled.date, at: settled.settledAt, quota: settled.quota },
     },
     board:
       board === null || day === undefined

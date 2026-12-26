@@ -1,173 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { createEngine, type SyncBody, type Tab } from "./engine";
-import type { Rule } from "./rules";
-import { EMPTY, type Stored, SyncAnswer } from "./schemas";
-
-const PAGE = "chrome-extension://abc/blocked.html";
-const USER = "11111111-1111-4111-8111-111111111111";
-const DEVICE = "22222222-2222-4222-8222-222222222222";
-const TOKEN = "t".repeat(43);
-const CONNECT = { type: "connect", userId: USER, deviceId: DEVICE, token: TOKEN } as const;
-const MIN = 60_000;
-
-/** 2027-01-05 in Asia/Ho_Chi_Minh, a window 20:00-22:00 with one task open or passed. */
-function answer(o: {
-  now: string;
-  status?: "scheduled" | "passed";
-  debt?: boolean;
-  used?: number;
-  device?: number;
-  active?: boolean;
-}): SyncAnswer {
-  const passed = o.status === "passed";
-  return SyncAnswer.parse({
-    now: o.now,
-    locale: "en",
-    snapshot:
-      o.active === false
-        ? null
-        : {
-            contractStatus: "active",
-            days: [
-              {
-                date: "2027-01-05",
-                tz: "Asia/Ho_Chi_Minh",
-                startsAt: "2027-01-04T21:00:00.000Z",
-                endsAt: "2027-01-05T21:00:00.000Z",
-                windows: [
-                  {
-                    id: "w1",
-                    start: "20:00",
-                    end: "22:00",
-                    startsAt: "2027-01-05T13:00:00.000Z",
-                    endsAt: "2027-01-05T15:00:00.000Z",
-                    tasks: 1,
-                  },
-                ],
-                quota: 1,
-                quotaRef: 1,
-              },
-            ],
-            tasks: [
-              {
-                id: "task",
-                date: "2027-01-05",
-                status: passed ? "passed" : "scheduled",
-                isDebt: o.debt === true,
-                debtSince: o.debt === true ? "2027-01-04" : null,
-                originTaskId: null,
-                cancelReason: null,
-                attempts: 0,
-                createdAt: "2027-01-04T21:00:00.000Z",
-                passedAt: passed ? "2027-01-05T13:10:00.000Z" : null,
-                allowedDomains: [],
-                submissions: passed
-                  ? [
-                      {
-                        attemptNo: 1,
-                        submittedAt: "2027-01-05T13:05:00.000Z",
-                        verdict: "pass",
-                        verdictAt: "2027-01-05T13:10:00.000Z",
-                        verifier: "text",
-                      },
-                    ]
-                  : [],
-                timeboxMin: 40,
-                quizVersion: 1,
-              },
-            ],
-            sessions: [],
-            lockdowns: [],
-            unlocks: [],
-            usage: [{ date: "2027-01-05", usedMin: o.used ?? 0, deviceMin: o.device ?? 0 }],
-            budgetMin: 30,
-            lists: { blockMode: "blacklist", blacklist: ["youtube.com"], whitelist: [] },
-          },
-    board: null,
-  });
-}
-
-function browser(at: string) {
-  const b = {
-    now: Date.parse(at),
-    stored: undefined as unknown,
-    rules: [] as Rule[],
-    ruleCalls: 0,
-    tabs: [] as Tab[],
-    shown: [] as [number, string][],
-    bodies: [] as { token: string; body: SyncBody }[],
-    reply: { status: 500, json: null as unknown },
-    offline: false,
-    /** Holds the next answer of the server back until it resolves. */
-    wait: Promise.resolve(),
-    rulesFail: false,
-    alarms: 0,
-    log: [] as string[],
-  };
-  const engine = createEngine(
-    {
-      now: () => b.now,
-      load: async () => structuredClone(b.stored),
-      save: async (s) => {
-        b.stored = structuredClone(s);
-      },
-      schedule: async () => {
-        b.alarms++;
-      },
-      setRules: async (rules) => {
-        b.ruleCalls++;
-        if (b.rulesFail) throw new Error("no");
-        b.rules = rules;
-      },
-      tabs: async () => b.tabs,
-      show: async (id, url) => {
-        b.shown.push([id, url]);
-        if (id === 99) throw new Error("tab closed");
-        b.tabs = b.tabs.map((t) => (t.id === id ? { ...t, url } : t));
-      },
-      incognitoAllowed: async () => true,
-      sync: async (token, body) => {
-        b.bodies.push(structuredClone({ token, body }));
-        if (b.offline) throw new Error("offline");
-        const { reply, wait } = b;
-        b.wait = Promise.resolve();
-        await wait;
-        return reply;
-      },
-      blockedPage: PAGE,
-      log: (m) => b.log.push(m),
-    },
-    ["localhost"],
-  );
-  const say = (a: SyncAnswer) => {
-    b.reply = { status: 200, json: a };
-  };
-  return { b, engine, say, stored: () => b.stored as Stored };
-}
-
-const tab = (url: string, o: Partial<Tab> = {}): Tab => ({
-  id: 1,
-  url,
-  watching: false,
-  audible: false,
-  ...o,
-});
-
-async function connected(at: string, a: Omit<Parameters<typeof answer>[0], "now"> = {}) {
-  const x = browser(at);
-  x.say(answer({ now: new Date(at).toISOString(), ...a }));
-  expect(await x.engine.outside(CONNECT)).toEqual({ ok: true });
-  return x;
-}
-const view = (x: { engine: ReturnType<typeof browser>["engine"] }, host: string | null = null) =>
-  x.engine.inside({ type: "view", host, fresh: false });
-
-const IN_WINDOW = "2027-01-05T13:30:00Z";
+import type { Tab } from "./engine";
+import {
+  answer,
+  BYE,
+  browser,
+  CONNECT,
+  connected,
+  DEVICE,
+  IN_WINDOW,
+  MIN,
+  PAGE,
+  TOKEN,
+  tab,
+  USER,
+  view,
+} from "./engine.testing";
+import { EMPTY } from "./schemas";
 
 describe("connection", () => {
   it("EXT-10: a new connection syncs at once with its token and sets the rules", async () => {
     const x = await connected(IN_WINDOW);
-    expect(x.b.bodies).toEqual([{ token: TOKEN, body: { incognitoAllowed: true, usage: [] } }]);
+    expect(x.b.bodies).toEqual([
+      { token: TOKEN, body: { incognitoAllowed: true, usage: [], offTask: [] } },
+    ]);
     expect(x.b.rules).toHaveLength(2);
     expect(await x.engine.outside({ type: "hello" })).toEqual({
       userId: USER,
@@ -370,7 +225,7 @@ describe("minutes", () => {
     x.b.tabs = [tab("https://youtube.com/watch?v=1", { watching: true })];
     await x.engine.tick();
     expect(await view(x, "youtube.com")).toMatchObject({ usedMin: 30, hostBlocked: true });
-    expect(x.b.shown).toEqual([[1, `${PAGE}?d=youtube.com`]]);
+    expect(x.b.shown).toEqual([[1, `${PAGE}?d=youtube.com&m=1`]]);
   });
 
   it("EXT-07: other devices add up, and what the server knows is not added twice", async () => {
@@ -400,14 +255,14 @@ describe("rules and open tabs", () => {
     x.b.now += MIN;
     await x.engine.tick();
     expect(x.b.shown.map(([id]) => id)).toEqual([1, 99, 5]);
-    expect(x.b.shown[0]?.[1]).toBe(`${PAGE}?d=m.youtube.com`);
+    expect(x.b.shown[0]?.[1]).toBe(`${PAGE}?d=m.youtube.com&m=1`);
   });
 
   it("EXT-08: a blocked page that opens past the rules moves too", async () => {
     const x = await connected(IN_WINDOW);
     await x.engine.navigated(7, "https://example.org/");
     await x.engine.navigated(8, "https://youtube.com/watch?v=1");
-    expect(x.b.shown).toEqual([[8, `${PAGE}?d=youtube.com`]]);
+    expect(x.b.shown).toEqual([[8, `${PAGE}?d=youtube.com&m=1`]]);
   });
 
   it("the blocked page asks the server first, but not again and again", async () => {
@@ -474,7 +329,7 @@ describe("what is stored", () => {
     const x = browser(IN_WINDOW);
     x.b.stored = {
       ...EMPTY,
-      connection: { userId: USER, deviceId: DEVICE, token: TOKEN },
+      connection: { userId: USER, deviceId: DEVICE, token: TOKEN, uninstallToken: BYE },
       snapshot: { old: true },
     };
     x.say(answer({ now: "2027-01-05T13:30:00.000Z" }));

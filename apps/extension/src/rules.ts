@@ -45,3 +45,23 @@ export function hostOf(url: string | undefined): string | null {
   const { protocol, hostname } = new URL(url);
   return protocol === "http:" || protocol === "https:" ? hostname : null;
 }
+
+const HOST = /^(?=.{1,253}$)[a-z0-9-]+(\.[a-z0-9-]+)*(:\d{1,5})?$/i;
+
+/** Any page can open this one with any text; only a host is shown (EXT-09). */
+export function blockedHost(search: string): string | null {
+  // "youtube.com." is the same site.
+  const host = new URLSearchParams(search).get("d")?.replace(/\.(?=:|$)/, "") ?? null;
+  return host !== null && HOST.test(host) ? host : null;
+}
+
+/** Where the extension itself sends a tab. The mark says that nobody opened it (SIG-02). */
+export const movedTo = (blockedPage: string, host: string): string =>
+  `${blockedPage}?d=${encodeURIComponent(host)}&m=1`;
+
+/** The site a tab was sent to by its user, also if a rule sent it to the blocked page instead. */
+export function openedHost(url: string, blockedPage: string): string | null {
+  if (!url.startsWith(`${blockedPage}?`)) return hostOf(url);
+  const { search, searchParams } = new URL(url);
+  return searchParams.has("m") ? null : (blockedHost(search)?.split(":")[0] ?? null);
+}

@@ -1,3 +1,4 @@
+import { APP_NAME, PERSONA_NAME } from "@repo/config";
 import { browser } from "wxt/browser";
 import type { Platform } from "./engine";
 import type { Rule } from "./rules";
@@ -13,7 +14,7 @@ export const ALARM = "minute";
 export const blockedPage = () => browser.runtime.getURL("/blocked.html");
 
 /** The engine's view of Chrome and the network. */
-export function chromePlatform(apiOrigin: string): Platform {
+export function chromePlatform(apiOrigin: string, appOrigin: string): Platform {
   return {
     now: Date.now,
     load: async () => (await browser.storage.local.get(KEY))[KEY],
@@ -66,6 +67,20 @@ export function chromePlatform(apiOrigin: string): Platform {
       const json: unknown = await response.json().catch(() => null);
       return { status: response.status, json };
     },
+    async notify(key, message) {
+      await browser.notifications.create(key, {
+        type: "basic",
+        iconUrl: "/icon/128.png",
+        title: PERSONA_NAME,
+        contextMessage: APP_NAME,
+        message,
+      });
+    },
+    // What follows "#" is never sent to whoever hosts the web app (SIG-09).
+    async setExit(token) {
+      await browser.runtime.setUninstallURL(token === null ? "" : `${appOrigin}/exit#t=${token}`);
+    },
+    newId: () => crypto.randomUUID(),
     blockedPage: blockedPage(),
     log: (message) => console.warn(message),
   };

@@ -709,6 +709,7 @@ Web và extension chỉ hiển thị kết quả của core, không tự suy ra 
 | BOARD-05 | — | Mở trang nợ và hồ sơ | Streak, nợ đang mở, ngưỡng phá sản của ngày đang mở, nhật ký nợ mới nhất trước (tối đa `RECORD_LIMIT` dòng) và mọi bản ghi kỷ luật của user, kể cả của hợp đồng cũ. Không có cách xóa |
 | BOARD-06 | Ngày đang mở | Mở bảng việc | Kèm giai đoạn của ngày: `not_started` (chưa tới `T(D−1)`), `planning` (chưa có kế hoạch, còn kịp giao), `unplanned` (chưa có kế hoạch và khung cuối đã quá mốc của `PLAN-12`), `ended` (đã qua `T(D)`, chờ quyết toán), còn lại là `open`. Trang nói rõ giai đoạn thay vì để một danh sách trống |
 | BOARD-07 | Phiên gần nhất của task đã đóng ở `SESS-12`, không có lần nộp nào kể từ lúc phiên đó bắt đầu, task vẫn `active` | Mở task | Cho biết phiên đã đóng mà chưa nộp. Không mất lượt |
+| BOARD-08 | Phiên gần nhất của task bị hủy ở `SESS-05`, task đang `scheduled` | Mở task | Cho biết phiên đã bị hủy vì lạc đề. Trong phiên đang mở thì cho biết số lần lạc đề đã tính |
 
 ---
 

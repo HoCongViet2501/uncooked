@@ -5,7 +5,13 @@ import { parseOrigins } from "./origins";
 
 const APP = "https://app.example";
 const ID = "11111111-1111-4111-8111-111111111111";
-const connect = { type: "connect", userId: ID, deviceId: ID, token: "t".repeat(43) };
+const connect = {
+  type: "connect",
+  userId: ID,
+  deviceId: ID,
+  token: "t".repeat(43),
+  uninstallToken: "b".repeat(43),
+};
 
 function fake() {
   const outside = vi.fn(async () => "out");
@@ -36,6 +42,7 @@ describe("messages", () => {
       "sync",
       { type: "view", host: null, fresh: true },
       { ...connect, token: "short" },
+      { ...connect, uninstallToken: "https://evil.example/#" },
       { ...connect, api: "https://evil.example" },
       { type: "sync", more: 1 },
     ])

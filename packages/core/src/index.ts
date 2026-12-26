@@ -17,6 +17,7 @@ export {
   dayBoard,
   dayPhase,
   leftUnsubmitted,
+  sessionVoided,
   startBlock,
 } from "./board";
 export {
@@ -234,6 +235,7 @@ export {
   addHours,
   addMillis,
   addMinutes,
+  isBefore,
   isValidDate,
   localDate,
   nominalMinutes,

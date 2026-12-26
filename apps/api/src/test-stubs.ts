@@ -80,7 +80,7 @@ const board: BoardStore = {
 export const step3 = {
   tasks,
   board,
-  devices: { connect: unused, seen: unused, recordBudget: unused },
+  devices: { connect: unused, seen: unused, recordGap: unused, recordBudget: unused },
   locks: { loadLocks: async () => null, saveUnlock: unused },
   sources,
   placements,
