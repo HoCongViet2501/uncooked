@@ -14,6 +14,8 @@ export type ChainModel = {
   model: LanguageModel;
   /** Extra attempts on HTTP 503, which Gemini returns in bursts (S3). */
   retries503: number;
+  /** The same in "interactive" mode, where only a fast model is worth it (default 0). */
+  interactiveRetries503?: number;
   /** Extra attempts when the answer fails the schema or the language check (default 0). */
   retriesOutput?: number;
   providerOptions?: Parameters<typeof generateText>[0]["providerOptions"];
@@ -47,7 +49,7 @@ export type StructuredRequest<T> = {
   promptVersion: string;
   sleep?: (ms: number) => Promise<void>;
   /**
-   * "interactive": the user is waiting (onboarding): shorter per-call timeout, no 503 retries and
+   * "interactive": the user is waiting (onboarding): shorter per-call timeout, fewer 503 retries and
    * a total budget for the whole chain. "batch" (default): nightly planning can wait longer.
    */
   mode?: "interactive" | "batch";
@@ -122,7 +124,7 @@ export async function generateStructured<T>(
       attempts.push({ model: entry.id, reason: "timeout" });
       continue;
     }
-    let left503 = interactive ? 0 : entry.retries503;
+    let left503 = interactive ? (entry.interactiveRetries503 ?? 0) : entry.retries503;
     let leftOutput = entry.retriesOutput ?? 0;
     let backoffMs = BACKOFF_MS;
     let again = true;

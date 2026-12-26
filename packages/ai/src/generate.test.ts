@@ -146,6 +146,15 @@ describe("generateStructured", () => {
     expect(a.calls()).toBe(1);
   });
 
+  it("interactive mode retries 503 only where the model asks for it", async () => {
+    const a = model("a", [fail(503), text('{"statement":"late"}')], 2);
+    const b = { ...model("b", [fail(503), text('{"statement":"ok"}')]), interactiveRetries503: 1 };
+    const c = model("c", [text('{"statement":"unused"}')]);
+    const result = await generateStructured({ ...request([a, b, c]), mode: "interactive" });
+    expect(result.model).toBe("b");
+    expect([a.calls(), b.calls(), c.calls()]).toEqual([1, 2, 0]);
+  });
+
   it("records every 503 retry and an empty-output error as invalid output", async () => {
     const seen: unknown[] = [];
     const empty = Object.assign(new Error("No output generated"), {

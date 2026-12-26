@@ -16,6 +16,7 @@ Short log of decisions: date, decision, reason. Newest first.
 | The level stays in `assessments.result` while the contract is a draft; signing (M7) copies it to `contracts.level` | Two copies could disagree when the goal changes during a submit |
 | Quiz options are shuffled in code | Live run: Flash-Lite put the correct option first in 24 of 25 questions |
 | Topics come from the outlined chapters, or from the roadmap phases for playbooks without material; at most 40, sampled evenly | Weak areas must name something the planner can use |
+| Flash-Lite gets one 503 retry in interactive calls; Flash still gets none | Live run: Flash failed 6 of 6 calls and one short Flash-Lite 503 then failed the whole step |
 | Changing the goal, an outlined material or the LeetCode account removes the placement; rebuilding the roadmap does not | The questions come from the goal and the material, not from the roadmap |
 
 ## 2026-12-26 — M6b review fixes
