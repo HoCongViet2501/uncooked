@@ -45,14 +45,14 @@ isOneToOne: false
                   ]
                 },"assessments": {
                   Row: {
-                    "contract_id": string | null,"created_at": string,"id": string,"items": NonNullable<Json>,"kind": string,"model": string | null,"prompt_version": string | null,"result": Json | null,"started_at": string,"user_id": string
+                    "contract_id": string | null,"created_at": string,"estimate": Json | null,"id": string,"items": NonNullable<Json>,"kind": string,"model": string | null,"prompt_version": string | null,"result": Json | null,"started_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "contract_id"?: string | null,"created_at"?: string,"id"?: string,"items": NonNullable<Json>,"kind": string,"model"?: string | null,"prompt_version"?: string | null,"result"?: Json | null,"started_at"?: string,"user_id": string
+                    "contract_id"?: string | null,"created_at"?: string,"estimate"?: Json | null,"id"?: string,"items": NonNullable<Json>,"kind": string,"model"?: string | null,"prompt_version"?: string | null,"result"?: Json | null,"started_at"?: string,"user_id": string
                   }
                   Update: {
-                    "contract_id"?: string | null,"created_at"?: string,"id"?: string,"items"?: NonNullable<Json>,"kind"?: string,"model"?: string | null,"prompt_version"?: string | null,"result"?: Json | null,"started_at"?: string,"user_id"?: string
+                    "contract_id"?: string | null,"created_at"?: string,"estimate"?: Json | null,"id"?: string,"items"?: NonNullable<Json>,"kind"?: string,"model"?: string | null,"prompt_version"?: string | null,"result"?: Json | null,"started_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -521,7 +521,11 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "extend_deadline":
+{ Args: { "p_contract_id": string,"p_deadline": string,"p_old_deadline": string,"p_user_id": string,"p_weeks": Json }; Returns: boolean
+                           },"save_schedule":
+{ Args: { "p_blocks": Json,"p_contract_id": string,"p_user_id": string,"p_windows": Json }; Returns: boolean
+                           }
           }
           Enums: {
             "appeal_result": "won"|"lost","block_mode": "blacklist"|"whitelist","cancel_reason": "sick"|"bankrupt"|"appeal","change_group": "schedule"|"blocking","change_kind": "tighten"|"relax","connection_provider": "leetcode"|"github"|"codeforces","contract_status": "draft"|"active"|"terminated"|"abandoned","device_kind": "extension","difficulty": "easy"|"medium"|"hard","discipline_kind": "bankruptcy"|"emergency_unlock"|"abandoned"|"sick_day","ledger_reason": "unfinished"|"failed"|"paid"|"bankrupt"|"appeal","locale": "vi"|"en","lockdown_kind": "bankrupt"|"voluntary","notification_status": "pending"|"sent"|"failed"|"suppressed","rest_kind": "planned"|"sick","rest_status": "approved"|"cancelled","task_status": "scheduled"|"active"|"submitted"|"passed"|"failed"|"cancelled","unlock_kind": "emergency","unlock_status": "pending"|"granted"|"expired","verdict": "pass"|"fail","violation_kind": "off_task"|"late_start"|"heartbeat_gap"
