@@ -20,10 +20,10 @@ create table public.pool_candidates (
 create index pool_candidates_fresh on public.pool_candidates (source, refreshed_at desc);
 alter table public.pool_candidates enable row level security;
 
--- Days cron has to work on. Core checks each again (planDue). Random order, so a day that keeps
--- failing cannot hold up the others.
+-- Days cron has to work on. Core checks each again (planDue). Template plans go by the start of
+-- their first window; the rest in random order, so a day that keeps failing cannot hold up others.
 create function public.due_days(
-  p_now timestamptz, p_guard_until timestamptz, p_settle integer, p_guard integer, p_plan integer
+  p_now timestamptz, p_guard_until timestamptz, p_late_since timestamptz, p_settle integer, p_guard integer, p_plan integer
 ) returns table (contract_id uuid, kind text)
 language sql
 stable
@@ -32,16 +32,16 @@ as $$
   with open_days as (
     select d.contract_id, d.date, d.ends_at, d.planned_at, d.plan_after,
       (select min((w ->> 'startsAt')::timestamptz) from jsonb_array_elements(d.windows) as w) as first_start,
-      (select max((w ->> 'endsAt')::timestamptz) from jsonb_array_elements(d.windows) as w) as last_end
+      (select max((w ->> 'startsAt')::timestamptz) from jsonb_array_elements(d.windows) as w) as last_start
     from public.day_plans d
     join public.contracts c on c.id = d.contract_id and c.status = 'active'
     where d.settled_at is null
   ), due as (
-    select o.contract_id,
+    select o.contract_id, o.first_start,
       case
         when o.ends_at <= p_now then 'settle'
         when o.planned_at is not null then null
-        when o.last_end <= p_now then null
+        when o.last_start < p_late_since then null
         when o.first_start <= p_guard_until then 'guard'
         when o.plan_after > p_now then null
         when o.first_start is null then 'guard'
@@ -49,7 +49,8 @@ as $$
       end as kind
     from open_days o
   ), ranked as (
-    select due.contract_id, due.kind, row_number() over (partition by due.kind order by random()) as n
+    select due.contract_id, due.kind, row_number() over (partition by due.kind
+      order by case when due.kind = 'guard' then due.first_start end nulls last, random()) as n
     from due where due.kind is not null
   )
   select r.contract_id, r.kind from ranked r
@@ -91,7 +92,9 @@ as $$
       from public.contract_changes x where x.contract_id = c.id),
     'timezoneChanges', (select coalesce(jsonb_agg(jsonb_build_object('id', t.id, 'fromTz', t.from_tz, 'toTz', t.to_tz,
         'requestedAt', t.requested_at, 'effectiveAt', t.effective_at) order by t.requested_at), '[]')
-      from public.timezone_changes t where t.user_id = c.user_id));
+      from public.timezone_changes t
+      -- Older ones belong to an earlier contract; the profile may have been edited since (PROF-02).
+      where t.user_id = c.user_id and t.requested_at >= c.signed_at));
 $$;
 
 -- Everything core needs to settle the open day and create the next one. Null if there is none.
@@ -249,9 +252,10 @@ end
 $$;
 
 -- Stores the tasks of a day once. p_quota: the quota they were written for (a sick day may have
--- changed it meanwhile, REST-05).
+-- changed it meanwhile, REST-05). p_day: {quota, windows} as planned; a late plan has fewer tasks.
 create function public.save_plan(
-  p_contract_id uuid, p_date date, p_quota integer, p_planned_at timestamptz, p_tasks jsonb
+  p_contract_id uuid, p_date date, p_quota integer, p_planned_at timestamptz, p_day jsonb,
+  p_tasks jsonb
 ) returns boolean
 language plpgsql
 set search_path = ''
@@ -268,7 +272,8 @@ begin
   if not found then
     return false;
   end if;
-  update public.day_plans set planned_at = p_planned_at
+  update public.day_plans
+    set planned_at = p_planned_at, quota = (p_day ->> 'quota')::integer, windows = p_day -> 'windows'
     where contract_id = p_contract_id and date = p_date and quota = p_quota
       and planned_at is null and settled_at is null;
   if not found then
@@ -300,17 +305,17 @@ revoke all on table public.pool_candidates from public, anon, authenticated;
 grant select, insert, update, delete on table public.pool_candidates to service_role;
 revoke all on function public.day_json(public.day_plans) from public, anon, authenticated;
 revoke all on function public.contract_json(public.contracts) from public, anon, authenticated;
-revoke all on function public.due_days(timestamptz, timestamptz, integer, integer, integer) from public, anon, authenticated;
+revoke all on function public.due_days(timestamptz, timestamptz, timestamptz, integer, integer, integer) from public, anon, authenticated;
 revoke all on function public.load_settlement(uuid) from public, anon, authenticated;
 revoke all on function public.save_settlement(uuid, integer, jsonb) from public, anon, authenticated;
 revoke all on function public.load_planning(uuid) from public, anon, authenticated;
 revoke all on function public.claim_plan(uuid, date, timestamptz, timestamptz) from public, anon, authenticated;
-revoke all on function public.save_plan(uuid, date, integer, timestamptz, jsonb) from public, anon, authenticated;
+revoke all on function public.save_plan(uuid, date, integer, timestamptz, jsonb, jsonb) from public, anon, authenticated;
 grant execute on function public.day_json(public.day_plans) to service_role;
 grant execute on function public.contract_json(public.contracts) to service_role;
-grant execute on function public.due_days(timestamptz, timestamptz, integer, integer, integer) to service_role;
+grant execute on function public.due_days(timestamptz, timestamptz, timestamptz, integer, integer, integer) to service_role;
 grant execute on function public.load_settlement(uuid) to service_role;
 grant execute on function public.save_settlement(uuid, integer, jsonb) to service_role;
 grant execute on function public.load_planning(uuid) to service_role;
 grant execute on function public.claim_plan(uuid, date, timestamptz, timestamptz) to service_role;
-grant execute on function public.save_plan(uuid, date, integer, timestamptz, jsonb) to service_role;
+grant execute on function public.save_plan(uuid, date, integer, timestamptz, jsonb, jsonb) to service_role;

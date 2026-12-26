@@ -63,11 +63,23 @@ export type NewTask = {
   /** Null if the quiz is written after the work is handed in (M9). */
   quiz: { items: { question: string; options: string[] }[]; answers: number[] } | null;
 };
-export type NewPlan = { date: LocalDate; quota: number; plannedAt: Instant; tasks: NewTask[] };
+export type NewPlan = {
+  date: LocalDate;
+  /** The quota that was loaded; a sick day may have changed it meanwhile (REST-05). */
+  quota: number;
+  /** What was planned for, smaller if the plan is late (PLAN-12). */
+  day: Pick<DayPlanState, "quota" | "windows">;
+  plannedAt: Instant;
+  tasks: NewTask[];
+};
 
 /** Data of the cron jobs. They work across users, so ids come from dueDays, never from a client. */
 export type EngineStore = {
-  dueDays(now: Instant, guardUntil: Instant): Promise<{ contractId: string; kind: DueKind }[]>;
+  dueDays(
+    now: Instant,
+    guardUntil: Instant,
+    lateSince: Instant,
+  ): Promise<{ contractId: string; kind: DueKind }[]>;
   loadSettlement(contractId: string): Promise<LoadedSettlement | null>;
   /** False if the contract changed since it was loaded. */
   saveSettlement(contractId: string, revision: number, patch: SettlementPatch): Promise<boolean>;
@@ -83,10 +95,11 @@ export type EngineStore = {
 
 export function supabaseEngineStore(db: ServiceClient): EngineStore {
   return {
-    async dueDays(now, guardUntil) {
+    async dueDays(now, guardUntil, lateSince) {
       const { data, error } = await db.rpc("due_days", {
         p_now: now,
         p_guard_until: guardUntil,
+        p_late_since: lateSince,
         p_settle: PLANNER.BATCH.SETTLE,
         p_guard: PLANNER.BATCH.GUARD,
         p_plan: PLANNER.BATCH.PLAN,
@@ -133,6 +146,7 @@ export function supabaseEngineStore(db: ServiceClient): EngineStore {
         p_date: plan.date,
         p_quota: plan.quota,
         p_planned_at: plan.plannedAt,
+        p_day: plan.day,
         p_tasks: plan.tasks,
       });
       if (error) throw error;

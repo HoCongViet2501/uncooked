@@ -100,6 +100,7 @@ export {
 export {
   type Candidate,
   type Difficulty,
+  dayToPlan,
   type GivenTask,
   type Offer,
   offerCandidates,
@@ -164,6 +165,7 @@ export {
   buildBlocklist,
   checkBlockingStep,
   checkExtension,
+  expandBlocklist,
   type SignInput,
   signContract,
   studyDomains,

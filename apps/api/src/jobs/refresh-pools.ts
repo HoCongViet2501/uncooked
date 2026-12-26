@@ -1,6 +1,7 @@
 import type { Instant } from "@repo/core";
 import { LEETCODE_CORE_TAGS } from "@repo/playbooks";
 import type { EngineStore, PoolEntry, PoolSource } from "./engine-store";
+import { reasonOf } from "./reason";
 
 export type RefreshDeps = Pick<EngineStore, "savePool"> & {
   problemsByTag: (tag: string) => Promise<PoolEntry[]>;
@@ -20,7 +21,7 @@ export async function refreshPools(deps: RefreshDeps): Promise<void> {
     try {
       return await read();
     } catch (error) {
-      deps.log("pool source failed", { part, reason: String(error) });
+      deps.log("pool source failed", { part, reason: reasonOf(error) });
       return [];
     }
   }

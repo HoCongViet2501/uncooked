@@ -548,7 +548,7 @@ isOneToOne: false
 { Args: { "d": Omit<Database["public"]['Tables']["day_plans"]['Row'], Database["public"]['Tables']["day_plans"]['ComputedFields']> }; Returns: Json
                            },
 "due_days":
-{ Args: { "p_guard": number,"p_guard_until": string,"p_now": string,"p_plan": number,"p_settle": number }; Returns: {
+{ Args: { "p_guard": number,"p_guard_until": string,"p_late_since": string,"p_now": string,"p_plan": number,"p_settle": number }; Returns: {
               "contract_id": string,"kind": string
             }[]
                            },
@@ -565,7 +565,7 @@ isOneToOne: false
 { Args: { "p_block_mode": Database["public"]['Enums']["block_mode"],"p_contract_id": string,"p_custom": (string)[],"p_presets": (string)[],"p_user_id": string,"p_whitelist": (string)[] }; Returns: boolean
                            },
 "save_plan":
-{ Args: { "p_contract_id": string,"p_date": string,"p_planned_at": string,"p_quota": number,"p_tasks": Json }; Returns: boolean
+{ Args: { "p_contract_id": string,"p_date": string,"p_day": Json,"p_planned_at": string,"p_quota": number,"p_tasks": Json }; Returns: boolean
                            },
 "save_roadmap":
 { Args: { "p_contract_id": string,"p_model": string,"p_prompt": string,"p_user_id": string,"p_weeks": Json }; Returns: boolean

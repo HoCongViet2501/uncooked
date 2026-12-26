@@ -44,6 +44,7 @@ export {
   buildPlanPrompt,
   type DayPlan,
   nameCandidates,
+  offerId,
   PLAN_PROMPT_VERSION,
   type PlannedTask,
   type PlanPromptInput,

@@ -16,7 +16,7 @@ Short log of decisions: date, decision, reason. Newest first.
 | `contracts.revision` counts every write of contract state; a write with an old revision is refused and the caller loads again | Core computes a new state from a loaded one. Cron, verdicts (M9) and user actions may overlap, and a lost update would lose debt |
 | Two SQL functions load and store what settlement needs; planning has its own claim and save | Follows the S5 decision: no rules in SQL, a constant number of subrequests |
 | `claim_plan` moves `plan_after` 10 minutes ahead before the AI is called | Two overlapping cron runs would otherwise both spend free-tier requests on the same day |
-| Per cron run at most 4 settlements, 2 template plans and 2 AI plans (`PLANNER.BATCH`) | A free Worker allows 50 subrequests per run; one AI plan may use up to 17 (14 model calls if every retry is needed, 3 database calls). This settles 48 contracts and plans 24 per hour; more users need a different design, not a paid plan. Planning continues all day until 10 minutes before the first window, so a queue after midnight is no problem |
+| Per cron run at most 3 settlements, 2 template plans and 2 AI plans (`PLANNER.BATCH`) | A free Worker allows 50 subrequests per run; one AI plan may use up to 17 (14 model calls if every retry is needed, 3 database calls). This settles 36 contracts and plans 24 per hour; more users need a different design, not a paid plan. Planning continues all day until 10 minutes before the first window, so a queue after midnight is no problem |
 | The planner refers to candidates by short ids | Same reason as in the roadmap prompt: stored ids are long and models mistype them |
 | Titles, and the steps of LeetCode tasks, come from `packages/voice`, not from the model (`day-plan@2`) | In 8 test plans the models wrote "Giải bài k5", translated problem names away, and named the technique to use despite the rule. The model still chooses, gives the reason, and writes the quiz |
 | An invalid plan is refused as a whole | Fixing parts would mix AI and template tasks and hide a weak model. The next model or the template always gives a full day |
@@ -24,7 +24,7 @@ Short log of decisions: date, decision, reason. Newest first.
 | Trending lists are filtered: repositories need 2,000 stars, an age of 180 days and an open-source licence; models need `safetensors`, a licence and at most 10B parameters, and "uncensored" or adult variants are dropped | The unfiltered GitHub list of 2026-12-27 was led by days-old projects with bought-looking stars and "install to use paid models for free" texts. The app must not send users to such code. Pickle files can run code when loaded |
 | A short fixed list per shared pool lives in `packages/playbooks` | The user gets work even if an outside API has never answered |
 | LeetCode is read with raw GraphQL, one request per core tag and day; `leetcode-query` is not added | One small query; the approved library would be a dependency for the same request |
-| A day that never got a plan settles as a day off (`PLAN-12`) | It can only happen when the service was down |
+| A day that never got a plan settles as a day off, and a late plan leaves out windows that started over 15 minutes ago (`PLAN-12`) | It can only happen when the service was down. Three tasks at 23:55 would be debt at midnight, even bankruptcy |
 
 ## 2026-12-27 — M7b blocking and signing
 

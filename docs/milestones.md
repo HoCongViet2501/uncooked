@@ -216,17 +216,22 @@ Chia làm **M7a** (bước 5 và 6) và **M7b** (bước 7 và 8), mỗi phần 
 
 **Phụ thuộc:** M3, M4, M0-S3
 
-- [ ] Candidate pools: LeetCode, Hugging Face, GitHub, tài liệu user; job `refresh-pools` (cache dùng chung)
-- [ ] Prompt planner (có version), schema `DayPlan`, kiểm tra `candidateId`
-- [ ] Chuỗi dự phòng: Gemini Flash → Flash-Lite → OpenRouter `:free` → task mẫu
-- [ ] Job `rollover-day` (cron 5 phút, state machine trên `day_plans`: quyết toán rồi lập kế hoạch, theo `PLAN-*`), rải lời gọi LLM trong `PLAN_SPREAD_MIN` phút; ghi snapshot vào `day_plans`; xếp task vào khung giờ theo `QUOTA-*`
-- [ ] Job `plan-guard` sinh task mẫu khi khung giờ sắp bắt đầu mà chưa có kế hoạch (`PLAN-04`)
-- [ ] Test với LLM giả lập: output sai schema, ID lạ, mọi provider lỗi đều vẫn ra đủ task
+- [x] Candidate pools: LeetCode, Hugging Face, GitHub, tài liệu user; job `refresh-pools` (cache dùng chung)
+- [x] Prompt planner (có version), schema `DayPlan`, kiểm tra `candidateId`
+- [x] Chuỗi dự phòng: Gemini Flash → Flash-Lite → OpenRouter `:free` → task mẫu
+- [x] Job `rollover-day` (cron 5 phút, state machine trên `day_plans`: quyết toán rồi lập kế hoạch, theo `PLAN-*`), rải lời gọi LLM trong `PLAN_SPREAD_MIN` phút; ghi snapshot vào `day_plans`; xếp task vào khung giờ theo `QUOTA-*`
+- [x] Job `plan-guard` sinh task mẫu khi khung giờ sắp bắt đầu mà chưa có kế hoạch (`PLAN-04`)
+- [x] Test với LLM giả lập: output sai schema, ID lạ, mọi provider lỗi đều vẫn ra đủ task
 
 **Ghi chú (từ M0):**
 - Chuỗi dự phòng theo S3: retry có backoff khi Flash trả 503; Gemini 3.x dùng `thinkingLevel: "low"`; validator kiểm tra đúng ngôn ngữ (tiếng Việt phải có dấu); prompt cấm lộ lời giải.
 - `rollover-day`: không đặt luật quyết toán trong SQL. Dùng hàm SQL chỉ nạp và ghi dữ liệu theo lô (không có logic nghiệp vụ), gọi core cho từng user. Đo CPU time và số subrequest trên Workers thật, chạy cron thật 30 phút, rồi chốt kích thước lô.
 - Đo giới hạn RPD của Gemini free tier (AI Studio) để ước tính số user gánh được.
+
+**Ghi chú (sau khi làm M8):**
+- Mọi chỗ ghi trạng thái hợp đồng (bắt đầu, nộp, khiếu nại, đổi luật…) phải tăng `contracts.revision`, nếu không cron có thể ghi đè. M9 làm phần này cho các route của task.
+- Chưa đo được CPU và số subrequest trên Workers thật, chưa chạy cron thật 30 phút: cần deploy, chuyển sang M15. Kích thước lô hiện tại (`BATCH`) tính theo giới hạn 50 subrequest của gói free.
+- Chưa thử hai transaction chồng nhau thật sự; mới kiểm tra `revision` bằng pgTAP tuần tự.
 
 ---
 

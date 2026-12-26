@@ -5,7 +5,7 @@ import { PLAYBOOKS } from "@repo/playbooks";
 import { TEMPLATE_TASK_TYPES } from "@repo/voice";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { parsePlanning, parseSettlement } from "./contract-state";
-import type { NewTask, PoolSource, SettlementPatch } from "./engine-store";
+import type { NewPlan, PoolSource, SettlementPatch } from "./engine-store";
 import { type PlanDeps, planDay, type WritePlan } from "./plan-day";
 import { type RefreshDeps, refreshPools } from "./refresh-pools";
 import { runTick } from "./run";
@@ -117,8 +117,9 @@ const POOL = ["a", "b", "c", "d"].map((id, i) => ({
 let now: string;
 let raw: { settlement: object | null; planning: object | null };
 let saved: { revision: number; patch: SettlementPatch }[];
-let plans: { date: string; quota: number; plannedAt: string; tasks: NewTask[] }[];
+let plans: NewPlan[];
 let accept: boolean;
+let acceptPlan: boolean;
 let claims: string[];
 let pools: Partial<Record<PoolSource, typeof POOL>>;
 let events: CoreEvent[];
@@ -131,6 +132,7 @@ beforeEach(() => {
   saved = [];
   plans = [];
   accept = true;
+  acceptPlan = true;
   claims = [];
   pools = { leetcode_pool: POOL };
   events = [];
@@ -167,7 +169,7 @@ beforeEach(() => {
       },
       savePlan: async (_id, plan) => {
         plans.push(plan);
-        return true;
+        return acceptPlan;
       },
       readPool: async (source) => pools[source] ?? [],
       savePool: async () => {},
@@ -199,6 +201,37 @@ describe("settling a day", () => {
     expect(patch?.streak).toEqual({ current: 0, best: 5 });
     expect(patch?.next).toMatchObject({ date: "2026-12-08", quota: 2 });
     expect(events.map((e) => e.type)).toContain("DAY_SETTLED");
+  });
+
+  it("PLAN-02, TZ-01: the next day follows changes of the schedule and the time zone", async () => {
+    now = "2026-12-07T17:01:00.000Z";
+    const at = {
+      requestedAt: "2026-12-07T03:00:00+00:00",
+      effectiveAt: "2026-12-07T17:00:00+00:00",
+    };
+    raw.settlement = settlement({
+      timezone: "Asia/Tokyo", // the profile already shows the new zone
+      timezoneChanges: [{ id: "z1", fromTz: TZ, toTz: "Asia/Tokyo", ...at }],
+      changes: [
+        {
+          id: "g1",
+          group: "schedule",
+          kind: "tighten",
+          ops: [
+            { op: "setWindow", window: { id: "w2", weekday: 2, start: "18:00", end: "22:00" } },
+          ],
+          ...at,
+          appliedAt: null,
+          cancelledAt: null,
+        },
+      ],
+    });
+    await settleOpenDay(deps, CONTRACT);
+    expect(saved[0]?.patch.next).toMatchObject({
+      tz: "Asia/Tokyo",
+      quota: 6,
+      windows: [{ start: "18:00", startsAt: "2026-12-08T09:00:00.000Z" }],
+    });
   });
 
   it("sends only the tasks that changed", async () => {
@@ -242,6 +275,24 @@ describe("settling a day", () => {
       ledger: [],
       next: { date: "2026-12-08" },
     });
+  });
+
+  it("PLAN-12: after a long outage days are settled one after another without debt", async () => {
+    now = "2026-12-11T03:00:00.000Z";
+    raw.settlement = settlement({ day: day(unplanned), tasks: [] });
+    for (let run = 0; run < 5; run++) {
+      if ((await settleOpenDay(deps, CONTRACT)) !== "settled") break;
+      const { next, streak } = saved.at(-1)?.patch ?? {};
+      raw.settlement = settlement({ day: next, tasks: [], streak });
+    }
+    expect(saved.map((s) => s.patch.day.date)).toEqual([
+      "2026-12-07",
+      "2026-12-08",
+      "2026-12-09",
+      "2026-12-10",
+    ]);
+    expect(saved.flatMap((s) => s.patch.ledger)).toEqual([]);
+    expect(saved.at(-1)?.patch.streak).toEqual({ current: 3, best: 5 });
   });
 
   it("does nothing for a contract without an open day", async () => {
@@ -342,6 +393,66 @@ describe("planning a day", () => {
     expect(await planDay(deps, CONTRACT)).toBe("none");
     expect(writePlan).not.toHaveBeenCalled();
     expect(plans).toEqual([]);
+  });
+
+  it("reports a plan the database refused as such, and no event", async () => {
+    acceptPlan = false;
+    expect(await planDay(deps, CONTRACT)).toBe("changed");
+    expect(events).toEqual([]);
+  });
+
+  it("PLAN-12: a late plan only covers windows that can still be worked", async () => {
+    now = "2026-12-07T13:20:00.000Z"; // the first window started 20 minutes ago
+    const later = {
+      id: "w9",
+      start: "22:00",
+      end: "23:00",
+      startsAt: "2026-12-07T15:00:00.000Z",
+      endsAt: "2026-12-07T16:00:00.000Z",
+      tasks: 1,
+    };
+    raw.planning = planning({
+      day: day({ ...unplanned, windows: [...day().windows, later], quota: 3 }),
+    });
+    expect(await planDay(deps, CONTRACT)).toBe("planned");
+    expect(plans[0]?.quota).toBe(3); // what the database must still have
+    expect(plans[0]?.day.quota).toBe(1);
+    expect(plans[0]?.tasks.map((t) => t.windowId)).toEqual(["w9"]);
+    expect(events.at(-1)).toEqual({ type: "DAY_PLANNED", date: "2026-12-07", quota: 1 });
+  });
+
+  it("asks no AI for more tasks than there are candidates", async () => {
+    // The schema wants different pairs, so every model would have to fail.
+    pools = { leetcode_pool: POOL.slice(0, 1) };
+    await planDay(deps, CONTRACT);
+    expect(writePlan).not.toHaveBeenCalled();
+    expect(plans[0]?.tasks).toHaveLength(2);
+  });
+
+  it("a pool that cannot be read falls back to the fixed list", async () => {
+    const readPool = async () => {
+      throw { code: "57014", message: "timeout", details: "row data" };
+    };
+    const log = vi.fn();
+    expect(await planDay({ ...deps, log, store: { ...deps.store, readPool } }, CONTRACT)).toBe(
+      "planned",
+    );
+    // supabase-js errors are plain objects; their details may hold user data.
+    expect(log).toHaveBeenCalledWith("pool not read", {
+      source: "leetcode_pool",
+      reason: "57014 timeout",
+    });
+  });
+
+  it("ONB-15: a blocklist that no longer validates still blocks its presets", async () => {
+    raw.planning = planning({
+      playbook: { slug: "student-exam", version: 1 },
+      blockMode: "whitelist",
+      blocklist: { presets: ["video"], custom: [], whitelist: ["youtube.com"] },
+      materials: [{ id: "m1", title: "Sách", domains: ["m.youtube.com"], outline: null }],
+    });
+    await planDay(deps, CONTRACT);
+    expect(plans[0]?.tasks[0]?.allowedDomains).toEqual([]);
   });
 
   it("PLAN-06: a day off is planned with no task and no AI", async () => {
@@ -468,13 +579,35 @@ describe("one cron run", () => {
     expect(readPool).toHaveBeenCalledTimes(1);
   });
 
-  it("stays within the 50 subrequests of a free Worker", () => {
-    const aiCalls = AI_CHAINS.batch.reduce((n, m) => n + 1 + m.retries503 + m.retriesOutput, 0);
+  it("stays within the 50 subrequests of a free Worker", async () => {
     const { SETTLE, GUARD, PLAN } = PLANNER.BATCH;
-    const sharedPools = 3;
-    // due + pools + (load, save) per settlement and template plan + (load, claim, AI, save) per plan
-    const total = 1 + sharedPools + 2 * SETTLE + 2 * GUARD + PLAN * (3 + aiCalls);
-    expect(total).toBeLessThanOrEqual(50);
+    const ids = (kind: string, n: number) =>
+      Array.from({ length: n }, (_, i) => ({ contractId: `${kind}${i}`, kind }) as const);
+    let calls = 0;
+    const counted = Object.fromEntries(
+      Object.entries(deps.store).map(([name, f]) => [
+        name,
+        async (...args: unknown[]) => {
+          calls += 1;
+          return (f as (...a: unknown[]) => Promise<unknown>)(...args);
+        },
+      ]),
+    ) as PlanDeps["store"];
+    const run = (kind: "settle" | "guard" | "plan", n: number, at: string) => {
+      now = at;
+      const store = {
+        ...counted,
+        dueDays: async () => ids(kind, n) as Awaited<ReturnType<PlanDeps["store"]["dueDays"]>>,
+      };
+      return runTick({ ...deps, store });
+    };
+    await run("settle", SETTLE, "2026-12-07T17:01:00.000Z");
+    await run("guard", GUARD, "2026-12-07T12:55:00.000Z");
+    await run("plan", PLAN, "2026-12-06T17:20:00.000Z");
+    expect([saved.length, plans.length]).toEqual([SETTLE, GUARD + PLAN]);
+    // Every model of the chain with every retry, due_days, and pools for a track that has two.
+    const aiCalls = AI_CHAINS.batch.reduce((n, m) => n + 1 + m.retries503 + m.retriesOutput, 0);
+    expect(calls + PLAN * aiCalls + 1 + 2).toBeLessThan(50);
   });
 });
 

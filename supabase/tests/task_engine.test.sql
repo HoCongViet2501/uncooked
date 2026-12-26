@@ -19,7 +19,7 @@ insert into public.day_plans (contract_id, user_id, date, tz, starts_at, ends_at
 -- The local seed has other contracts, so every check is limited to ours.
 create function pg_temp.due(p_now timestamptz, p_limit integer default 1000) returns setof text language sql as $$
   select d.contract_id::text || ' ' || d.kind
-  from public.due_days(p_now, p_now + interval '10 minutes', p_limit, p_limit, p_limit) d
+  from public.due_days(p_now, p_now + interval '10 minutes', p_now - interval '15 minutes', p_limit, p_limit, p_limit) d
   where d.contract_id::text like '10000000-%c_'
 $$;
 select is_empty($$ select pg_temp.due('2040-01-01T17:05Z') $$, 'PLAN-01: nothing is due before plan_after');
@@ -27,7 +27,15 @@ select results_eq($$ select pg_temp.due('2040-01-01T17:10Z') $$,
   $$ values ('10000000-0000-0000-0000-0000000000c1 plan') $$, 'due for planning; an ended contract never is');
 select results_eq($$ select pg_temp.due('2040-01-02T12:50Z') $$,
   $$ values ('10000000-0000-0000-0000-0000000000c1 guard') $$, 'PLAN-11: close to the first window');
-select is_empty($$ select pg_temp.due('2040-01-02T14:00Z') $$, 'PLAN-12: no work is handed out after the last window');
+select results_eq($$ select pg_temp.due('2040-01-02T13:15Z') $$,
+  $$ values ('10000000-0000-0000-0000-0000000000c1 guard') $$, 'PLAN-12: still in time');
+select is_empty($$ select pg_temp.due('2040-01-02T13:16Z') $$, 'PLAN-12: no work is handed out once the last window is well under way');
+savepoint day_off;
+update public.day_plans set windows = '[]', quota = 0 where contract_id = '10000000-0000-0000-0000-0000000000c1';
+select is_empty($$ select pg_temp.due('2040-01-01T17:09Z') $$, 'PLAN-06: a day off also waits for plan_after');
+select results_eq($$ select pg_temp.due('2040-01-01T17:10Z') $$,
+  $$ values ('10000000-0000-0000-0000-0000000000c1 guard') $$, 'PLAN-06: a day off needs no AI');
+rollback to savepoint day_off;
 select results_eq($$ select pg_temp.due('2040-01-02T17:00Z') $$,
   $$ values ('10000000-0000-0000-0000-0000000000c1 settle') $$, 'SETTLE-01: due when the day has ended');
 select is_empty($$ select pg_temp.due('2040-01-02T17:00Z', 0) $$, 'the limits hold');
@@ -40,7 +48,8 @@ select is(public.claim_plan('10000000-0000-0000-0000-0000000000c1', '2040-01-02'
 
 -- Saving a plan.
 create function pg_temp.plan(p_quota integer) returns boolean language sql as $$
-  select public.save_plan('10000000-0000-0000-0000-0000000000c1', '2040-01-02', p_quota, '2040-01-01T17:21Z', '[
+  select public.save_plan('10000000-0000-0000-0000-0000000000c1', '2040-01-02', p_quota, '2040-01-01T17:21Z',
+    '{"quota": 2, "windows": [{"id": "20000000-0000-0000-0000-0000000000c1", "tasks": 2}]}', '[
     {"windowId": "20000000-0000-0000-0000-0000000000c1", "taskType": "lc_solve", "candidateId": "3sum", "title": "t", "why": "w",
      "instructions": ["a"], "timeboxMin": 35, "difficulty": "medium", "acceptance": ["b"], "verify": [{"type": "leetcode_ac"}],
      "allowedDomains": ["leetcode.com"], "model": "m", "promptVersion": "day-plan@1",
@@ -59,9 +68,10 @@ select results_eq(
   $$ values ('lc_solve', '00000000-0000-0000-0000-0000000000c1', '2040-01-02', '{leetcode.com}', '2040-01-01T17:21Z'::timestamptz, 'm', 1, '[2]'),
             ('lc_review', '00000000-0000-0000-0000-0000000000c1', '2040-01-02', '{}', '2040-01-01T17:21Z'::timestamptz, null::text, null::integer, null::text) $$,
   'tasks belong to the owner; the quiz has version 1 (ATT-03)');
-select is((select planned_at from public.day_plans where contract_id = '10000000-0000-0000-0000-0000000000c1'), '2040-01-01T17:21Z'::timestamptz, 'the day is planned');
+select results_eq($$ select planned_at, quota, windows -> 0 ->> 'tasks' from public.day_plans where contract_id = '10000000-0000-0000-0000-0000000000c1' $$,
+  $$ values ('2040-01-01T17:21Z'::timestamptz, 2, '2') $$, 'PLAN-12: the day is planned with the quota that was planned for');
 select is((select revision from public.contracts where id = '10000000-0000-0000-0000-0000000000c1'), 1, 'a plan is a new revision');
-select is(public.save_plan('10000000-0000-0000-0000-0000000000c2', '2040-01-02', 1, now(), '[]'), false, 'EXIT-01: never for an ended contract');
+select is(public.save_plan('10000000-0000-0000-0000-0000000000c2', '2040-01-02', 1, now(), '{"quota": 0, "windows": []}', '[]'), false, 'EXIT-01: never for an ended contract');
 
 -- Loading and saving a settlement.
 insert into public.submissions (task_id, user_id, attempt_no, submitted_at)
@@ -73,6 +83,10 @@ insert into public.appeals (user_id, submission_id, requested_at)
 insert into public.unlocks (user_id, status, requested_at, eligible_at, granted_at, expires_at) values
   ('00000000-0000-0000-0000-0000000000c1', 'expired', '2040-01-02T10:00Z', '2040-01-02T10:10Z', '2040-01-02T10:10Z', '2040-01-02T10:40Z'),
   ('00000000-0000-0000-0000-0000000000c1', 'expired', '2039-12-31T10:00Z', '2039-12-31T10:10Z', '2039-12-31T10:10Z', '2039-12-31T10:40Z');
+-- One change under an earlier contract, one under this one.
+insert into public.timezone_changes (user_id, from_tz, to_tz, requested_at, effective_at) values
+  ('00000000-0000-0000-0000-0000000000c1', 'Asia/Ho_Chi_Minh', 'Asia/Tokyo', '2039-06-01T00:00Z', '2039-06-01T17:00Z'),
+  ('00000000-0000-0000-0000-0000000000c1', 'America/New_York', 'Asia/Seoul', '2039-12-31T00:00Z', '2039-12-31T17:00Z');
 create temp table loaded as select public.load_settlement('10000000-0000-0000-0000-0000000000c1') as s;
 select is((select s ->> 'revision' from loaded), '1', 'loads the revision');
 select is((select s -> 'day' ->> 'date' from loaded), '2040-01-02', 'loads the open day');
@@ -81,6 +95,7 @@ select is((select count(*)::integer from loaded, jsonb_array_elements(s -> 'task
 select is((select jsonb_array_length(s -> 'sessions') from loaded), 1, 'loads open sessions');
 select is((select s -> 'appeals' -> 0 ->> 'attemptNo' from loaded), '1', 'APL-05: loads open appeals by task and attempt');
 select is((select jsonb_array_length(s -> 'unlocks') from loaded), 1, 'loads the unlocks of the day only');
+select is((select s -> 'timezoneChanges' -> 0 ->> 'fromTz' || jsonb_array_length(s -> 'timezoneChanges') from loaded), 'America/New_York1', 'TZ-01: only the zone changes since signing count');
 select is(public.load_settlement('10000000-0000-0000-0000-0000000000c2'), null, 'EXIT-01: an ended contract has nothing to settle');
 
 create function pg_temp.settle(p_revision integer, p_task uuid, p_date text default '2040-01-02') returns boolean language sql as $$
@@ -139,9 +154,9 @@ select throws_ok($$ select * from public.pool_candidates $$, '42501', null, 'cli
 select throws_ok($$ select public.load_settlement('10000000-0000-0000-0000-0000000000c1') $$, '42501', null, 'load_settlement is closed');
 select throws_ok($$ select public.load_planning('10000000-0000-0000-0000-0000000000c1') $$, '42501', null, 'load_planning is closed');
 select throws_ok($$ select public.save_settlement('10000000-0000-0000-0000-0000000000c1', 2, '{}') $$, '42501', null, 'save_settlement is closed');
-select throws_ok($$ select public.save_plan('10000000-0000-0000-0000-0000000000c1', '2040-01-03', 0, now(), '[]') $$, '42501', null, 'save_plan is closed');
+select throws_ok($$ select public.save_plan('10000000-0000-0000-0000-0000000000c1', '2040-01-03', 0, now(), '{}', '[]') $$, '42501', null, 'save_plan is closed');
 select throws_ok($$ select public.claim_plan('10000000-0000-0000-0000-0000000000c1', '2040-01-03', now(), now()) $$, '42501', null, 'claim_plan is closed');
-select throws_ok($$ select * from public.due_days(now(), now(), 1, 1, 1) $$, '42501', null, 'due_days is closed');
+select throws_ok($$ select * from public.due_days(now(), now(), now(), 1, 1, 1) $$, '42501', null, 'due_days is closed');
 reset role;
 
 select * from finish();

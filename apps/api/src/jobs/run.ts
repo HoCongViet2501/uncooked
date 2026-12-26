@@ -2,6 +2,7 @@ import { PLANNER } from "@repo/config";
 import { addMinutes } from "@repo/core";
 import type { EngineStore, PoolEntry, PoolSource } from "./engine-store";
 import { type PlanDeps, planDay } from "./plan-day";
+import { reasonOf } from "./reason";
 import { settleOpenDay } from "./settle-day";
 
 /** A run reads each shared pool once, however many users it plans for. */
@@ -21,13 +22,17 @@ function withPoolCache(store: EngineStore): EngineStore {
 export async function runTick(input: PlanDeps): Promise<void> {
   const deps = { ...input, store: withPoolCache(input.store) };
   const now = deps.now();
-  const due = await deps.store.dueDays(now, addMinutes(now, PLANNER.GUARD_LEAD_MIN));
+  const due = await deps.store.dueDays(
+    now,
+    addMinutes(now, PLANNER.GUARD_LEAD_MIN),
+    addMinutes(now, -PLANNER.LATE_START_MIN),
+  );
   const run = async (contractId: string, kind: string, job: () => Promise<string>) => {
     try {
       deps.log("job", { contractId, kind, result: await job() });
     } catch (error) {
       // One broken contract must not stop the others.
-      deps.log("job failed", { contractId, kind, reason: String(error) });
+      deps.log("job failed", { contractId, kind, reason: reasonOf(error) });
     }
   };
   const settle = due.filter((d) => d.kind === "settle");

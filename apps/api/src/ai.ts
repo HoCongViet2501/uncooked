@@ -16,6 +16,7 @@ import {
   NormalizedGoal,
   nameCandidates,
   OUTLINE_PROMPT_VERSION,
+  offerId,
   PLACEMENT_PROMPT_VERSION,
   PLAN_PROMPT_VERSION,
   type PlacementPromptInput,
@@ -102,7 +103,7 @@ export function createAi(env: Pick<Env, "GEMINI_API_KEY" | "OPENROUTER_API_KEY">
     },
     /** One day of tasks (PLAN-10). The models see short ids; the answer has the real ones. */
     writePlan: async (input: PlanPromptInput) => {
-      const offers = input.offers.map((o, i) => ({ ...o, id: `k${i + 1}` }));
+      const offers = input.offers.map((o, i) => ({ ...o, id: offerId(i) }));
       const original = new Map(offers.map((o, i) => [o.id, input.offers[i]?.id ?? o.id]));
       const names = new Map(offers.map((o) => [o.id, o.title]));
       const result = await call(

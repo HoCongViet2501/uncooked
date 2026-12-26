@@ -6,6 +6,7 @@ import {
   type Candidate,
   checkPlanMissing,
   completePlan,
+  dayToPlan,
   effectiveTerms,
   type GivenTask,
   type Instant,
@@ -32,6 +33,7 @@ import {
 import { templateTask } from "@repo/voice";
 import { type LoadedPlanning, parseGoal, parseLevel } from "./contract-state";
 import type { NewTask, PoolSource } from "./engine-store";
+import { reasonOf } from "./reason";
 import type { JobDeps } from "./settle-day";
 
 /** Asks the models for one day; candidate ids in the answer are the real ones. */
@@ -96,7 +98,10 @@ async function loadPool(
   }
   const pool: Candidate[] = [];
   for (const source of shared) {
-    const rows = await deps.store.readPool(source, deps.now());
+    const rows = await deps.store.readPool(source, deps.now()).catch((error: unknown) => {
+      deps.log("pool not read", { source, reason: reasonOf(error) });
+      return [];
+    });
     const known = rows.length > 0 ? rows : FALLBACK_CANDIDATES[source];
     pool.push(...known.map((r) => ({ ...r, tags: [...r.tags], source })));
   }
@@ -113,6 +118,9 @@ async function loadPool(
   if (sources.has(MATERIALS)) pool.push(...studyCandidates(planning));
   return pool;
 }
+
+const isOpen = (t: LoadedPlanning["history"][number]) =>
+  !["passed", "failed", "cancelled"].includes(t.status);
 
 function lastWeek(planning: LoadedPlanning): PlanPromptInput["results"] {
   const since = addDays(planning.day.date, -PLANNER.RESULTS_DAYS);
@@ -148,7 +156,7 @@ async function prepare(deps: PlanDeps, planning: LoadedPlanning, now: Instant) {
   const history: GivenTask[] = planning.history.flatMap((t) =>
     t.candidateId === null
       ? []
-      : [{ ...t, candidateId: t.candidateId, failed: t.status === "failed" }],
+      : [{ ...t, candidateId: t.candidateId, failed: t.status === "failed", open: isOpen(t) }],
   );
   const level = parseLevel(terms.extra.level);
   const week = roadmapWeek(planning.roadmap, planning.firstDay, day.date);
@@ -217,9 +225,7 @@ async function prepare(deps: PlanDeps, planning: LoadedPlanning, now: Instant) {
       difficulty: targetDifficulty(level, history, day.date),
       weakAreas: planning.weakAreas,
       results: lastWeek(planning),
-      openDebts: planning.history.filter(
-        (t) => t.isDebt && !["passed", "failed", "cancelled"].includes(t.status),
-      ).length,
+      openDebts: planning.history.filter((t) => t.isDebt && isOpen(t)).length,
       locale,
     });
     return value.tasks.map((t, i) => {
@@ -261,7 +267,9 @@ async function prepare(deps: PlanDeps, planning: LoadedPlanning, now: Instant) {
       };
     });
 
-  return { fromAi, fromTemplates };
+  /** A plan never repeats a pair, so with fewer pairs than tasks every model would fail. */
+  const enough = offers.reduce((n, o) => n + o.types.length, 0) >= slots.length;
+  return { fromAi: enough ? fromAi : null, fromTemplates };
 }
 
 /**
@@ -274,10 +282,10 @@ export async function planDay(
 ): Promise<"planned" | "changed" | "none"> {
   const planning = await deps.store.loadPlanning(contractId);
   if (planning === null) return "none";
-  const { day } = planning;
   const now = deps.now();
-  const due = planDue(day, now);
+  const due = planDue(planning.day, now);
   if (due !== "guard" && due !== "plan") return "none";
+  const day = dayToPlan(planning.day, now);
   const missing = checkPlanMissing(day, now);
   if (missing.length > 0) deps.emit(contractId, missing);
 
@@ -289,12 +297,12 @@ export async function planDay(
   let tasks: NewTask[] = [];
   const count = planSlots(day).length;
   if (count > 0) {
-    const { fromAi, fromTemplates } = await prepare(deps, planning, now);
-    if (due === "plan") {
+    const { fromAi, fromTemplates } = await prepare(deps, { ...planning, day }, now);
+    if (due === "plan" && fromAi !== null) {
       try {
         tasks = await fromAi();
       } catch (error) {
-        deps.log("plan without AI", { contractId, reason: String(error) });
+        deps.log("plan without AI", { contractId, reason: reasonOf(error) });
       }
     }
     if (tasks.length !== count) tasks = fromTemplates();
@@ -304,8 +312,14 @@ export async function planDay(
   const plannedAt = deps.now();
   const done = completePlan(day, null, plannedAt);
   if (!done.ok) return "changed";
-  const { date, quota } = day;
-  if (!(await deps.store.savePlan(contractId, { date, quota, plannedAt, tasks }))) return "changed";
+  const plan = {
+    date: day.date,
+    quota: planning.day.quota,
+    day: { quota: day.quota, windows: day.windows },
+    plannedAt,
+    tasks,
+  };
+  if (!(await deps.store.savePlan(contractId, plan))) return "changed";
   deps.emit(contractId, done.value.events);
   return "planned";
 }

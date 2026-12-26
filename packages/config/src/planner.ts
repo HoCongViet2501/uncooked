@@ -9,10 +9,12 @@ export const PLANNER = {
   BAD_RESULTS_TO_EASE: 2,
   /** PLAN-11: a day without a plan this close to its first window gets template tasks. */
   GUARD_LEAD_MIN: 10,
+  /** PLAN-12: windows that started longer ago than this get no tasks from a late plan. */
+  LATE_START_MIN: 15,
   /** A run that starts planning a day keeps other runs off it for this long. */
   CLAIM_MIN: 10,
   /** Per cron run; a free Worker may make 50 subrequests in one (apps/api jobs.test.ts counts). */
-  BATCH: { SETTLE: 4, GUARD: 2, PLAN: 2 },
+  BATCH: { SETTLE: 3, GUARD: 2, PLAN: 2 },
   /** Time for the whole model chain of one plan; cron runs may last 15 minutes. */
   AI_BUDGET_MS: 240_000,
   /** Rows of a shared pool read for one user, and how old a row may be. */

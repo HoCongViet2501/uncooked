@@ -1,9 +1,9 @@
 import type { Locale } from "@repo/config";
 import {
-  buildBlocklist,
   type ContractChange,
   type ContractSetup,
   type DayPlanState,
+  expandBlocklist,
   LEVELS,
   type ScheduleWindow,
   type SettleInput,
@@ -170,8 +170,14 @@ const Settlement = Contract.extend({
 
 /** The signed terms with their changes, as core reads them (CHG-11, TZ-01). */
 function contractSetup(c: z.output<typeof Contract>): Omit<ContractSetup, "restDays"> {
-  const lists =
-    c.blocklist === null ? null : buildBlocklist({ ...c.blocklist, blockMode: c.blockMode }, []);
+  // Checked when it was signed. A preset may have grown since, and that only blocks more.
+  const lists = expandBlocklist({
+    presets: [],
+    custom: [],
+    whitelist: [],
+    ...c.blocklist,
+    blockMode: c.blockMode,
+  });
   return {
     userId: c.userId,
     terms: {
@@ -182,8 +188,8 @@ function contractSetup(c: z.output<typeof Contract>): Omit<ContractSetup, "restD
         goal: c.goal,
         playbook: c.playbook,
         blockMode: c.blockMode,
-        blacklist: lists?.ok ? lists.value.blacklist : (c.blocklist?.custom ?? []),
-        whitelist: lists?.ok ? lists.value.whitelist : [],
+        blacklist: lists.blacklist,
+        whitelist: lists.whitelist,
         budgetMin: c.budgetMin,
         extra: { level: c.level },
       },

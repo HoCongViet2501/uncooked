@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildDaySnapshot, newDayPlan, rolloverStep } from "./plan";
 import {
   type Candidate,
+  dayToPlan,
   type GivenTask,
   offerCandidates,
   type PlannerContext,
@@ -72,6 +73,7 @@ const given = (over: Partial<GivenTask>): GivenTask => ({
   passedAt: null,
   failed: false,
   overtime: false,
+  open: false,
   ...over,
 });
 const context = (over: Partial<PlannerContext> = {}): PlannerContext => ({
@@ -199,6 +201,15 @@ describe("reviews", () => {
     ]);
   });
 
+  it("PLAN-08: a review that is still open is not given again", () => {
+    const history = [
+      passedOn("2026-12-03T13:00:00.000Z"),
+      given({ taskType: "review", date: "2026-12-06", open: true }),
+    ];
+    const pool = [problem("p1", { source: "review_queue" })];
+    expect(ids(context({ types: [solve, review], pool, history }))).toEqual([]);
+  });
+
   it("PLAN-08: a recall quiz only uses chapters with a passed task", () => {
     const pool = [chapter("c1"), chapter("c2")];
     const history = [
@@ -271,10 +282,19 @@ describe("what a day needs", () => {
     expect(planDue({ ...day(), plannedAt: first }, first)).toBeNull();
   });
 
-  it("PLAN-12: work is no longer handed out once the last window is over", () => {
-    const last = day().windows.at(-1)?.endsAt ?? "";
-    expect(planDue(day(), addMinutes(last, -1))).toBe("guard");
-    expect(planDue(day(), last)).toBeNull();
+  it("PLAN-12: a late plan leaves out windows that started over 15 minutes ago", () => {
+    // Windows 07:00-09:00 (2 tasks) and 20:00-21:00 (1 task).
+    expect(dayToPlan(day(), addMinutes(first, 15))).toEqual(day());
+    const late = dayToPlan(day(), addMinutes(first, 16));
+    expect(late.quota).toBe(1);
+    expect(late.windows.map((w) => w.tasks)).toEqual([0, 1]);
+    expect(planSlots(late)).toEqual([{ windowId: "late" }]);
+  });
+
+  it("PLAN-12: no work is handed out once the last window is well under way", () => {
+    const last = day().windows.at(-1)?.startsAt ?? "";
+    expect(planDue(day(), addMinutes(last, 15))).toBe("guard");
+    expect(planDue(day(), addMinutes(last, 16))).toBeNull();
   });
 
   it("PLAN-07: the roadmap week counts from the first day of the contract", () => {

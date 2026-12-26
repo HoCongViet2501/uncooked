@@ -33,9 +33,12 @@ export type PlanRules = {
   }[];
 };
 
-/** A scheme, "www." or a host with a path or a common ending; "llama.cpp" and "Node.js" pass. */
+/**
+ * A scheme, "www.", or a host with a common ending. File paths and names such as
+ * "llama.cpp/examples", "README.md", "ASP.NET" and "Socket.io" pass.
+ */
 const LINK =
-  /(?:[a-z][a-z0-9+.-]*:\/\/|\bwww\.|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\/|\b[a-z0-9-]+\.(?:com|net|org|io|dev|co|vn|ai|app|me|ru|cn|xyz|info)\b)/i;
+  /(?:[a-z][a-z0-9+.-]*:\/\/|\bwww\.|\b[a-z0-9-]+\.(?:com|org|vn|xyz|info|site|online|top)\b|\b[a-z0-9-]+\.(?:net|io|dev|co|ai|app|me|ru|cn|tech)\/)/i;
 
 const text = (max: number) =>
   z
@@ -51,10 +54,7 @@ const Quiz = z
   .array(
     z.object({
       question: text(400),
-      options: z
-        .array(z.string().min(1).max(200))
-        .length(OPTIONS)
-        .refine(distinct, "repeated option"),
+      options: z.array(text(200)).length(OPTIONS).refine(distinct, "repeated option"),
       /** Index of the correct option, from 0. */
       answer: z
         .number()
@@ -63,8 +63,20 @@ const Quiz = z
         .max(OPTIONS - 1),
     }),
   )
-  .max(TASK_LIMITS.QUIZ_QUESTIONS_MAX)
   .refine((q) => distinct(q.map((x) => x.question)), "repeated question");
+
+const Steps = z.object({
+  instructions: z
+    .array(text(TASK_LIMITS.INSTRUCTION_CHARS))
+    .min(1)
+    .max(TASK_LIMITS.INSTRUCTIONS_MAX),
+  acceptance: z.array(text(TASK_LIMITS.ACCEPTANCE_CHARS)).min(1).max(TASK_LIMITS.ACCEPTANCE_MAX),
+});
+
+/** Shape only: whether the limits apply depends on the task type, which the object cannot know. */
+const LooseQuiz = z
+  .array(z.object({ question: z.string(), options: z.array(z.string()), answer: z.number() }))
+  .describe(`each with ${OPTIONS} different options; answer is the index of the right one, from 0`);
 
 /** PLAN-10. Candidates, types and sizes come from `rules`; anything else refuses the whole plan. */
 export function planSchema(rules: PlanRules): z.ZodType<DayPlan> {
@@ -75,11 +87,19 @@ export function planSchema(rules: PlanRules): z.ZodType<DayPlan> {
       candidateId: z.string(),
       taskType: z.string(),
       why: text(TASK_LIMITS.WHY_CHARS),
-      instructions: z.array(text(TASK_LIMITS.INSTRUCTION_CHARS)).max(TASK_LIMITS.INSTRUCTIONS_MAX),
+      instructions: z
+        .array(z.string())
+        .describe(
+          `at most ${TASK_LIMITS.INSTRUCTIONS_MAX} items of at most ${TASK_LIMITS.INSTRUCTION_CHARS} characters`,
+        ),
       timeboxMin: z.number().int().min(TASK_LIMITS.TIMEBOX_MIN).max(TASK_LIMITS.TIMEBOX_MAX),
       difficulty: z.enum(["easy", "medium", "hard"]),
-      acceptance: z.array(text(TASK_LIMITS.ACCEPTANCE_CHARS)).max(TASK_LIMITS.ACCEPTANCE_MAX),
-      quiz: Quiz,
+      acceptance: z
+        .array(z.string())
+        .describe(
+          `at most ${TASK_LIMITS.ACCEPTANCE_MAX} items of at most ${TASK_LIMITS.ACCEPTANCE_CHARS} characters`,
+        ),
+      quiz: LooseQuiz,
     })
     .refine((t) => offers.get(t.candidateId)?.includes(t.taskType) ?? false, "not offered")
     .refine((t) => {
@@ -88,19 +108,20 @@ export function planSchema(rules: PlanRules): z.ZodType<DayPlan> {
     }, "timebox out of range")
     .refine((t) => {
       const questions = types.get(t.taskType)?.quizQuestions ?? null;
-      return questions === null || t.quiz.length === questions;
-    }, "wrong number of questions")
+      return questions === null || Quiz.length(questions).safeParse(t.quiz).success;
+    }, "invalid quiz or wrong number of questions")
     .refine((t) => {
       const steps = types.get(t.taskType)?.steps ?? false;
-      return !steps || (t.instructions.length > 0 && t.acceptance.length > 0);
-    }, "instructions or acceptance missing")
+      return !steps || Steps.safeParse(t).success;
+    }, "invalid or missing instructions or acceptance")
     // The fast models often fill what was to stay empty (2026-12-27); dropping it is safe.
     .transform((t) => {
       const type = types.get(t.taskType);
       return {
         ...t,
-        ...(type?.steps ? {} : { instructions: [], acceptance: [] }),
-        ...(type?.quizQuestions == null ? { quiz: [] } : {}),
+        // Parsed again for the trimmed texts.
+        ...(type?.steps ? Steps.parse(t) : { instructions: [], acceptance: [] }),
+        quiz: type?.quizQuestions == null ? [] : Quiz.parse(t.quiz),
       };
     });
   return z
@@ -117,12 +138,15 @@ export const planTexts = (plan: DayPlan): string[] =>
     ...t.quiz.map((q) => q.question),
   ]);
 
+/** Id for the n-th offer; unlike "k1" it never occurs in study text. */
+export const offerId = (index: number): string => `cand${index + 1}`;
+
 /** Models sometimes write a short id where the user should read a name; code puts the name in. */
 export function nameCandidates(plan: DayPlan, names: Map<string, string>): DayPlan {
   const named = (s: string) =>
-    s.replace(/(?<![\w-])k\d+\b/g, (id) => {
-      const name = names.get(id);
-      return name === undefined ? id : `“${name}”`;
+    s.replace(/(?:\bcandidate )?\b(cand\d+)\b/gi, (all, id: string) => {
+      const name = names.get(id.toLowerCase());
+      return name === undefined ? all : `“${name}”`;
     });
   return {
     tasks: plan.tasks.map((t) => ({

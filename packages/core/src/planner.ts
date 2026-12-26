@@ -38,6 +38,8 @@ export type GivenTask = {
   failed: boolean;
   /** Took more than twice its timebox. */
   overtime: boolean;
+  /** Still to be done, as a task or as debt. */
+  open: boolean;
 };
 
 export type PlannerContext = {
@@ -57,6 +59,19 @@ export type PlannerContext = {
 /** A candidate with the task types it may be used for today. */
 export type Offer = Candidate & { types: string[] };
 export type TaskPick = { taskType: string; candidateId: string; timeboxMin: number };
+
+const tooLate = (startsAt: Instant, now: Instant) =>
+  isBefore(addMinutes(startsAt, PLANNER.LATE_START_MIN), now);
+
+/**
+ * PLAN-12: the day as it can still be worked at `now`. Windows that are well under way get no
+ * tasks and the quota shrinks with them: a late plan is never the user's fault.
+ */
+export function dayToPlan(day: DayPlanState, now: Instant): DayPlanState {
+  if (!day.windows.some((w) => tooLate(w.startsAt, now))) return day;
+  const windows = day.windows.map((w) => (tooLate(w.startsAt, now) ? { ...w, tasks: 0 } : w));
+  return { ...day, windows, quota: windows.reduce((sum, w) => sum + w.tasks, 0) };
+}
 
 /** PLAN-06: one slot per task of the day, in window order. */
 export function planSlots(day: DayPlanState): { windowId: string }[] {
@@ -89,8 +104,10 @@ export function reviewsDue(
       .map((t) => t.id),
   );
   const passes = new Map<string, LocalDate[]>();
+  const open = new Set(ctx.history.filter((t) => t.open).map((t) => t.candidateId));
   for (const task of ctx.history) {
-    if (task.passedAt === null || !reviewed.has(task.taskType)) continue;
+    if (task.passedAt === null || !reviewed.has(task.taskType) || open.has(task.candidateId))
+      continue;
     const on = localDate(task.passedAt, ctx.tz);
     passes.set(task.candidateId, [...(passes.get(task.candidateId) ?? []), on]);
   }
@@ -194,7 +211,7 @@ export function planDue(day: DayPlanState, now: Instant): "settle" | "guard" | "
   const first = day.windows[0];
   // Too late to do anything: the day ends as a day off (PLAN-12).
   const last = day.windows.at(-1);
-  if (last && !isBefore(now, last.endsAt)) return null;
+  if (last && tooLate(last.startsAt, now)) return null;
   if (first && !isBefore(now, addMinutes(first.startsAt, -PLANNER.GUARD_LEAD_MIN))) return "guard";
   if (day.planAfter !== null && isBefore(now, day.planAfter)) return null;
   // Nothing to write for a day off, so no AI either.
