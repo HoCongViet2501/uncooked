@@ -10,7 +10,7 @@
 
 ### Thay đổi ở v3.10
 
-- Mục 20 (`VER-01` đến `VER-12`): kiểm tra bằng chứng, chấm theo rubric, quiz tính giờ, khi dịch vụ ngoài hỏng, task tương đương. `APL-08`: khiếu nại chấm lại thế nào.
+- Mục 20 (`VER-01` đến `VER-14`): kiểm tra bằng chứng, chấm theo rubric, quiz tính giờ, khi dịch vụ ngoài hỏng, task tương đương. `APL-08`: khiếu nại chấm lại thế nào.
 
 ### Thay đổi ở v3.9
 
@@ -666,14 +666,16 @@ Nộp bài có hai chặng. **Chặng bằng chứng** chạy trước khi nhậ
 | ID | Given | When | Then |
 |---|---|---|---|
 | VER-01 | Task có `leetcode_ac` | Nộp bài | Nhận khi đúng bài đó được AC trong khoảng từ lần bắt đầu đầu tiên đến lúc nộp. Không có: `NOT_ACCEPTED_YET`, không mất lượt |
-| VER-02 | Task có `github_commit` | Nộp bài | Cộng số dòng thêm vào của các commit do chính user viết trong khoảng của `VER-01`, chỉ tính file khớp `pathGlob`. Dưới `minChangedLines`: `COMMIT_NOT_FOUND`, không mất lượt |
+| VER-02 | Task có `github_commit` | Nộp bài | Cộng số dòng thêm vào của các commit do chính user viết trong khoảng của `VER-01`, chỉ tính file khớp `pathGlob`. Commit đã dùng cho task khác thì không tính lại. Dưới `minChangedLines`: `COMMIT_NOT_FOUND`, không mất lượt |
 | VER-03 | Task có `ai_text` | Nộp bài | Dưới `minWords` từ: `TEXT_TOO_SHORT`. Số ký tự dán vượt `maxPasteChars`: `TEXT_PASTED`. Cả hai không mất lượt |
-| VER-04 | Task có `ai_image` | Nộp bài, chấm | Chưa có ảnh hợp lệ (JPEG, PNG hoặc WebP, tối đa `IMAGE_MAX_BYTES`): `IMAGE_REQUIRED`, không mất lượt. Mỗi phiên có một mã 4 ký tự. AI đọc mã trong ảnh mà không được biết mã đúng; code so lại, không khớp thì trượt `ai_image` dù điểm rubric cao |
+| VER-04 | Task có `ai_image` | Nộp bài, chấm | Chưa có ảnh hợp lệ (JPEG, PNG hoặc WebP, tối đa `IMAGE_MAX_BYTES`): `IMAGE_REQUIRED`, không mất lượt. Mỗi phiên có một mã 4 ký tự. AI đọc mã trong ảnh mà không được biết mã đúng; code so lại, không khớp thì trượt `ai_image` dù điểm rubric cao. File không mở được thành ảnh cũng là `IMAGE_REQUIRED` |
 | VER-05 | AI chấm từng tiêu chí 0–100 | Tính điểm | Điểm = tổng `trọng số × điểm / 100`, do code tính. Đạt khi điểm ≥ `passScore` |
-| VER-06 | Quiz đã sẵn sàng | Trả lời | Server giữ đồng hồ. Mỗi câu có `secondsPerQuestion` tính từ lúc câu hiện ra, cộng `QUIZ_GRACE_SECONDS` cho đường truyền; trễ thì câu đó sai. Không quay lại câu trước. Cả quiz đóng sau `QUIZ_WINDOW_MIN` phút kể từ lúc nộp, hoặc từ lúc soạn xong nếu soạn sau khi nộp; câu chưa trả lời tính sai. Tải lại trang nhận lại đúng câu đang mở với giờ còn lại |
+| VER-06 | Quiz đã sẵn sàng | Trả lời | Server giữ đồng hồ. Mỗi câu có `secondsPerQuestion` tính từ lúc câu hiện ra, cộng `QUIZ_GRACE_SECONDS` cho đường truyền; trễ thì câu đó sai. Không quay lại câu trước. Cả quiz đóng sau `QUIZ_WINDOW_MIN` phút kể từ lúc nộp, hoặc từ lúc soạn xong nếu soạn sau khi nộp, nhưng không muộn hơn 15 phút sau lúc nộp (`SETTLE-07`) khi quiz soạn xong trước `GIVE_UP_MIN`; câu chưa trả lời tính sai. Tải lại trang nhận lại đúng câu đang mở với giờ còn lại |
 | VER-07 | Quiz không có sẵn cho lượt nộp này (task mẫu, lượt 2, model và repo) | Nhận bài | Soạn bộ mới với `version = attempts`, dựa trên bài nộp. Đáp án không bao giờ được trả cho client, kể cả khi đã chấm xong |
-| VER-08 | AI không chấm được, hoặc không soạn được quiz | Đã qua `GIVE_UP_MIN` (10) phút từ lúc nộp | Bỏ qua verifier đó; các verifier còn lại quyết định. Không còn verifier nào thì lần nộp đạt: lỗi của hệ thống không phạt user |
+| VER-08 | AI không chấm được, hoặc không soạn được quiz | Đã qua `GIVE_UP_MIN` (10) phút từ lúc nộp | Bỏ qua verifier đó, khi cron đã tự thử ít nhất 1 lần; các verifier còn lại quyết định. Không còn verifier nào thì lần nộp đạt: lỗi của hệ thống không phạt user. Bài mà các model đã xem đều từ chối nội dung thì không phải lỗi hệ thống: verifier đó trượt, lý do `UNREADABLE` |
 | VER-09 | Lần nộp có nhiều verifier | Ra kết quả | Chỉ ra kết quả khi mọi verifier đã có kết quả hoặc bị bỏ qua. Vừa trượt AI vừa trượt verifier tự động thì ghi verifier tự động, vì khiếu nại không cứu được lần nộp đó |
 | VER-10 | LeetCode không trả lời lúc nộp | Nộp bài | `LEETCODE_DOWN`, không mất lượt. Khi đó user nộp được bằng bài giải thích lời giải (ít nhất `FALLBACK_MIN_WORDS` từ), chấm như `ai_text`, rồi quiz như thường. LeetCode trả lời lại thì dùng `VER-01` |
 | VER-11 | Task chỉ có quiz | Bắt đầu | Bộ quiz của lượt đó phải có trước; chưa có thì soạn ngay. Không soạn được: `QUIZ_NOT_READY`, chưa tính là bắt đầu |
 | VER-12 | Event `TASK_VARIANT_REQUESTED` | Tạo task tương đương | Cùng loại task, candidate khác theo thứ tự của `PLAN-07`; chỉ còn một candidate thì dùng lại. Nội dung lấy từ task mẫu, không gọi AI |
+| VER-13 | User đã nộp `ATTEMPTS_PER_DAY` (30) lần trong 24 giờ qua | Bắt đầu task | Từ chối `ATTEMPT_LIMIT`. Giới hạn này giữ phần quota AI dùng chung, cao hơn mức mà một ngày 8 giờ cần tới |
+| VER-14 | Nộp bài hoặc bắt đầu làm server phải gọi dịch vụ ngoài | Gọi lại khi lần trước chưa xong, hoặc chưa qua `EVIDENCE_WAIT_S` giây | Từ chối `TOO_SOON` (nộp bài) hoặc `QUIZ_NOT_READY` (bắt đầu); không mất lượt. Mỗi task xin tối đa `UPLOADS_MAX` ảnh, quá thì `UPLOAD_LIMIT` |

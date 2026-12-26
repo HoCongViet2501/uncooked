@@ -1,6 +1,7 @@
 import { GRADING } from "@repo/config";
 import {
   acceptedSince,
+  addMillis,
   checkCommits,
   checkText,
   expireAppeals,
@@ -31,6 +32,7 @@ export async function startWork(deps: WorkDeps, userId: string, taskId: string) 
     const started = startTask(expired.state, taskId, now);
     if (!started.ok) return started;
     const { state, events } = started.value;
+    const before = findTask(expired.state, taskId)?.status;
     const isNew = state.sessions.some((s) => s.id === undefined);
     const tasks = state.tasks.map((t) => {
       const task = t as WorkTask;
@@ -38,7 +40,8 @@ export async function startWork(deps: WorkDeps, userId: string, taskId: string) 
       const photo = task.verify.some((m) => m.type === "ai_image");
       return {
         ...task,
-        startedAt: task.startedAt ?? now,
+        // A voided session puts the task back to scheduled: what was done before does not count.
+        startedAt: (before === "active" ? task.startedAt : null) ?? now,
         sessionCode: photo ? sessionCode(deps.random) : null,
       };
     });
@@ -56,9 +59,12 @@ export async function startWork(deps: WorkDeps, userId: string, taskId: string) 
   const task = findTask(work.state, taskId);
   if (task?.verify.every((m) => m.type === "quiz")) {
     const version = task.attempts + 1;
+    const now = deps.now();
+    const claimUntil = addMillis(now, GRADING.QUIZ_CLAIM_S * 1000);
     const ready =
       (await deps.work.hasQuiz(userId, taskId, version)) ||
-      (await writeQuiz(deps, work, task, version, null));
+      ((await deps.work.claimTask(userId, taskId, now, claimUntil)) &&
+        (await writeQuiz(deps, work, task, version, null)));
     if (!ready) return err("QUIZ_NOT_READY");
   }
   return change(deps, userId, begin);
@@ -91,6 +97,8 @@ export async function prepareUpload(
   const task = inSession(work, taskId, deps.now());
   if (!task.ok) return task;
   if (!task.value.verify.some((m) => m.type === "ai_image")) return err("NO_IMAGE_NEEDED");
+  if ((await deps.work.countImages(folder(userId, taskId))) >= GRADING.UPLOADS_MAX)
+    return err("UPLOAD_LIMIT");
   const path = `${folder(userId, taskId)}${crypto.randomUUID()}.${EXTENSIONS[type]}`;
   return ok({ path, ...(await deps.work.createUpload(path)) });
 }
@@ -140,10 +148,14 @@ async function evidenceFor(
       if (account === null || account.repo === null) return err("COMMIT_NOT_FOUND");
       try {
         const { username: author, repo } = account;
-        const commits = await deps.commits({ repo, author, since, until: deps.now() });
-        const files = commits.flatMap((c) =>
-          c.files.filter((f) => matchesGlob(f.path, method.pathGlob)),
-        );
+        const { pathGlob } = method;
+        const range = { since, until: deps.now(), ...(pathGlob === undefined ? {} : { pathGlob }) };
+        const [found, used] = await Promise.all([
+          deps.commits({ repo, author, ...range }),
+          deps.work.usedCommits(userId, task.id, since),
+        ]);
+        const commits = found.filter((c) => !used.includes(c.sha));
+        const files = commits.flatMap((c) => c.files.filter((f) => matchesGlob(f.path, pathGlob)));
         const lines = checkCommits(
           files.map((f) => f.added),
           method.minChangedLines,
@@ -219,6 +231,11 @@ export async function submitWork(
   const now = deps.now();
   const task = inSession(work, taskId, now);
   if (!task.ok) return task;
+  const outside = task.value.verify.some(
+    (m) => m.type === "leetcode_ac" || m.type === "github_commit",
+  );
+  const wait = addMillis(now, GRADING.EVIDENCE_WAIT_S * 1000);
+  if (outside && !(await deps.work.claimTask(userId, taskId, now, wait))) return err("TOO_SOON");
   const evidence = await collectEvidence(deps, userId, task.value, input, now);
   if (!evidence.ok) return evidence;
   return change(deps, userId, (current, at) => {

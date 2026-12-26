@@ -63,6 +63,7 @@ export {
 } from "./feasibility";
 export {
   acceptedSince,
+  aiVerdict,
   appealWon,
   checkCommits,
   checkText,
@@ -199,6 +200,7 @@ export {
 export { emergencyInDay, nextStreak, type StreakInput, streakOnEmergencyGranted } from "./streak";
 export {
   addDays,
+  addMillis,
   addMinutes,
   isValidDate,
   localDate,

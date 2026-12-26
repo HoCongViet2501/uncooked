@@ -26,7 +26,7 @@ const QuizBody = z.strictObject({
     .nullable(),
 });
 
-const STATUS: Record<string, 404 | 422 | 503> = {
+const STATUS: Record<string, 404 | 422 | 429 | 503> = {
   NOT_FOUND: 404,
   NOT_ACCEPTED_YET: 422,
   COMMIT_NOT_FOUND: 422,
@@ -38,6 +38,7 @@ const STATUS: Record<string, 404 | 422 | 503> = {
   GITHUB_DOWN: 503,
   QUIZ_NOT_READY: 503,
   TRY_AGAIN: 503,
+  TOO_SOON: 429,
 };
 /** Everything else is about the state the task is in. */
 const statusOf = (code: string) => STATUS[code] ?? 409;
@@ -52,7 +53,7 @@ function quizState(item: SubmissionItem, now: Instant): "none" | "preparing" | "
 function submissionView(task: WorkTask, item: SubmissionItem, work: LoadedWork, now: Instant) {
   const { verdict, attemptNo, submittedAt, results, verify } = item;
   const decided = task.submissions.find((s) => s.attemptNo === attemptNo);
-  const ai = Object.values(results).find((r) => r?.score !== undefined);
+  const ai = Object.values(results).find((r) => r?.reason !== undefined);
   const appeal = work.state.appeals.find((a) => a.taskId === task.id && a.attemptNo === attemptNo);
   return {
     attemptNo,
@@ -60,9 +61,9 @@ function submissionView(task: WorkTask, item: SubmissionItem, work: LoadedWork, 
     verdict,
     verifier: decided?.verifier ?? null,
     // Until the verdict the user finishes the quiz without knowing the grade.
-    score: verdict === null ? null : (ai?.score ?? null),
-    feedback: verdict === null ? null : (ai?.feedback ?? null),
-    reason: verdict === null ? null : (ai?.reason ?? null),
+    score: verdict === null ? null : item.grade.score,
+    feedback: verdict === null ? null : item.grade.feedback,
+    reason: verdict === "fail" ? (ai?.reason ?? null) : null,
     grading: verify
       .map((m) => m.type)
       .filter((type) => type !== "quiz" && results[type] === undefined),

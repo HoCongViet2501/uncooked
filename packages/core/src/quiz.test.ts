@@ -78,6 +78,10 @@ describe("VER-06: quiz clock", () => {
   it("VER-06: the window starts when the quiz is ready", () => {
     expect(quizWindowEnd(T0, at(-3600))).toBe(at(600));
     expect(quizWindowEnd(T0, at(120))).toBe(at(720));
+    // Settlement waits 15 minutes for a verdict (SETTLE-07).
+    expect(quizWindowEnd(T0, at(480))).toBe(at(900));
+    // Written very late: the user still gets the whole window.
+    expect(quizWindowEnd(T0, at(840))).toBe(at(1440));
   });
 
   it("VER-06: missing answers are wrong", () => {

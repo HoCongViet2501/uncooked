@@ -1,3 +1,4 @@
+import { AiUnavailableError } from "@repo/ai";
 import { effectiveTerms, shuffleOptions } from "@repo/core";
 import { getPlaybook, type VerifyMethod } from "@repo/playbooks";
 import { reasonOf } from "../jobs/reason";
@@ -40,6 +41,9 @@ export async function writeQuiz(
     });
     return true;
   } catch (error) {
+    // A filter stopped at the work itself; the quiz can still be about the task (VER-08).
+    if (error instanceof AiUnavailableError && error.refusal === "content" && handedIn !== null)
+      return writeQuiz(deps, work, task, version, null);
     deps.log("quiz not written", { taskId: task.id, version, reason: reasonOf(error) });
     return false;
   }

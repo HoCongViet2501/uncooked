@@ -24,6 +24,8 @@ export type DueGrading = {
   taskId: string;
   attemptNo: number;
   kind: "submission" | "appeal";
+  /** Tried and overdue: it only has to be decided (VER-08). */
+  closing: boolean;
 };
 
 /** Data of starting, handing in and grading. Every query names the user (service role skips RLS). */
@@ -34,7 +36,9 @@ export type WorkStore = {
   saveWork(contractId: string, revision: number, patch: WorkPatch): Promise<boolean>;
   loadSubmission(userId: string, taskId: string, attemptNo: number): Promise<SubmissionItem | null>;
   /** False if it is decided, not due, or another run has it. */
-  claimSubmission(id: string, now: Instant, until: Instant): Promise<boolean>;
+  claimSubmission(id: string, now: Instant, until: Instant, tries: number): Promise<boolean>;
+  /** Before an outside service is called for a task (VER-14). False if someone else just did. */
+  claimTask(userId: string, taskId: string, now: Instant, until: Instant): Promise<boolean>;
   releaseSubmission(id: string, results: Results, next: Instant): Promise<void>;
   /** False if the appeal is resolved, not due, or another run has it. */
   claimAppeal(submissionId: string, now: Instant, until: Instant): Promise<boolean>;
@@ -55,10 +59,13 @@ export type WorkStore = {
     userId: string,
     provider: ConnectionProvider,
   ): Promise<{ username: string; repo: string | null } | null>;
+  /** Commits handed in for other tasks since then (VER-02). */
+  usedCommits(userId: string, taskId: string, since: Instant): Promise<string[]>;
+  countImages(folder: string): Promise<number>;
   createUpload(path: string): Promise<{ token: string }>;
   /** Null if nothing was uploaded there. */
   readImage(path: string): Promise<Uint8Array | null>;
-  dueGrading(now: Instant, fresh: Instant): Promise<DueGrading[]>;
+  dueGrading(now: Instant, fresh: Instant, overdue: Instant): Promise<DueGrading[]>;
 };
 
 const BUCKET = "submissions";
@@ -70,7 +77,7 @@ const ResultsSchema: z.ZodType<Results> = z.record(
     feedback: z.string().optional(),
     model: z.string().optional(),
     promptVersion: z.string().optional(),
-    reason: z.enum(["SESSION_CODE"]).optional(),
+    reason: z.enum(["SESSION_CODE", "UNREADABLE"]).optional(),
   }),
 );
 const Submission = z.object({
@@ -90,6 +97,9 @@ const Submission = z.object({
   storage_path: z.string().nullable(),
   verify: z.array(VerifyMethod),
   results: ResultsSchema,
+  score: z.number().nullable(),
+  feedback: z.string().nullable(),
+  grade_tries: z.number(),
 });
 const Quiz = z.object({
   id: z.string(),
@@ -123,7 +133,9 @@ export function supabaseWorkStore(db: ServiceClient): WorkStore {
       const [submission, quiz] = await Promise.all([
         db
           .from("submissions")
-          .select("id, submitted_at, verdict, payload, storage_path, verify, results")
+          .select(
+            "id, submitted_at, verdict, payload, storage_path, verify, results, score, feedback, grade_tries",
+          )
           .eq("user_id", userId)
           .eq("task_id", taskId)
           .eq("attempt_no", attemptNo)
@@ -153,6 +165,8 @@ export function supabaseWorkStore(db: ServiceClient): WorkStore {
         storagePath: s.storage_path,
         verify: s.verify,
         results: s.results,
+        grade: { score: s.score, feedback: s.feedback },
+        tries: s.grade_tries,
         quiz:
           q === null
             ? null
@@ -169,13 +183,24 @@ export function supabaseWorkStore(db: ServiceClient): WorkStore {
               },
       };
     },
-    async claimSubmission(id, now, until) {
+    async claimSubmission(id, now, until, tries) {
       const { data, error } = await db
         .from("submissions")
-        .update({ grade_after: until })
+        .update({ grade_after: until, grade_tries: tries })
         .eq("id", id)
         .is("verdict", null)
         .lte("grade_after", now)
+        .select("id");
+      if (error) throw error;
+      return data.length > 0;
+    },
+    async claimTask(userId, taskId, now, until) {
+      const { data, error } = await db
+        .from("tasks")
+        .update({ work_after: until })
+        .eq("user_id", userId)
+        .eq("id", taskId)
+        .or(`work_after.is.null,work_after.lte.${now}`)
         .select("id");
       if (error) throw error;
       return data.length > 0;
@@ -268,6 +293,24 @@ export function supabaseWorkStore(db: ServiceClient): WorkStore {
       if (error) throw error;
       return data === null ? null : { username: data.external_username, repo: data.repo };
     },
+    async usedCommits(userId, taskId, since) {
+      const { data, error } = await db
+        .from("submissions")
+        .select("payload")
+        .eq("user_id", userId)
+        .eq("kind", "github_commit")
+        .neq("task_id", taskId)
+        .gte("submitted_at", since);
+      if (error) throw error;
+      return data.flatMap((s) => Submission.shape.payload.parse(s.payload)?.commits ?? []);
+    },
+    async countImages(folder) {
+      const { data, error } = await db.storage
+        .from(BUCKET)
+        .list(folder, { limit: GRADING.UPLOADS_MAX });
+      if (error) throw error;
+      return data.length;
+    },
     async createUpload(path) {
       const { data, error } = await db.storage.from(BUCKET).createSignedUploadUrl(path);
       if (error) throw error;
@@ -283,16 +326,17 @@ export function supabaseWorkStore(db: ServiceClient): WorkStore {
       }
       return new Uint8Array(await data.arrayBuffer());
     },
-    async dueGrading(now, fresh) {
+    async dueGrading(now, fresh, overdue) {
       const { data, error } = await db.rpc("due_grading", {
         p_now: now,
         p_fresh: fresh,
-        p_limit: GRADING.SWEEP_BATCH,
+        p_overdue: overdue,
+        p_limit: GRADING.SWEEP_CLOSING + GRADING.SWEEP_AI,
       });
       if (error) throw error;
-      return data.flatMap(({ user_id, task_id, attempt_no, kind }) =>
+      return data.flatMap(({ user_id, task_id, attempt_no, kind, closing }) =>
         kind === "submission" || kind === "appeal"
-          ? [{ userId: user_id, taskId: task_id, attemptNo: attempt_no, kind }]
+          ? [{ userId: user_id, taskId: task_id, attemptNo: attempt_no, kind, closing }]
           : [],
       );
     },

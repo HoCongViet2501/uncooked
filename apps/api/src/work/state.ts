@@ -102,7 +102,7 @@ export type StoredResult = {
   model?: string;
   promptVersion?: string;
   /** Why it failed, if not for its score. */
-  reason?: "SESSION_CODE";
+  reason?: "SESSION_CODE" | "UNREADABLE";
 };
 export type Results = Partial<Record<string, StoredResult>>;
 export type Grade = { score: number | null; feedback: string | null };
@@ -202,6 +202,10 @@ export type SubmissionItem = {
   storagePath: string | null;
   verify: VerifyMethod[];
   results: Results;
+  /** What the user reads once there is a verdict; an appeal that is won replaces it. */
+  grade: Grade;
+  /** Runs of the cron that called the AI for it (VER-08). */
+  tries: number;
   /** The quiz of this attempt, with its answers: never send it to a client. */
   quiz: StoredQuiz | null;
 };

@@ -239,11 +239,15 @@ Chia làm **M7a** (bước 5 và 6) và **M7b** (bước 7 và 8), mỗi phần 
 
 **Phụ thuộc:** M8
 
-- [ ] `leetcode_ac` (theo phương án của S1), `github_commit`
-- [ ] `quiz`: sinh, lưu đáp án ở server, giới hạn thời gian mỗi câu, bộ mới cho lần thử lại
-- [ ] `ai_text`: editor ghi nhận thao tác dán; prompt grader + rubric
-- [ ] `ai_image`: chụp bằng camera, mã phiên viết tay, grader kiểm tra có mã
-- [ ] Test bằng fixture cho từng verifier
+- [x] `leetcode_ac` (theo phương án của S1), `github_commit`
+- [x] `quiz`: sinh, lưu đáp án ở server, giới hạn thời gian mỗi câu, bộ mới cho lần thử lại
+- [x] `ai_text`: prompt grader + rubric, giới hạn ký tự dán (editor ghi nhận thao tác dán làm ở M10)
+- [x] `ai_image`: mã phiên viết tay, grader đọc mã mà không được biết mã đúng (chụp bằng camera làm ở M10)
+- [x] Test bằng fixture cho từng verifier
+
+**Kết quả (27/12/2026):** luật `VER-01` đến `VER-14`, `APL-08` (rules-spec v3.10); API `/tasks/:id/*`; cron `grade-sweep`. Đã chạy thật với DB local và Gemini gói free: bài viết gian lận trượt, bài tốt đạt, ảnh sai mã trượt, ảnh rỗng ruột trượt `UNREADABLE`, phúc khảo bằng model khác, bài bỏ dở được cron chấm nốt. Đọc commit thật từ một repo công khai. Chưa thử với tài khoản LeetCode thật.
+
+**Ghi chú cho milestone sau:** M10: thu nhỏ ảnh dưới 300 KB và bỏ dữ liệu vị trí trước khi tải lên. M12: hủy phiên thì task về `scheduled`, code đã tính lại mốc bằng chứng từ lần bắt đầu mới. M15: xóa ảnh không được nộp, đo CPU trên Workers thật, đặt `GITHUB_TOKEN` khi deploy.
 
 **Ghi chú (từ M0):** `leetcode_ac` chạy ở server với query `recentAcSubmissionList` (S1). Đo độ trễ từ lúc AC đến lúc xuất hiện trong danh sách, và độ trễ của `aboutMe` sau khi sửa, để đặt thời gian poll và timeout.
 

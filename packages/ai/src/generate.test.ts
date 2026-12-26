@@ -235,6 +235,54 @@ describe("images", () => {
       { type: "file", mediaType: "image/png" },
     ]);
   });
+
+  it("VER-04: encodes the photo once, whatever its size", async () => {
+    // Longer than one chunk of the encoder, and not a multiple of three.
+    const data = new Uint8Array(100_000).map((_, i) => i % 251);
+    const mock = new MockLanguageModelV4({
+      modelId: "a",
+      doGenerate: async () => text('{"statement":"ok"}'),
+    });
+    await generateStructured({
+      ...request([{ id: "a", model: mock, retries503: 0 }]),
+      images: [{ data, mediaType: "image/png" }],
+    });
+    const user = mock.doGenerateCalls[0]?.prompt.find((m) => m.role === "user");
+    expect(JSON.stringify(user?.content)).toContain(
+      btoa(Array.from(data, (b) => String.fromCharCode(b)).join("")),
+    );
+  });
+});
+
+describe("who is to blame", () => {
+  const filtered = { ...text(""), finishReason: { unified: "content-filter" as const, raw: "x" } };
+  const blame = async (...results: (ReturnType<typeof text> | Error)[]) => {
+    const chain = results.map((r, i) => model(`m${i}`, [r as ReturnType<typeof text>]));
+    const error = await generateStructured(request(chain)).catch((e: unknown) => e);
+    return error instanceof AiUnavailableError ? error.refusal : "no error";
+  };
+
+  it("VER-08: a filter on every model that looked blames the content", async () => {
+    expect(await blame(filtered as never, filtered as never)).toBe("content");
+    expect(await blame(fail(429), filtered as never)).toBe("content");
+  });
+
+  it("VER-08: HTTP 400 everywhere may be the content or our own request", async () => {
+    expect(await blame(fail(400), fail(400))).toBe("request");
+    expect(await blame(fail(429), filtered as never, fail(400))).toBe("request");
+  });
+
+  it("VER-08: a model that was out of reach says nothing about the content", async () => {
+    // Seen live with a hollow photo: two models refused it, the third was overloaded.
+    expect(await blame(fail(429), fail(400), fail(503))).toBe("request");
+    expect(await blame(filtered as never, fail(500))).toBe("content");
+    expect(await blame(fail(429), fail(503))).toBeNull();
+  });
+
+  it("VER-08: a model that answered, however badly, could read it", async () => {
+    expect(await blame(fail(400), text("not json"))).toBeNull();
+    expect(await blame(filtered as never, text('{"statement":1}'))).toBeNull();
+  });
 });
 
 describe("retry after unusable output", () => {

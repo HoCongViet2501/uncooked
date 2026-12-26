@@ -11,7 +11,7 @@ import {
   submitTask,
   type WorkState,
 } from "./session";
-import { daysIn, makeTask } from "./testing";
+import { daysIn, makeTask, submitted } from "./testing";
 import { addMinutes } from "./time";
 import type { Appeal, LedgerEntry, Session, Task } from "./types";
 
@@ -250,4 +250,23 @@ describe("attempts", () => {
       verifier: null,
     });
   });
+});
+
+it("VER-13: after 30 submissions in 24 hours nothing new starts", () => {
+  const old = (minutesAgo: number, n: number) =>
+    Array.from({ length: n }, () => submitted(addMinutes(AT, -minutesAgo), { status: "passed" }));
+  const next = makeTask();
+  const start = (tasks: Task[]) => startTask(work([...tasks, next]), next.id ?? "", AT);
+  expect(start([...old(60, 29), ...old(24 * 60, 5)]).ok).toBe(true);
+  expect(start(old(60, 30))).toEqual({ ok: false, code: "ATTEMPT_LIMIT" });
+  // The session that is already open goes on.
+  const open = makeTask({ status: "active" });
+  const session = {
+    taskId: open.id ?? "",
+    startedAt: AT,
+    endedAt: null,
+    violationCount: 0,
+    overtimeAt: null,
+  };
+  expect(startTask(work([...old(60, 30), open], [session]), open.id ?? "", AT).ok).toBe(true);
 });

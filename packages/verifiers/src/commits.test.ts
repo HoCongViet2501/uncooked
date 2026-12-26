@@ -52,6 +52,14 @@ describe("fetchCommits", () => {
     expect(g.calls[0]?.headers).not.toHaveProperty("Authorization");
   });
 
+  it("VER-02: asks only for commits under the path that counts", async () => {
+    const g = github({ "/commits": { body: [] } });
+    await fetchCommits({ ...query, pathGlob: "notes/**" }, g.fn);
+    await fetchCommits({ ...query, pathGlob: "**/*.md" }, g.fn);
+    const paths = g.calls.map((c) => new URL(c.url).searchParams.get("path"));
+    expect(paths).toEqual(["notes", null]);
+  });
+
   it("sends the token only when there is one", async () => {
     const g = github({ "/commits": { body: [] } });
     await fetchCommits({ ...query, token: "t" }, g.fn);

@@ -7,8 +7,18 @@ alter table public.submissions
   -- {verifier: {result, score, feedback, model}}. The quiz keeps its result in quizzes.
   add column results jsonb not null default '{}',
   -- When someone may work on it next; a run that grades it moves this forward. Null once decided.
-  add column grade_after timestamptz;
+  add column grade_after timestamptz,
+  -- Runs of the cron that called the AI for it. A run that dies stores nothing else (VER-08).
+  add column grade_tries integer not null default 0;
 create index submissions_grading on public.submissions (grade_after) where verdict is null;
+
+-- What the graders found stays on the server until there is a verdict (VER-09).
+revoke select on public.submissions from authenticated;
+grant select (id, task_id, user_id, attempt_no, submitted_at, kind, storage_path, score, feedback,
+  verdict, verdict_at, verifier) on public.submissions to authenticated;
+
+-- Until then nobody else may call an outside service for this task (VER-14).
+alter table public.tasks add column work_after timestamptz;
 
 alter table public.appeals add column retry_after timestamptz;
 update public.appeals set retry_after = requested_at where result is null;
@@ -23,7 +33,7 @@ alter table public.quizzes
 
 -- GRADING.IMAGE_MAX_BYTES and IMAGE_TYPES (VER-04).
 update storage.buckets
-  set file_size_limit = 2097152, allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp']
+  set file_size_limit = 307200, allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp']
   where id = 'submissions';
 
 -- The active contract of a user with everything the work rules read: the open day, open debts,
@@ -43,7 +53,9 @@ as $$
     where t.date >= (select o.date - 1 from open_day o)
       or t.status not in ('passed', 'failed', 'cancelled')
       or exists (select 1 from public.submissions s left join public.appeals a on a.submission_id = s.id
-        where s.task_id = t.id and (s.verdict is null or (a.id is not null and a.result is null)))
+        where s.task_id = t.id and (s.verdict is null or (a.id is not null and a.result is null)
+          -- An old debt decided lately: the page shows it, and it can be appealed (APL-06).
+          or s.verdict_at >= (select o.starts_at - interval '1 day' from open_day o)))
   )
   select public.contract_json((select c from public.contracts c where c.id = k.id)) || jsonb_build_object(
     'restDays', (select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'date', r.date, 'kind', r.kind,
@@ -171,29 +183,31 @@ end
 $$;
 
 -- Submissions and appeals without a result that nobody is working on. Fresh submissions
--- (after p_fresh) are left to the page that is still open.
-create function public.due_grading(p_now timestamptz, p_fresh timestamptz, p_limit integer)
-returns table (user_id uuid, task_id uuid, attempt_no integer, kind text)
+-- (after p_fresh) are left to the page that is still open. `closing` ones come first: tried before
+-- and handed in by p_overdue, they are decided without the AI (VER-08).
+create function public.due_grading(p_now timestamptz, p_fresh timestamptz, p_overdue timestamptz, p_limit integer)
+returns table (user_id uuid, task_id uuid, attempt_no integer, kind text, closing boolean)
 language sql
 stable
 set search_path = ''
 as $$
-  select x.user_id, x.task_id, x.attempt_no, x.kind from (
-    select s.user_id, s.task_id, s.attempt_no, 'submission' as kind, s.grade_after as due_at, t.contract_id
+  select x.user_id, x.task_id, x.attempt_no, x.kind, x.closing from (
+    select s.user_id, s.task_id, s.attempt_no, 'submission' as kind, s.grade_after as due_at, t.contract_id,
+      s.grade_tries > 0 and s.submitted_at <= p_overdue as closing
     from public.submissions s join public.tasks t on t.id = s.task_id
     where s.verdict is null and s.grade_after <= p_now and s.submitted_at <= p_fresh
     union all
-    select s.user_id, s.task_id, s.attempt_no, 'appeal', a.retry_after, t.contract_id
+    select s.user_id, s.task_id, s.attempt_no, 'appeal', a.retry_after, t.contract_id, false
     from public.appeals a join public.submissions s on s.id = a.submission_id join public.tasks t on t.id = s.task_id
     where a.result is null and a.retry_after <= p_now
   ) x join public.contracts c on c.id = x.contract_id and c.status = 'active'
-  order by x.due_at
+  order by x.closing desc, x.due_at
   limit p_limit;
 $$;
 
 revoke all on function public.load_work(uuid) from public, anon, authenticated;
 revoke all on function public.save_work(uuid, integer, jsonb) from public, anon, authenticated;
-revoke all on function public.due_grading(timestamptz, timestamptz, integer) from public, anon, authenticated;
+revoke all on function public.due_grading(timestamptz, timestamptz, timestamptz, integer) from public, anon, authenticated;
 grant execute on function public.load_work(uuid) to service_role;
 grant execute on function public.save_work(uuid, integer, jsonb) to service_role;
-grant execute on function public.due_grading(timestamptz, timestamptz, integer) to service_role;
+grant execute on function public.due_grading(timestamptz, timestamptz, timestamptz, integer) to service_role;

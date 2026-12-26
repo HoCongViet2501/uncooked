@@ -59,6 +59,10 @@ export const rubricTotal = (
   scores: Partial<Record<string, number>>,
 ): number => criteria.reduce((sum, c) => sum + (c.weight * (scores[c.name] ?? 0)) / 100, 0);
 
+/** VER-04, VER-05: enough points, and the code of the session where one is needed. */
+export const aiVerdict = (score: number, passScore: number, coded: boolean): "pass" | "fail" =>
+  coded && score >= passScore ? "pass" : "fail";
+
 /** VER-08. */
 export const gaveUp = (submittedAt: Instant, now: Instant): boolean =>
   !isBefore(now, addMinutes(submittedAt, GRADING.GIVE_UP_MIN));

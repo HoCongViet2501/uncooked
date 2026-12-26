@@ -409,14 +409,14 @@ isOneToOne: false
                   ]
                 },"submissions": {
                   Row: {
-                    "attempt_no": number,"feedback": string | null,"grade_after": string | null,"id": string,"kind": string | null,"payload": Json | null,"results": NonNullable<Json>,"score": number | null,"storage_path": string | null,"submitted_at": string,"task_id": string,"user_id": string,"verdict": Database["public"]['Enums']["verdict"] | null,"verdict_at": string | null,"verifier": string | null,"verify": NonNullable<Json>
+                    "attempt_no": number,"feedback": string | null,"grade_after": string | null,"grade_tries": number,"id": string,"kind": string | null,"payload": Json | null,"results": NonNullable<Json>,"score": number | null,"storage_path": string | null,"submitted_at": string,"task_id": string,"user_id": string,"verdict": Database["public"]['Enums']["verdict"] | null,"verdict_at": string | null,"verifier": string | null,"verify": NonNullable<Json>
                   }
                   ComputedFields: never
                   Insert: {
-                    "attempt_no": number,"feedback"?: string | null,"grade_after"?: string | null,"id"?: string,"kind"?: string | null,"payload"?: Json | null,"results"?: NonNullable<Json>,"score"?: number | null,"storage_path"?: string | null,"submitted_at": string,"task_id": string,"user_id": string,"verdict"?: Database["public"]['Enums']["verdict"] | null,"verdict_at"?: string | null,"verifier"?: string | null,"verify"?: NonNullable<Json>
+                    "attempt_no": number,"feedback"?: string | null,"grade_after"?: string | null,"grade_tries"?: number,"id"?: string,"kind"?: string | null,"payload"?: Json | null,"results"?: NonNullable<Json>,"score"?: number | null,"storage_path"?: string | null,"submitted_at": string,"task_id": string,"user_id": string,"verdict"?: Database["public"]['Enums']["verdict"] | null,"verdict_at"?: string | null,"verifier"?: string | null,"verify"?: NonNullable<Json>
                   }
                   Update: {
-                    "attempt_no"?: number,"feedback"?: string | null,"grade_after"?: string | null,"id"?: string,"kind"?: string | null,"payload"?: Json | null,"results"?: NonNullable<Json>,"score"?: number | null,"storage_path"?: string | null,"submitted_at"?: string,"task_id"?: string,"user_id"?: string,"verdict"?: Database["public"]['Enums']["verdict"] | null,"verdict_at"?: string | null,"verifier"?: string | null,"verify"?: NonNullable<Json>
+                    "attempt_no"?: number,"feedback"?: string | null,"grade_after"?: string | null,"grade_tries"?: number,"id"?: string,"kind"?: string | null,"payload"?: Json | null,"results"?: NonNullable<Json>,"score"?: number | null,"storage_path"?: string | null,"submitted_at"?: string,"task_id"?: string,"user_id"?: string,"verdict"?: Database["public"]['Enums']["verdict"] | null,"verdict_at"?: string | null,"verifier"?: string | null,"verify"?: NonNullable<Json>
                   }
                   Relationships: [
                     {
@@ -429,14 +429,14 @@ isOneToOne: false
                   ]
                 },"tasks": {
                   Row: {
-                    "acceptance": NonNullable<Json>,"allowed_domains": (string)[],"attempts": number,"cancel_reason": Database["public"]['Enums']["cancel_reason"] | null,"candidate_id": string | null,"contract_id": string,"created_at": string,"date": string,"debt_since": string | null,"difficulty": Database["public"]['Enums']["difficulty"] | null,"due_at": string | null,"id": string,"instructions": NonNullable<Json>,"is_debt": boolean,"model": string | null,"origin_task_id": string | null,"passed_at": string | null,"prompt_version": string | null,"quiz_version": number,"session_code": string | null,"started_at": string | null,"status": Database["public"]['Enums']["task_status"],"task_type": string,"timebox_min": number,"title": string,"user_id": string,"verify": NonNullable<Json>,"why": string | null,"window_id": string | null
+                    "acceptance": NonNullable<Json>,"allowed_domains": (string)[],"attempts": number,"cancel_reason": Database["public"]['Enums']["cancel_reason"] | null,"candidate_id": string | null,"contract_id": string,"created_at": string,"date": string,"debt_since": string | null,"difficulty": Database["public"]['Enums']["difficulty"] | null,"due_at": string | null,"id": string,"instructions": NonNullable<Json>,"is_debt": boolean,"model": string | null,"origin_task_id": string | null,"passed_at": string | null,"prompt_version": string | null,"quiz_version": number,"session_code": string | null,"started_at": string | null,"status": Database["public"]['Enums']["task_status"],"task_type": string,"timebox_min": number,"title": string,"user_id": string,"verify": NonNullable<Json>,"why": string | null,"window_id": string | null,"work_after": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "acceptance"?: NonNullable<Json>,"allowed_domains"?: (string)[],"attempts"?: number,"cancel_reason"?: Database["public"]['Enums']["cancel_reason"] | null,"candidate_id"?: string | null,"contract_id": string,"created_at"?: string,"date": string,"debt_since"?: string | null,"difficulty"?: Database["public"]['Enums']["difficulty"] | null,"due_at"?: string | null,"id"?: string,"instructions"?: NonNullable<Json>,"is_debt"?: boolean,"model"?: string | null,"origin_task_id"?: string | null,"passed_at"?: string | null,"prompt_version"?: string | null,"quiz_version"?: number,"session_code"?: string | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["task_status"],"task_type": string,"timebox_min": number,"title": string,"user_id": string,"verify"?: NonNullable<Json>,"why"?: string | null,"window_id"?: string | null
+                    "acceptance"?: NonNullable<Json>,"allowed_domains"?: (string)[],"attempts"?: number,"cancel_reason"?: Database["public"]['Enums']["cancel_reason"] | null,"candidate_id"?: string | null,"contract_id": string,"created_at"?: string,"date": string,"debt_since"?: string | null,"difficulty"?: Database["public"]['Enums']["difficulty"] | null,"due_at"?: string | null,"id"?: string,"instructions"?: NonNullable<Json>,"is_debt"?: boolean,"model"?: string | null,"origin_task_id"?: string | null,"passed_at"?: string | null,"prompt_version"?: string | null,"quiz_version"?: number,"session_code"?: string | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["task_status"],"task_type": string,"timebox_min": number,"title": string,"user_id": string,"verify"?: NonNullable<Json>,"why"?: string | null,"window_id"?: string | null,"work_after"?: string | null
                   }
                   Update: {
-                    "acceptance"?: NonNullable<Json>,"allowed_domains"?: (string)[],"attempts"?: number,"cancel_reason"?: Database["public"]['Enums']["cancel_reason"] | null,"candidate_id"?: string | null,"contract_id"?: string,"created_at"?: string,"date"?: string,"debt_since"?: string | null,"difficulty"?: Database["public"]['Enums']["difficulty"] | null,"due_at"?: string | null,"id"?: string,"instructions"?: NonNullable<Json>,"is_debt"?: boolean,"model"?: string | null,"origin_task_id"?: string | null,"passed_at"?: string | null,"prompt_version"?: string | null,"quiz_version"?: number,"session_code"?: string | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["task_status"],"task_type"?: string,"timebox_min"?: number,"title"?: string,"user_id"?: string,"verify"?: NonNullable<Json>,"why"?: string | null,"window_id"?: string | null
+                    "acceptance"?: NonNullable<Json>,"allowed_domains"?: (string)[],"attempts"?: number,"cancel_reason"?: Database["public"]['Enums']["cancel_reason"] | null,"candidate_id"?: string | null,"contract_id"?: string,"created_at"?: string,"date"?: string,"debt_since"?: string | null,"difficulty"?: Database["public"]['Enums']["difficulty"] | null,"due_at"?: string | null,"id"?: string,"instructions"?: NonNullable<Json>,"is_debt"?: boolean,"model"?: string | null,"origin_task_id"?: string | null,"passed_at"?: string | null,"prompt_version"?: string | null,"quiz_version"?: number,"session_code"?: string | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["task_status"],"task_type"?: string,"timebox_min"?: number,"title"?: string,"user_id"?: string,"verify"?: NonNullable<Json>,"why"?: string | null,"window_id"?: string | null,"work_after"?: string | null
                   }
                   Relationships: [
                     {
@@ -553,8 +553,8 @@ isOneToOne: false
             }[]
                            },
 "due_grading":
-{ Args: { "p_fresh": string,"p_limit": number,"p_now": string }; Returns: {
-              "attempt_no": number,"kind": string,"task_id": string,"user_id": string
+{ Args: { "p_fresh": string,"p_limit": number,"p_now": string,"p_overdue": string }; Returns: {
+              "attempt_no": number,"closing": boolean,"kind": string,"task_id": string,"user_id": string
             }[]
                            },
 "extend_deadline":

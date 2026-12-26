@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   acceptedSince,
+  aiVerdict,
   appealWon,
   checkCommits,
   checkText,
@@ -107,4 +108,10 @@ describe("scores and decision", () => {
     expect(appealWon(verify, { ai_text: "fail", quiz: "pass" }, "ai_text", "fail")).toBe(false);
     expect(appealWon(verify, { ai_text: "fail", quiz: "fail" }, "ai_text", "pass")).toBe(false);
   });
+});
+
+it("VER-04, VER-05: an AI grade passes with enough points and the right code", () => {
+  expect(aiVerdict(70, 70, true)).toBe("pass");
+  expect(aiVerdict(69.9, 70, true)).toBe("fail");
+  expect(aiVerdict(100, 70, false)).toBe("fail");
 });

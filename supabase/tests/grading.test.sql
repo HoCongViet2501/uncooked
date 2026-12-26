@@ -19,14 +19,22 @@ insert into public.tasks (id, contract_id, user_id, date, task_type, candidate_i
   ('30000000-0000-0000-0000-0000000000d1', '10000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000d1', '2040-01-08', 'exam_explain', 'a:1', 'today', 30, '[{"type": "quiz"}]', 'scheduled', false, null, '2040-01-07T18:00Z'),
   ('30000000-0000-0000-0000-0000000000d2', '10000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000d1', '2040-01-02', 'exam_explain', 'a:2', 'old debt', 30, '[]', 'scheduled', true, '2040-01-02', '2040-01-01T18:00Z'),
   ('30000000-0000-0000-0000-0000000000d3', '10000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000d1', '2040-01-01', 'exam_explain', 'a:3', 'long done', 30, '[]', 'passed', false, null, '2039-12-31T18:00Z'),
-  ('30000000-0000-0000-0000-0000000000d4', '10000000-0000-0000-0000-0000000000d2', '00000000-0000-0000-0000-0000000000d2', '2040-01-08', 'exam_explain', 'a:4', 'ended contract', 30, '[]', 'scheduled', false, null, '2040-01-07T18:00Z');
+  ('30000000-0000-0000-0000-0000000000d4', '10000000-0000-0000-0000-0000000000d2', '00000000-0000-0000-0000-0000000000d2', '2040-01-08', 'exam_explain', 'a:4', 'ended contract', 30, '[]', 'scheduled', false, null, '2040-01-07T18:00Z'),
+  ('30000000-0000-0000-0000-0000000000d5', '10000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000d1', '2040-01-03', 'exam_explain', 'a:5', 'old debt paid today', 30, '[]', 'passed', true, '2040-01-03', '2040-01-02T18:00Z'),
+  ('30000000-0000-0000-0000-0000000000d6', '10000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000d1', '2040-01-03', 'exam_explain', 'a:6', 'old debt paid long ago', 30, '[]', 'passed', true, '2040-01-03', '2040-01-02T18:00Z');
+insert into public.submissions (task_id, user_id, attempt_no, submitted_at, verdict, verdict_at) values
+  ('30000000-0000-0000-0000-0000000000d5', '00000000-0000-0000-0000-0000000000d1', 1, '2040-01-08T12:00Z', 'pass', '2040-01-08T12:05Z'),
+  ('30000000-0000-0000-0000-0000000000d6', '00000000-0000-0000-0000-0000000000d1', 1, '2040-01-04T12:00Z', 'pass', '2040-01-04T12:05Z');
+-- The ended contract has work that was never graded.
+insert into public.submissions (task_id, user_id, attempt_no, submitted_at, grade_after) values
+  ('30000000-0000-0000-0000-0000000000d4', '00000000-0000-0000-0000-0000000000d2', 1, '2040-01-08T12:00Z', '2040-01-08T12:00Z');
 
 -- Loading.
 select is(public.load_work('00000000-0000-0000-0000-0000000000d2'), null, 'EXIT-01: an ended contract has no work');
 select results_eq($$ select t ->> 'title' from jsonb_array_elements(public.load_work('00000000-0000-0000-0000-0000000000d1') -> 'tasks') t order by 1 $$,
-  $$ values ('old debt'), ('today') $$, 'loads the open day and every open debt, not what is long done');
+  $$ values ('old debt'), ('old debt paid today'), ('today') $$, 'APL-06: loads the open day, every open debt and what was decided lately, not what is long done');
 select results_eq($$ select d ->> 'date' from jsonb_array_elements(public.load_work('00000000-0000-0000-0000-0000000000d1') -> 'days') d order by 1 $$,
-  $$ values ('2040-01-02'), ('2040-01-06'), ('2040-01-07'), ('2040-01-08') $$, 'the last days and the days of the loaded tasks');
+  $$ values ('2040-01-02'), ('2040-01-03'), ('2040-01-06'), ('2040-01-07'), ('2040-01-08') $$, 'the last days and the days of the loaded tasks');
 
 -- Saving: start, then hand in.
 create function pg_temp.save(p_revision integer, p_patch jsonb) returns boolean language sql as $$
@@ -54,11 +62,20 @@ select results_eq($$ select s.attempt_no, s.payload ->> 'text', s.verify::text, 
 
 -- What the cron has to finish.
 create function pg_temp.due(p_now timestamptz) returns setof text language sql as $$
-  select d.kind || ' ' || d.attempt_no from public.due_grading(p_now, p_now - interval '1 minute', 1000) d
+  select d.kind || ' ' || d.attempt_no from public.due_grading(p_now, p_now - interval '1 minute', p_now - interval '10 minutes', 1000) d
   where d.task_id = '30000000-0000-0000-0000-0000000000d1' and d.user_id = '00000000-0000-0000-0000-0000000000d1'
 $$;
 select is_empty($$ select pg_temp.due('2040-01-08T13:20:30Z') $$, 'a fresh submission is left to the open page');
 select results_eq($$ select pg_temp.due('2040-01-08T13:21Z') $$, $$ values ('submission 1') $$, 'then the cron takes it');
+select is_empty($$ select 1 from public.due_grading('2040-01-08T14:00Z', '2040-01-08T14:00Z', '2040-01-08T14:00Z', 1000) where user_id = '00000000-0000-0000-0000-0000000000d2' $$,
+  'EXIT-01: work of an ended contract is never due (CLAUDE.md rule 10)');
+create function pg_temp.closing(p_now timestamptz) returns setof boolean language sql as $$
+  select d.closing from public.due_grading(p_now, p_now, p_now - interval '10 minutes', 1000) d where d.task_id = '30000000-0000-0000-0000-0000000000d1'
+$$;
+select results_eq($$ select pg_temp.closing('2040-01-08T13:31Z') $$, $$ values (false) $$, 'VER-08: never tried by the cron, so it is graded');
+update public.submissions set grade_tries = 1 where task_id = '30000000-0000-0000-0000-0000000000d1';
+select results_eq($$ select pg_temp.closing('2040-01-08T13:29Z') $$, $$ values (false) $$, 'VER-08: tried, but it is too early to give up');
+select results_eq($$ select pg_temp.closing('2040-01-08T13:30Z') $$, $$ values (true) $$, 'VER-08: tried and ten minutes old: only to be closed');
 
 -- A failing verdict with a variant, then an appeal that is won.
 select is(pg_temp.save(2, jsonb_build_object('tasks', pg_temp.task('failed', 2),
@@ -91,10 +108,15 @@ select throws_ok($$ select pg_temp.save(5, '{"submissions": [{"taskId": "3000000
 -- Privileges and storage.
 select function_privs_are('public', 'load_work', array['uuid'], r, '{}'::text[], r || ' cannot load work') from unnest(array['anon', 'authenticated']) r;
 select function_privs_are('public', 'save_work', array['uuid', 'integer', 'jsonb'], r, '{}'::text[], r || ' cannot save work') from unnest(array['anon', 'authenticated']) r;
-select function_privs_are('public', 'due_grading', array['timestamptz', 'timestamptz', 'integer'], r, '{}'::text[], r || ' cannot see due grading') from unnest(array['anon', 'authenticated']) r;
+select function_privs_are('public', 'due_grading', array['timestamptz', 'timestamptz', 'timestamptz', 'integer'], r, '{}'::text[], r || ' cannot see due grading') from unnest(array['anon', 'authenticated']) r;
 select table_privs_are('public', 'quizzes', 'authenticated', '{}'::text[], 'quiz answers stay unreadable (rule 6)');
 select results_eq($$ select file_size_limit, allowed_mime_types, public from storage.buckets where id = 'submissions' $$,
-  $$ values (2097152::bigint, '{image/jpeg,image/png,image/webp}'::text[], false) $$, 'VER-04: photos only, at most 2 MB, private');
+  $$ values (307200::bigint, '{image/jpeg,image/png,image/webp}'::text[], false) $$, 'VER-04: photos only, at most 300 KB, private');
+
+select column_privs_are('public', 'submissions', c, 'authenticated', '{}'::text[], 'VER-09: ' || c || ' of a submission is not readable') from unnest(array['results', 'payload']) c;
+select column_privs_are('public', 'submissions', 'verdict', 'authenticated', array['SELECT'], 'the verdict is');
+select is(public.save_work('10000000-0000-0000-0000-0000000000d2', 0, '{"tasks": [], "newTasks": [], "sessions": [], "submissions": [], "ledger": [], "appeals": []}'), false,
+  'EXIT-01: an ended contract takes no writes (CLAUDE.md rule 10)');
 
 select * from finish();
 rollback;

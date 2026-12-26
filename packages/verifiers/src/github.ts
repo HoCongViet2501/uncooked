@@ -50,13 +50,15 @@ export type CommitQuery = {
   author: string;
   since: string;
   until: string;
+  /** Only commits that touch files under this pattern. */
+  pathGlob?: string;
   /** A token without permissions raises the limit from 60 to 5000 requests per hour. */
   token?: string;
 };
 
 /** The author's latest commits in a time range, without merges (VER-02). */
 export async function fetchCommits(
-  { repo, author, since, until, token }: CommitQuery,
+  { repo, author, since, until, pathGlob, token }: CommitQuery,
   fetchFn: typeof fetch = fetch,
 ): Promise<Commit[]> {
   if (!FULL_NAME.test(repo)) return [];
@@ -69,7 +71,15 @@ export async function fetchCommits(
   };
   const url = new URL(`https://api.github.com/repos/${repo}/commits`);
   const per_page = String(GRADING.COMMITS_MAX);
-  url.search = new URLSearchParams({ author, since, until, per_page }).toString();
+  // The folder before the first wildcard; the caller still checks each file with matchesGlob.
+  const path = pathGlob?.split("*")[0]?.replace(/\/$/, "") ?? "";
+  url.search = new URLSearchParams({
+    author,
+    since,
+    until,
+    per_page,
+    ...(path === "" ? {} : { path }),
+  }).toString();
   // 409: the repository has no commit at all.
   const list = await fetchJson(
     "github",

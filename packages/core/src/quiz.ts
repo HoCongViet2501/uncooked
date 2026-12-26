@@ -1,4 +1,4 @@
-import { GRADING } from "@repo/config";
+import { GRADING, RULES } from "@repo/config";
 import { err, ok, type Result } from "./result";
 import { addMillis, addMinutes, isBefore, toMillis } from "./time";
 import type { Instant } from "./types";
@@ -17,10 +17,16 @@ export type QuizRun = {
   questionStartedAt: Instant | null;
 };
 
-/** The window counts from handing in, or from the moment the quiz was ready if that is later. */
+/**
+ * The window counts from handing in, or from the moment the quiz was ready if that is later. It
+ * ends while settlement still waits (SETTLE-07), unless the quiz was ready too late for that.
+ */
 export function quizWindowEnd(submittedAt: Instant, readyAt: Instant): Instant {
   const from = isBefore(submittedAt, readyAt) ? readyAt : submittedAt;
-  return addMinutes(from, GRADING.QUIZ_WINDOW_MIN);
+  const end = addMinutes(from, GRADING.QUIZ_WINDOW_MIN);
+  const settles = addMinutes(submittedAt, RULES.SETTLE_PENDING_GRACE_MIN);
+  const inTime = !isBefore(addMinutes(submittedAt, GRADING.GIVE_UP_MIN), readyAt);
+  return inTime && isBefore(settles, end) ? settles : end;
 }
 
 const closes = (startedAt: Instant, seconds: number): Instant =>

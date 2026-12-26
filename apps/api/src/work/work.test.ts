@@ -6,6 +6,7 @@ import { createApp } from "../app";
 import { parsePlanning } from "../jobs/contract-state";
 import { step3 } from "../test-stubs";
 import type { WorkDeps } from "./deps";
+import { photo } from "./image.test-data";
 import { memoryWorkStore } from "./memory-store";
 import { sweepGrading } from "./sweep";
 
@@ -13,7 +14,7 @@ const USER = "00000000-0000-4000-8000-00000000000a";
 const T1 = "11111111-1111-4111-8111-111111111111";
 const T2 = "22222222-2222-4222-8222-222222222222";
 const TZ = "Asia/Ho_Chi_Minh";
-const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+const JPEG = photo.jpeg(800, 1000);
 
 const contract = {
   contractId: "c1",
@@ -114,6 +115,13 @@ const questions = (n: number, tag: string) =>
   }));
 const down = async () => {
   throw new AiUnavailableError([]);
+};
+/** Every model answered HTTP 400. */
+const badRequest = async () => {
+  throw new AiUnavailableError([{ model: "model-a", reason: "error", status: 400 }]);
+};
+const filtered = async () => {
+  throw new AiUnavailableError([{ model: "model-a", reason: "filtered" }]);
 };
 
 function setup(tasks: ReturnType<typeof row>[]) {
@@ -258,6 +266,33 @@ describe("starting", () => {
     expect(deps.writeTaskQuiz).not.toHaveBeenCalled();
   });
 
+  it("VER-14: many starts at once write one quiz", async () => {
+    const all = await Promise.all(Array.from({ length: 5 }, () => call(`${T2}/start`, {})));
+    expect(deps.writeTaskQuiz).toHaveBeenCalledTimes(1);
+    expect(all.filter((r) => r.status === 200)).toHaveLength(1);
+    expect(all.filter((r) => r.json.error === "QUIZ_NOT_READY")).toHaveLength(4);
+    expect((await call(`${T2}/start`, {})).status).toBe(200);
+  });
+
+  it("VER-13: failing on purpose does not go on forever", async () => {
+    let id = T1;
+    for (let n = 0; n < 30; n++) {
+      expect((await handInText(id)).status).toBe(200);
+      await takeQuiz(id, [1, 1]);
+      id = memory.db.tasks.find((t) => t.originTaskId === id)?.id ?? id;
+    }
+    expect(await call(`${id}/start`, {})).toMatchObject({
+      status: 409,
+      json: { error: "ATTEMPT_LIMIT" },
+    });
+  });
+
+  it("SESS-05: after a voided session the evidence counts from the new start", async () => {
+    setup([row(T1, "exam_explain", { startedAt: at(-60) })]);
+    await call(`${T1}/start`, {});
+    expect(task().startedAt).toBe(at(0));
+  });
+
   it("someone else's task does not exist", async () => {
     expect((await call(`${T1}/start`, {}, "other")).status).toBe(409); // no contract
     expect((await call("33333333-3333-4333-8333-333333333333/start", {})).status).toBe(404);
@@ -308,6 +343,7 @@ describe("evidence", () => {
     now = at(20);
     deps.recentAccepted = async () => [{ slug: "two-sum", at: at(-5) }];
     expect((await call(`${T1}/submit`, {})).json).toEqual({ error: "NOT_ACCEPTED_YET" });
+    now = at(21);
     deps.recentAccepted = async () => [{ slug: "two-sum", at: at(10) }];
     expect((await call(`${T1}/submit`, {})).json.task.status).toBe("submitted");
   });
@@ -322,7 +358,9 @@ describe("evidence", () => {
       status: 503,
       json: { error: "LEETCODE_DOWN" },
     });
+    now = at(1);
     expect((await call(`${T1}/submit`, TEXT)).json).toEqual({ error: "TEXT_TOO_SHORT" });
+    now = at(2);
     const text = "bảng băm ".repeat(40);
     const { json } = await call(`${T1}/submit`, { text, pastedChars: 0 });
     expect(json.task.submission.grading).toEqual(["ai_text"]);
@@ -338,13 +376,15 @@ describe("evidence", () => {
       { sha: "a", files: [file("README.md", 50), file("notes/x.md", 9)] },
     ]);
     expect((await call(`${T1}/submit`, {})).json).toEqual({ error: "COMMIT_NOT_FOUND" });
+    now = at(31);
     deps.commits = vi.fn(async () => [{ sha: "a", files: [file("notes/x.md", 10)] }]);
     expect((await call(`${T1}/submit`, {})).status).toBe(200);
     expect(deps.commits).toHaveBeenCalledWith({
       repo: "alice/log",
       author: "alice",
       since: at(0),
-      until: at(30),
+      until: at(31),
+      pathGlob: "notes/**",
     });
     await call(`${T1}/grade`, {});
     const [input] = vi.mocked(deps.writeTaskQuiz).mock.calls[0] ?? [];
@@ -370,6 +410,71 @@ describe("evidence", () => {
     expect(await refused(path)).toBe("IMAGE_REQUIRED");
     memory.db.images.set(path, JPEG);
     expect((await call(`${T1}/submit`, { imagePath: path })).json.task.status).toBe("submitted");
+  });
+
+  it("VER-04: a photo over the size limit is refused", async () => {
+    setup([row(T1, "exam_solve")]);
+    await call(`${T1}/start`, {});
+    const { path } = (await call(`${T1}/upload`, { type: "image/jpeg" })).json;
+    memory.db.images.set(path, photo.jpeg(800, 1000, 300 * 1024));
+    expect((await call(`${T1}/submit`, { imagePath: path })).json.error).toBe("IMAGE_REQUIRED");
+  });
+
+  it("VER-14: ten upload addresses per task", async () => {
+    setup([row(T1, "exam_solve")]);
+    await call(`${T1}/start`, {});
+    for (let i = 0; i < 10; i++) {
+      const { path } = (await call(`${T1}/upload`, { type: "image/png" })).json;
+      memory.db.images.set(path, JPEG);
+    }
+    expect(await call(`${T1}/upload`, { type: "image/png" })).toMatchObject({
+      status: 409,
+      json: { error: "UPLOAD_LIMIT" },
+    });
+  });
+
+  it("VER-14: LeetCode is asked once in 20 seconds, whatever the user clicks", async () => {
+    setup([row(T1, "lc_solve")]);
+    await call(`${T1}/start`, {});
+    const both = await Promise.all([call(`${T1}/submit`, {}), call(`${T1}/submit`, {})]);
+    expect(both.map((r) => r.json.error).sort()).toEqual(["NOT_ACCEPTED_YET", "TOO_SOON"]);
+    expect(both.map((r) => r.status).sort()).toEqual([422, 429]);
+    now = at(0, 19);
+    expect((await call(`${T1}/submit`, {})).json.error).toBe("TOO_SOON");
+    now = at(0, 20);
+    expect((await call(`${T1}/submit`, {})).json.error).toBe("NOT_ACCEPTED_YET");
+    expect(deps.recentAccepted).toHaveBeenCalledTimes(2);
+  });
+
+  it("VER-02: a commit counts for one task, but again for its second attempt", async () => {
+    setup([row(T1, "hf_model_try"), row(T2, "hf_model_try")]);
+    deps.commits = async () => [
+      { sha: "a", files: [{ path: "notes/x.md", added: 20, patch: "+x" }] },
+    ];
+    for (const minute of [1, 5]) {
+      now = at(minute);
+      await call(`${T1}/start`, {});
+      expect((await call(`${T1}/submit`, {})).status).toBe(200);
+      await call(`${T1}/grade`, {});
+      await takeQuiz(T1, minute === 1 ? [1, 1] : [0, 0]);
+    }
+    expect(task().status).toBe("passed");
+    now = at(10);
+    await call(`${T2}/start`, {});
+    expect((await call(`${T2}/submit`, {})).json).toEqual({ error: "COMMIT_NOT_FOUND" });
+  });
+
+  it("another session has another code: a photo of the old one is not taken over", async () => {
+    setup([row(T1, "exam_solve")]);
+    await call(`${T1}/start`, {});
+    const { path } = (await call(`${T1}/upload`, { type: "image/jpeg" })).json;
+    memory.db.images.set(path, JPEG);
+    memory.db.beforeSave = () => {
+      memory.db.revision += 1;
+      task().sessionCode = "OTHER";
+    };
+    expect((await call(`${T1}/submit`, { imagePath: path })).json.error).toBe("NOT_IN_SESSION");
+    expect(task().attempts).toBe(0);
   });
 });
 
@@ -515,6 +620,123 @@ describe("grading", () => {
     expect(task().status).toBe("passed");
   });
 
+  it("VER-08: a run that died is not repeated: past ten minutes it is closed without AI", async () => {
+    await call(`${T1}/start`, {});
+    await call(`${T1}/submit`, TEXT);
+    // The cron took it, and the Worker was stopped before it could store anything.
+    Object.assign(memory.db.submissions[0] ?? {}, { tries: 1, gradeAfter: at(3) });
+    now = at(10);
+    await sweepGrading(deps);
+    expect(deps.gradeText).not.toHaveBeenCalled();
+    expect(deps.writeTaskQuiz).not.toHaveBeenCalled();
+    expect(task().status).toBe("passed");
+  });
+
+  it("VER-08: requests the user cut off are no reason to skip the grading", async () => {
+    await call(`${T1}/start`, {});
+    await call(`${T1}/submit`, TEXT);
+    const grade = deps.gradeText;
+    deps.gradeText = () => new Promise(() => {}); // never comes back
+    void call(`${T1}/grade`, {});
+    await new Promise((done) => setTimeout(done, 5));
+    deps.gradeText = grade;
+    textScore = 10;
+    now = at(11);
+    await sweepGrading(deps);
+    expect(memory.db.submissions[0]?.results.ai_text?.result).toBe("fail");
+  });
+
+  it("VER-08: a photo no model can open fails, if the AI works at all", async () => {
+    for (const [writeTaskQuiz, status] of [
+      [deps.writeTaskQuiz, "active"],
+      [down, "passed"],
+    ] as const) {
+      setup([row(T1, "exam_solve")]);
+      deps.gradeImage = badRequest;
+      deps.writeTaskQuiz = writeTaskQuiz;
+      now = at(0);
+      await call(`${T1}/start`, {});
+      const { path } = (await call(`${T1}/upload`, { type: "image/jpeg" })).json;
+      memory.db.images.set(path, JPEG);
+      await call(`${T1}/submit`, { imagePath: path });
+      await call(`${T1}/grade`, {});
+      if (status === "active") await takeQuiz(T1, [0, 0]);
+      for (const minute of [5, 11]) {
+        now = at(minute);
+        await sweepGrading(deps);
+      }
+      expect(task().status).toBe(status);
+      if (status === "active")
+        expect((await call(T1)).json.task.submission).toMatchObject({
+          verdict: "fail",
+          verifier: "ai_image",
+          reason: "UNREADABLE",
+        });
+    }
+  });
+
+  it("VER-08: a text that trips a filter fails; its quiz is about the task instead", async () => {
+    deps.gradeText = filtered;
+    const write = deps.writeTaskQuiz;
+    deps.writeTaskQuiz = vi.fn(async (input: TaskQuizInput) =>
+      input.work === null ? write(input) : filtered(),
+    );
+    await handInText();
+    await takeQuiz(T1, [0, 0]);
+    expect((await call(T1)).json.task.submission).toMatchObject({
+      verdict: "fail",
+      reason: "UNREADABLE",
+    });
+  });
+
+  it("VER-07: the quiz of an essay is written from the essay", async () => {
+    await handInText();
+    const [input] = vi.mocked(deps.writeTaskQuiz).mock.calls[0] ?? [];
+    expect(input?.work).toBe(TEXT.text);
+  });
+
+  it("the cron goes on when one item breaks", async () => {
+    setup([row(T1, "exam_explain"), row(T2, "exam_explain")]);
+    for (const id of [T1, T2]) {
+      await call(`${id}/start`, {});
+      await call(`${id}/submit`, TEXT);
+    }
+    now = at(2);
+    const load = memory.store.loadSubmission;
+    deps.work.loadSubmission = async (user, id, n) => {
+      if (id === T1) throw new Error("storage");
+      return load(user, id, n);
+    };
+    await sweepGrading(deps);
+    expect(memory.db.submissions[1]?.results.ai_text?.result).toBe("pass");
+  });
+
+  it("VER-08: in an outage the cron closes what is overdue first, and asks the AI for little", async () => {
+    const id = (n: number) => `44444444-4444-4444-8444-${String(n).padStart(12, "0")}`;
+    const tasks = Array.from({ length: 8 }, (_, i) => row(id(i), "exam_explain"));
+    setup(tasks);
+    for (const t of tasks) {
+      await call(`${t.id}/start`, {});
+      await call(`${t.id}/submit`, TEXT);
+    }
+    deps.gradeText = vi.fn(down);
+    deps.writeTaskQuiz = vi.fn(down);
+    for (const s of memory.db.submissions.slice(3)) s.tries = 1;
+    now = at(12);
+    await sweepGrading(deps);
+    expect(tasks.filter((t) => (task(t.id) as Json).status === "passed")).toHaveLength(5);
+    expect(deps.gradeText).toHaveBeenCalledTimes(1);
+    expect(deps.writeTaskQuiz).not.toHaveBeenCalled(); // the AI was just found to be down
+  });
+
+  it("DEBT-03: an old debt is still there after it was paid", async () => {
+    const debt = { date: "2026-12-01", isDebt: true, debtSince: "2026-12-01" };
+    setup([row(T1, "exam_explain", debt)]);
+    await handInText();
+    await takeQuiz(T1, [0, 0]);
+    expect(await call(T1)).toMatchObject({ status: 200, json: { task: { status: "passed" } } });
+  });
+
   it("DEBT-04: a verdict just after midnight, before the next day exists", async () => {
     now = "2026-12-07T16:50:00.000Z";
     task().attempts = 1;
@@ -580,6 +802,22 @@ describe("quiz", () => {
   });
 });
 
+it("APL-06: an old debt that failed for good can be appealed", async () => {
+  const debt = { date: "2026-12-01", isDebt: true, debtSince: "2026-12-01", attempts: 1 };
+  setup([row(T1, "exam_explain", debt)]);
+  textScore = 10;
+  await handInText();
+  now = at(1);
+  await takeQuiz(T1, [0, 0]);
+  expect(task().status).toBe("failed");
+  textScore = 90;
+  now = at(2);
+  expect((await call(`${T1}/appeal`, {})).json.task).toMatchObject({
+    status: "passed",
+    submission: { appeal: "won" },
+  });
+});
+
 describe("appeals", () => {
   beforeEach(async () => {
     textScore = 10;
@@ -595,7 +833,8 @@ describe("appeals", () => {
     const { json } = await call(`${T1}/appeal`, {});
     expect(json.task).toMatchObject({
       status: "passed",
-      submission: { verdict: "pass", appeal: "won" },
+      // The grade that counts, not the one that was appealed.
+      submission: { verdict: "pass", appeal: "won", score: 80, reason: null },
     });
     expect(vi.mocked(deps.gradeText).mock.calls[1]?.[0].except).toBe("model-a");
     expect(events.at(-1)).toMatchObject({ type: "APPEAL_RESOLVED", won: true });
@@ -616,6 +855,15 @@ describe("appeals", () => {
     now = at(18);
     await sweepGrading(deps);
     expect(task().status).toBe("passed");
+  });
+
+  it("APL-07: the cron closes an appeal that ran out without asking the AI again", async () => {
+    deps.gradeText = vi.fn(down);
+    await call(`${T1}/appeal`, {});
+    now = "2026-12-07T17:16:00.000Z";
+    await sweepGrading(deps);
+    expect(memory.db.appeals[0]?.result).toBe("lost");
+    expect(deps.gradeText).toHaveBeenCalledTimes(1);
   });
 
   it("APL-07: an appeal that ran out is lost and the task starts again", async () => {

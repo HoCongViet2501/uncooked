@@ -1,6 +1,8 @@
+import { AiUnavailableError } from "@repo/ai";
 import { GRADING } from "@repo/config";
 import {
   addMinutes,
+  aiVerdict,
   appealWon,
   applyVerdict,
   codeMatches,
@@ -37,7 +39,14 @@ const ok = <T>(value: T) => ({ ok: true as const, value });
 type AiMethod = VerifyMethod & { type: "ai_text" | "ai_image" };
 const isAi = (m: VerifyMethod): m is AiMethod => m.type === "ai_text" || m.type === "ai_image";
 
-/** One AI verifier on one submission; null if it cannot be graded now (VER-04, VER-05). */
+/** Without a result the AI was out of reach, unless it refused what it was given (VER-08). */
+type Graded = {
+  result: StoredResult | null;
+  refusal: AiUnavailableError["refusal"];
+};
+const UNREADABLE: StoredResult = { result: "fail", reason: "UNREADABLE" };
+
+/** One AI verifier on one submission (VER-04, VER-05). */
 async function gradeWith(
   deps: WorkDeps,
   work: LoadedWork,
@@ -45,7 +54,7 @@ async function gradeWith(
   item: SubmissionItem,
   method: AiMethod,
   except?: string,
-): Promise<StoredResult | null> {
+): Promise<Graded> {
   const rubric = getRubric(method.rubricId);
   if (rubric === undefined) throw new Error(`Unknown rubric ${method.rubricId}`);
   const criteria = rubric.criteria.map(({ name, passHint }) => ({ name, passHint }));
@@ -56,37 +65,36 @@ async function gradeWith(
     locale: work.locale,
     ...(except === undefined ? {} : { except }),
   };
-  try {
-    if (method.type === "ai_text") {
-      const graded = await deps.gradeText({ ...input, text: item.payload.text ?? "" });
-      const score = rubricTotal(rubric.criteria, graded.value.scores);
-      return {
-        result: score >= rubric.passScore ? "pass" : "fail",
+  const graded = (
+    { value, model, promptVersion }: Awaited<ReturnType<WorkDeps["gradeText"]>>,
+    coded: boolean,
+  ): Graded => {
+    const score = rubricTotal(rubric.criteria, value.scores);
+    return {
+      refusal: null,
+      result: {
+        result: aiVerdict(score, rubric.passScore, coded),
         score,
-        feedback: graded.value.feedback,
-        model: graded.model,
-        promptVersion: graded.promptVersion,
-      };
-    }
+        feedback: value.feedback,
+        model,
+        promptVersion,
+        ...(coded ? {} : { reason: "SESSION_CODE" as const }),
+      },
+    };
+  };
+  try {
+    if (method.type === "ai_text")
+      return graded(await deps.gradeText({ ...input, text: item.payload.text ?? "" }), true);
     const data = item.storagePath === null ? null : await deps.work.readImage(item.storagePath);
     const mediaType = data === null ? null : imageType(data);
-    if (data === null || mediaType === null) return null;
-    const graded = await deps.gradeImage({ ...input, image: { data, mediaType } });
-    const score = rubricTotal(rubric.criteria, graded.value.scores);
-    const coded =
-      !method.requireSessionCode ||
-      codeMatches(graded.value.codeSeen, item.payload.sessionCode ?? "");
-    return {
-      result: coded && score >= rubric.passScore ? "pass" : "fail",
-      score,
-      feedback: graded.value.feedback,
-      model: graded.model,
-      promptVersion: graded.promptVersion,
-      ...(coded ? {} : { reason: "SESSION_CODE" as const }),
-    };
+    if (data === null || mediaType === null) return { result: null, refusal: null };
+    const seen = await deps.gradeImage({ ...input, image: { data, mediaType } });
+    const code = item.payload.sessionCode ?? "";
+    return graded(seen, !method.requireSessionCode || codeMatches(seen.value.codeSeen, code));
   } catch (error) {
     deps.log("not graded", { taskId: task.id, verifier: method.type, reason: reasonOf(error) });
-    return null;
+    const refusal = error instanceof AiUnavailableError ? error.refusal : null;
+    return { result: null, refusal };
   }
 }
 
@@ -95,6 +103,39 @@ const handedIn = (item: SubmissionItem): string | null =>
   item.payload.text || item.payload.diff || null;
 
 const earlier = (a: Instant, b: Instant): Instant => (Date.parse(a) <= Date.parse(b) ? a : b);
+
+/** Fills `results` with what the AI finds. True if the quiz is there or not needed. */
+async function askAi(
+  deps: WorkDeps,
+  work: LoadedWork,
+  task: WorkTask,
+  item: SubmissionItem,
+  results: Results,
+  byCron: boolean,
+): Promise<boolean> {
+  const open = item.verify.filter((m) => results[m.type] === undefined);
+  const grading = Promise.all(
+    open.filter(isAi).map(async (method) => ({
+      type: method.type,
+      ...(await gradeWith(deps, work, task, item, method)),
+    })),
+  );
+  const needsQuiz = open.some((m) => m.type === "quiz") && item.quiz === null;
+  const write = () => writeQuiz(deps, work, task, item.attemptNo, handedIn(item));
+  // Someone waits for the page. The cron saves its requests instead: without AI for the grade
+  // there is none for the quiz.
+  const early = needsQuiz && !byCron ? write() : null;
+  const graded = await grading;
+  const down = graded.some((g) => g.result === null && g.refusal === null);
+  const quizReady = !needsQuiz || (await (early ?? (down ? false : write())));
+  for (const { type, result, refusal } of graded) {
+    // HTTP 400 may also be our own mistake. If the AI wrote a quiz, it is not.
+    const refused = refusal === "content" || (refusal === "request" && quizReady);
+    const found = result ?? (refused ? UNREADABLE : null);
+    if (found !== null) results[type] = found;
+  }
+  return quizReady;
+}
 
 /**
  * Works on what a submission still waits for: AI grades and a missing quiz. Only one run at a time
@@ -105,6 +146,7 @@ export async function gradeSubmission(
   userId: string,
   taskId: string,
   attemptNo: number,
+  { byCron = false } = {},
 ): Promise<void> {
   const [work, item] = await Promise.all([
     deps.work.loadWork(userId),
@@ -113,26 +155,21 @@ export async function gradeSubmission(
   const task = work === null ? null : findTask(work.state, taskId);
   if (work === null || task === null || item === null || item.verdict !== null) return;
   const now = deps.now();
-  if (!(await deps.work.claimSubmission(item.id, now, addMinutes(now, GRADING.CLAIM_MIN)))) return;
+  const late = gaveUp(item.submittedAt, now);
+  // A run that dies leaves only this count, so a late second one must not do the same again. Runs
+  // of the page do not count: the user can cut those off.
+  const closing = late && item.tries > 0;
+  const tries = item.tries + (byCron && !closing ? 1 : 0);
+  const until = addMinutes(now, GRADING.CLAIM_MIN);
+  if (!(await deps.work.claimSubmission(item.id, now, until, tries))) return;
 
-  const over = gaveUp(item.submittedAt, now);
   const results: Results = { ...item.results };
-  let quizReady = item.quiz !== null;
-  const skipped: StoredResult = { result: "skipped" };
-  await Promise.all(
-    item.verify.map(async (method) => {
-      if (results[method.type] !== undefined) return;
-      if (isAi(method)) {
-        const graded = await gradeWith(deps, work, task, item, method);
-        if (graded !== null) results[method.type] = graded;
-        else if (over) results[method.type] = skipped;
-      }
-      if (method.type === "quiz" && !quizReady) {
-        quizReady = await writeQuiz(deps, work, task, attemptNo, handedIn(item));
-        if (!quizReady && over) results.quiz = skipped;
-      }
-    }),
-  );
+  const quizReady = closing
+    ? item.quiz !== null
+    : await askAi(deps, work, task, item, results, byCron);
+  if (late)
+    for (const { type } of item.verify)
+      if (type !== "quiz" || !quizReady) results[type] ??= { result: "skipped" };
 
   const at = deps.now();
   const waiting = item.verify.some(
@@ -219,7 +256,8 @@ export async function regrade(
   if (!(await deps.work.claimAppeal(item.id, now, addMinutes(now, GRADING.CLAIM_MIN)))) return;
 
   const first = item.results[method.type]?.model;
-  const graded = await gradeWith(deps, work, task, item, method, first);
+  const { result, refusal } = await gradeWith(deps, work, task, item, method, first);
+  const graded = result ?? (refusal === "content" ? UNREADABLE : null);
   if (graded === null) {
     await deps.work.retryAppeal(item.id, addMinutes(deps.now(), GRADING.APPEAL_RETRY_MIN));
     return;

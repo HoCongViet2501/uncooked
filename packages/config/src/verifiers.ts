@@ -32,7 +32,10 @@ export const GRADING = {
   /** VER-04: letters and digits that cannot be mixed up in handwriting. */
   SESSION_CODE_CHARS: "ACDEFGHJKMNPQRTUVWXY34679",
   SESSION_CODE_LENGTH: 4,
-  IMAGE_MAX_BYTES: 2 * 1024 * 1024,
+  /** A photo is sent on as base64, and a free Worker has about 10 ms of CPU per request. */
+  IMAGE_MAX_BYTES: 300 * 1024,
+  /** Upload addresses per task (VER-14). */
+  UPLOADS_MAX: 10,
   IMAGE_TYPES: ["image/jpeg", "image/png", "image/webp"],
   TEXT_MAX_CHARS: 12_000,
   /** VER-10: words of an explanation that replaces the LeetCode check. */
@@ -47,8 +50,19 @@ export const GRADING = {
   /** After a failed AI call: the next cron run, or for an appeal a little later. */
   RETRY_MIN: 4,
   APPEAL_RETRY_MIN: 15,
-  /** Per cron run; a free Worker may make 50 subrequests in one. */
-  SWEEP_BATCH: 2,
+  /** VER-13: submissions per user in 24 hours. */
+  ATTEMPTS_PER_DAY: 30,
+  /** VER-14: between two looks at LeetCode or GitHub for the same task. */
+  EVIDENCE_WAIT_S: 20,
+  /** VER-14: how long one start may write a quiz before another may. */
+  QUIZ_CLAIM_S: 60,
+  /**
+   * Per cron run; a free Worker may make 50 subrequests in one. An item that calls the AI needs up
+   * to 17, one that is only closed about 7.
+   */
+  SWEEP_AI: 2,
+  SWEEP_AI_BESIDE_CLOSING: 1,
+  SWEEP_CLOSING: 4,
   /** The cron leaves fresh submissions to the page that is still open. */
   SWEEP_DELAY_MIN: 1,
 } as const;
