@@ -12,6 +12,7 @@ Short log of decisions: date, decision, reason. Newest first.
 | Without speed the report says "at this speed never" and gives no date | A date years away looks precise and is not |
 | Leisure time is what the extension counts for the daily budget; `usage_daily.distraction_minutes` stays unused | Only one measure exists. It counts blocked sites, not all browsing |
 | Only numbers are stored, not the sentence | The text follows the language the user picks later |
+| Progress against the roadmap (plan §19) is not in the report | Nothing records that a week of the roadmap is finished, and guessing it from task titles would be made up |
 | No report by email | Plan §16 calls it optional. The free quota belongs to the last warning, and a weekly mail would need a way to turn it off |
 | The report needs an active contract to be opened | Only the record stays open without one (`OUT-06`) |
 

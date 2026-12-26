@@ -337,13 +337,15 @@ Chia làm **M7a** (bước 5 và 6) và **M7b** (bước 7 và 8), mỗi phần 
 
 Chia hai PR: **M14a** thoát và gửi email, **M14b** báo cáo tuần, dự báo, gương thời gian.
 
-- [ ] Báo cáo tuần, dự báo, gương thời gian (M14b)
+- [x] Báo cáo tuần, dự báo, gương thời gian (M14b)
 - [x] Tích hợp dịch vụ email (M14a)
 - [x] Ba luồng thoát (`EXIT-*`, `HB-02`), dùng outbox và bộ lọc thông báo đã làm ở M13 (M14a)
-- [ ] Chạy thật M14a với DB và extension trên máy (Docker bị treo đêm 27/12/2026)
+- [ ] Chạy thật M14a và M14b với DB và extension trên máy (Docker bị treo đêm 27/12/2026)
 - [ ] Gửi thử một email thật (cần tài khoản Resend miễn phí, `EMAIL_API_KEY` và `EMAIL_FROM`)
 
 **Kết quả M14a (27/12/2026):** luật `OUT-01` đến `OUT-11` (rules-spec v3.16). Trang `/app/end` và `/exit`, email last warning gửi trong cron mỗi giờ. Hồ sơ xem được cả khi không có hợp đồng.
+
+**Kết quả M14b (27/12/2026):** luật `REP-01` đến `REP-08` (rules-spec v3.17). Trang `/app/report`; báo cáo lập trong cron mỗi giờ, sau khi Chủ nhật được quyết toán. Chỉ lưu số, không dùng AI.
 
 ---
 
