@@ -22,6 +22,22 @@ export {
   NormalizedGoal,
 } from "./prompts/goal";
 export {
+  buildImageGradePrompt,
+  buildTaskQuizPrompt,
+  buildTextGradePrompt,
+  type Criterion,
+  IMAGE_GRADE_PROMPT_VERSION,
+  type ImageGrade,
+  imageGradeSchema,
+  TASK_QUIZ_PROMPT_VERSION,
+  type TaskQuiz,
+  type TaskQuizInput,
+  TEXT_GRADE_PROMPT_VERSION,
+  type TextGrade,
+  taskQuizSchema,
+  textGradeSchema,
+} from "./prompts/grade";
+export {
   buildOutlinePrompt,
   condensePages,
   documentLocale,

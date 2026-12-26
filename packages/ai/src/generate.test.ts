@@ -219,6 +219,24 @@ describe("generateStructured", () => {
   });
 });
 
+describe("images", () => {
+  it("VER-04: sends the photo with the prompt", async () => {
+    const mock = new MockLanguageModelV4({
+      modelId: "a",
+      doGenerate: async () => text('{"statement":"ok"}'),
+    });
+    await generateStructured({
+      ...request([{ id: "a", model: mock, retries503: 0 }]),
+      images: [{ data: new Uint8Array([1, 2]), mediaType: "image/png" }],
+    });
+    const user = mock.doGenerateCalls[0]?.prompt.find((m) => m.role === "user");
+    expect(user?.content).toMatchObject([
+      { type: "text", text: "p" },
+      { type: "file", mediaType: "image/png" },
+    ]);
+  });
+});
+
 describe("retry after unusable output", () => {
   const run = (chain: ChainModel[]) =>
     generateStructured({

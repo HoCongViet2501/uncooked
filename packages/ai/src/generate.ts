@@ -43,6 +43,8 @@ export type StructuredRequest<T> = {
   schema: z.ZodType<T>;
   system: string;
   prompt: string;
+  /** Photos that belong to the prompt. */
+  images?: { data: Uint8Array; mediaType: string }[];
   /** Output language; Vietnamese output must carry diacritics (S3 found Flash-Lite dropping them). */
   locale: Locale;
   /** Share of text fields that must carry diacritics when locale is "vi" (default: all). */
@@ -117,6 +119,8 @@ export async function generateStructured<T>(
   const attempts: Attempt[] = [];
   // Not validated by the SDK: safeParse below checks the answer against the full schema.
   const output = Output.object({ schema: jsonSchema<unknown>(wireSchema(req.schema)) });
+  const images = (req.images ?? []).map((i) => ({ type: "file" as const, ...i }));
+  const content = [{ type: "text" as const, text: req.prompt }, ...images];
   const sleep = req.sleep ?? defaultSleep;
   const interactive = req.mode === "interactive";
   const timeoutMs = req.timeoutMs ?? (interactive ? AI_INTERACTIVE_TIMEOUT_MS : AI_CALL_TIMEOUT_MS);
@@ -141,7 +145,7 @@ export async function generateStructured<T>(
         const result = await generateText({
           model: entry.model,
           system: req.system,
-          prompt: req.prompt,
+          messages: [{ role: "user", content }],
           output,
           maxRetries: 0,
           abortSignal: controller.signal,
