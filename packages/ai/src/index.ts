@@ -15,3 +15,21 @@ export {
   type GoalPromptInput,
   NormalizedGoal,
 } from "./prompts/goal";
+export {
+  buildOutlinePrompt,
+  condensePages,
+  documentLocale,
+  OUTLINE_PROMPT_VERSION,
+  type Outline,
+  type OutlineChapter,
+  RawOutline,
+  toOutline,
+} from "./prompts/outline";
+export {
+  buildRoadmapPrompt,
+  ROADMAP_PROMPT_VERSION,
+  type Roadmap,
+  type RoadmapPhase,
+  type RoadmapPromptInput,
+  roadmapSchema,
+} from "./prompts/roadmap";

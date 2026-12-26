@@ -215,4 +215,11 @@ describe("looksVietnamese", () => {
       }),
     ).toBe(true);
   });
+
+  it("accepts lists with some English terms when a lower share is asked for", () => {
+    const topics = ["Cây nhị phân tìm kiếm", "Binary search tree", "Đồ thị có hướng"];
+    expect(looksVietnamese(topics)).toBe(false);
+    expect(looksVietnamese(topics, 0.5)).toBe(true);
+    expect(looksVietnamese(["Cay nhi phan", "Do thi co huong", "Quy hoạch động"], 0.5)).toBe(false);
+  });
 });

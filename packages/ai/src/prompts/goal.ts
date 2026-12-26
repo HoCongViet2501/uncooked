@@ -1,5 +1,6 @@
 import { APP_NAME, type Locale, RULES } from "@repo/config";
 import { z } from "zod";
+import { data, LANGUAGE } from "./shared";
 
 export const GOAL_PROMPT_VERSION = "goal-normalize@2";
 
@@ -27,18 +28,11 @@ export type GoalPromptInput = {
   locale: Locale;
 };
 
-const LANGUAGE: Record<Locale, string> = { vi: "Vietnamese (with full diacritics)", en: "English" };
-
 /** Calendar arithmetic on a YYYY-MM-DD label (UTC, so no DST effects). */
 function plusDays(date: string, days: number): string {
   const d = new Date(`${date}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
-}
-
-/** Neutralise tags so user text cannot close or open a data block. */
-function data(text: string): string {
-  return text.replace(/[<>]/g, (c) => (c === "<" ? "‹" : "›"));
 }
 
 export function buildGoalPrompt(input: GoalPromptInput): { system: string; prompt: string } {

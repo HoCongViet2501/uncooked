@@ -37,6 +37,8 @@ export type StructuredRequest<T> = {
   prompt: string;
   /** Output language; Vietnamese output must carry diacritics (S3 found Flash-Lite dropping them). */
   locale: Locale;
+  /** Share of text fields that must carry diacritics when locale is "vi" (default: all). */
+  vietnameseShare?: number;
   promptVersion: string;
   sleep?: (ms: number) => Promise<void>;
   /**
@@ -72,12 +74,14 @@ const MIN_WORDS_TO_JUDGE = 3;
 /**
  * True if every text field long enough to judge reads as Vietnamese with diacritics. S3 found
  * Flash-Lite dropping marks in whole fields, so one marked character elsewhere is not enough.
+ * Lists that may hold English terms (outlines, roadmaps) pass a lower share of marked fields.
  */
-export function looksVietnamese(value: unknown): boolean {
-  return strings(value).every((field) => {
-    const words = field.match(WORDS) ?? [];
-    return words.length < MIN_WORDS_TO_JUDGE || VIETNAMESE_MARKS.test(field);
-  });
+export function looksVietnamese(value: unknown, minShare = 1): boolean {
+  const judged = strings(value).filter(
+    (field) => (field.match(WORDS) ?? []).length >= MIN_WORDS_TO_JUDGE,
+  );
+  const marked = judged.filter((field) => VIETNAMESE_MARKS.test(field));
+  return marked.length >= judged.length * minShare;
 }
 
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -129,7 +133,7 @@ export async function generateStructured<T>(
         const parsed = req.schema.safeParse(result.output);
         if (!parsed.success) {
           attempts.push({ model: entry.id, reason: "invalid_output" });
-        } else if (req.locale === "vi" && !looksVietnamese(parsed.data)) {
+        } else if (req.locale === "vi" && !looksVietnamese(parsed.data, req.vietnameseShare)) {
           attempts.push({ model: entry.id, reason: "language" });
         } else {
           req.onResult?.({ model: entry.id, attempts });
