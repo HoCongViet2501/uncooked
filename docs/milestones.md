@@ -257,9 +257,13 @@ Chia làm **M7a** (bước 5 và 6) và **M7b** (bước 7 và 8), mỗi phần 
 
 **Phụ thuộc:** M9, M2b
 
-- [ ] Danh sách hôm nay (nợ xếp đầu), bắt đầu, nộp, quiz, khiếu nại
-- [ ] Trang nợ và hồ sơ kỷ luật
-- [ ] API gọi core cho mọi luật; không có logic nghiệp vụ trong route handler
+- [x] Danh sách hôm nay (nợ xếp đầu), bắt đầu, nộp, quiz, khiếu nại
+- [x] Trang nợ và hồ sơ kỷ luật
+- [x] API gọi core cho mọi luật; không có logic nghiệp vụ trong route handler
+
+**Kết quả (27/12/2026):** luật `BOARD-01` đến `BOARD-07` (rules-spec v3.11); API `GET /me/state`, `GET /me/record`; trang `/app`, `/app/tasks/:id`, `/app/record`. Đã chạy thật trên trình duyệt với Gemini gói free: bài viết đạt, quiz tiếp tục sau khi tải lại trang và tự gửi câu đã chọn khi hết giờ, ảnh 5,5 MB thu còn 194 KB, trượt hai lượt thành nợ và có order thay thế, khiếu nại thua, phiên quá giờ. Chưa thử chụp bằng điện thoại thật và chưa thử với tài khoản LeetCode thật.
+
+**Ghi chú cho milestone sau:** M11: `/me/state` là dữ liệu cho trang web, extension cần bản chụp riêng để tính offline. M13: mở khẩn cấp, ngày nghỉ và đổi hợp đồng chưa có trên web. M14: user không còn hợp đồng `active` chưa mở được trang hồ sơ, dù API vẫn trả về. Câu `why` do AI viết đôi khi lộ chữ kỹ thuật ("matching candidate …"), cần sửa prompt lập kế hoạch.
 
 ---
 

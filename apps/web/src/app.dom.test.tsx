@@ -410,7 +410,7 @@ describe("working on a task", () => {
     expect(button("Hand in").disabled).toBe(true);
     pick("slow.jpg");
     await see("Preparing the photo.");
-    pick("page.jpg");
+    pick("second-page.jpg");
     await enabled("Hand in");
     await settle(); // The first one is ready now, and must not take the place of the second.
     for (const times of [1, 2]) {
@@ -418,7 +418,7 @@ describe("working on a task", () => {
       await vi.waitFor(() => expect(count("POST /tasks/t1/submit")).toBe(times));
       await enabled("Hand in");
     }
-    expect(uploads.map((b) => b.size)).toEqual(["page.jpg".length]);
+    expect(uploads.map((b) => b.size)).toEqual(["second-page.jpg".length]);
     expect(bodies("POST /tasks/t1/upload")).toEqual([{ type: "image/jpeg" }]);
     expect(bodies("POST /tasks/t1/submit")[1]).toEqual({ imagePath: "u/t1/1.jpg" });
   });
