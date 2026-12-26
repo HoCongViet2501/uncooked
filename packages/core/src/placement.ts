@@ -26,6 +26,12 @@ export function placementOpen(run: PlacementRun, now: Instant): boolean {
   return toMillis(now) <= toMillis(run.startedAt) + limit;
 }
 
+/** Whole seconds until the time limit, without the grace period; 0 once it has passed. */
+export function placementSecondsLeft(run: PlacementRun, now: Instant): number {
+  const left = toMillis(run.startedAt) + run.minutes * MS_PER_MINUTE - toMillis(now);
+  return Math.max(0, Math.ceil(left / MS_PER_SECOND));
+}
+
 /** Names below `limit`, lowest value first; equal values keep their order. */
 function weakest(values: [name: string, value: number][], limit: number): string[] {
   return values
@@ -64,6 +70,26 @@ export function scorePlacementQuiz(
     weakAreas: weakest(shares, PLACEMENT.WEAK_RATIO),
     correct,
     total: items.length,
+  };
+}
+
+/**
+ * ONB-09: options in random order; models put the correct one first too often. `random` returns
+ * numbers in [0, 1).
+ */
+export function shuffleOptions<T extends { options: string[]; answer: number }>(
+  question: T,
+  random: () => number,
+): T {
+  const order = question.options.map((_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [order[i], order[j]] = [order[j] as number, order[i] as number];
+  }
+  return {
+    ...question,
+    options: order.map((i) => question.options[i] as string),
+    answer: order.indexOf(question.answer),
   };
 }
 

@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createApp, type Deps } from "./app";
 import type { SourcesStore } from "./sources-store";
 import type { Draft, OnboardingStore, ProfileStore } from "./store";
+import { step3 } from "./test-stubs";
 
 const USER = "00000000-0000-0000-0000-00000000000a";
 const NOW = "2026-12-26T02:00:00.000Z";
@@ -39,7 +40,7 @@ beforeEach(() => {
   calls = [];
   active = false;
   draft = { id: "c1", playbookSlug: "student-exam", playbookVersion: 1, goal: GOAL };
-  state = { connections: [], materials: [], roadmap: [] };
+  state = { connections: [], materials: [], roadmap: [], placementDone: false };
   file = new Uint8Array([1]);
   const profile: Profile = {
     displayName: null,
@@ -95,6 +96,13 @@ beforeEach(() => {
     },
   };
   deps = {
+    ...step3,
+    placements: {
+      ...step3.placements,
+      deletePlacement: async () => {
+        state.placementDone = false;
+      },
+    },
     allowedOrigin: "http://localhost:5173",
     verifyToken: async (t) => (t === "good" ? USER : null),
     store,
@@ -427,5 +435,30 @@ describe("POST /onboarding/roadmap", () => {
     };
     expect((await request("POST", "/roadmap")).body).toEqual({ error: "DRAFT_CHANGED" });
     expect(state.roadmap).toEqual([]);
+  });
+});
+
+describe("ONB-07: what removes the placement", () => {
+  beforeEach(() => {
+    state.placementDone = true;
+  });
+
+  it("ONB-07: another LeetCode account does, the same one does not", async () => {
+    if (draft) draft = { ...draft, playbookSlug: "dev-leetcode" };
+    state.connections = [
+      { provider: "leetcode", username: "ALICE", verified: true, code: null, repo: null },
+    ];
+    await request("POST", "/connections/leetcode", { username: "alice" });
+    expect(state.placementDone).toBe(true);
+    await request("POST", "/connections/leetcode", { username: "bob" });
+    expect(state.placementDone).toBe(false);
+  });
+
+  it("ONB-07: removing outlined material does, rebuilding the roadmap does not", async () => {
+    state.materials = [outlined()];
+    expect((await request("POST", "/roadmap")).body).toMatchObject({ step: "schedule" });
+    expect(state.placementDone).toBe(true);
+    await request("DELETE", "/materials/m1");
+    expect(state.placementDone).toBe(false);
   });
 });

@@ -45,14 +45,14 @@ isOneToOne: false
                   ]
                 },"assessments": {
                   Row: {
-                    "contract_id": string | null,"created_at": string,"id": string,"items": NonNullable<Json>,"kind": string,"result": Json | null,"user_id": string
+                    "contract_id": string | null,"created_at": string,"id": string,"items": NonNullable<Json>,"kind": string,"model": string | null,"prompt_version": string | null,"result": Json | null,"started_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "contract_id"?: string | null,"created_at"?: string,"id"?: string,"items": NonNullable<Json>,"kind": string,"result"?: Json | null,"user_id": string
+                    "contract_id"?: string | null,"created_at"?: string,"id"?: string,"items": NonNullable<Json>,"kind": string,"model"?: string | null,"prompt_version"?: string | null,"result"?: Json | null,"started_at"?: string,"user_id": string
                   }
                   Update: {
-                    "contract_id"?: string | null,"created_at"?: string,"id"?: string,"items"?: NonNullable<Json>,"kind"?: string,"result"?: Json | null,"user_id"?: string
+                    "contract_id"?: string | null,"created_at"?: string,"id"?: string,"items"?: NonNullable<Json>,"kind"?: string,"model"?: string | null,"prompt_version"?: string | null,"result"?: Json | null,"started_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {

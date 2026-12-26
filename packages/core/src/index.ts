@@ -77,7 +77,9 @@ export {
   pickProblem,
   placementFromStats,
   placementOpen,
+  placementSecondsLeft,
   scorePlacementQuiz,
+  shuffleOptions,
   solvedInTime,
 } from "./placement";
 export {

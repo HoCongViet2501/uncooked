@@ -13,6 +13,9 @@ Short log of decisions: date, decision, reason. Newest first.
 | The timed problem comes from a fixed list of free easy problems and skips the user's recent accepted ones | The problem pool is M8; the LLM never picks URLs or ids (rule 4) |
 | A missing or late AC lowers the level by one step instead of failing the step | The step must always end with a level |
 | The core tag list and the easy problems live in `packages/playbooks`, outside the versioned playbook | They are content, not rules, and published playbook versions stay unchanged |
+| The level stays in `assessments.result` while the contract is a draft; signing (M7) copies it to `contracts.level` | Two copies could disagree when the goal changes during a submit |
+| Quiz options are shuffled in code | Live run: Flash-Lite put the correct option first in 24 of 25 questions |
+| Topics come from the outlined chapters, or from the roadmap phases for playbooks without material; at most 40, sampled evenly | Weak areas must name something the planner can use |
 | Changing the goal, an outlined material or the LeetCode account removes the placement; rebuilding the roadmap does not | The questions come from the goal and the material, not from the roadmap |
 
 ## 2026-12-26 — M6b review fixes

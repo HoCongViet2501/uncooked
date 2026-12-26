@@ -2,6 +2,7 @@ import type { Profile } from "@repo/core";
 import type { Database } from "@repo/db";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { deletePlacement } from "./placement-store";
 
 /** Data access for profile routes; faked in unit tests (no network). */
 export type ProfileStore = {
@@ -97,7 +98,7 @@ export type OnboardingStore = {
   /** Replaces any existing draft (its onboarding data cascades away). */
   startDraft(userId: string, playbookSlug: string, playbookVersion: number): Promise<Draft>;
   /**
-   * Also removes the roadmap, which was built for the old goal (ONB-03). False if no draft row
+   * Also removes the roadmap and the placement, built for the old goal (ONB-03, ONB-07). False if no draft row
    * matched (it was replaced or signed meanwhile).
    */
   saveGoal(userId: string, draftId: string, goal: StoredGoal): Promise<boolean>;
@@ -177,17 +178,18 @@ export function supabaseOnboardingStore(db: ServiceClient): OnboardingStore {
       return { id: data.id, playbookSlug, playbookVersion, goal: null };
     },
     async saveGoal(userId, draftId, goal) {
-      // Before and after: a failed delete must not leave the new goal with the old roadmap, and
-      // a roadmap saved in between was built for the old goal.
-      const clearRoadmap = async () => {
+      // Before and after: a failed delete must not leave the new goal with the old roadmap
+      // or placement, and anything saved in between was built for the old goal.
+      const clearDerived = async () => {
         const { error } = await db
           .from("roadmap_weeks")
           .delete()
           .eq("contract_id", draftId)
           .eq("user_id", userId);
         if (error) throw error;
+        await deletePlacement(db, userId, draftId);
       };
-      await clearRoadmap();
+      await clearDerived();
       const { data, error } = await db
         .from("contracts")
         .update({ goal, deadline: goal.deadline })
@@ -197,7 +199,7 @@ export function supabaseOnboardingStore(db: ServiceClient): OnboardingStore {
         .select("id");
       if (error) throw error;
       if (data.length === 0) return false;
-      await clearRoadmap();
+      await clearDerived();
       return true;
     },
   };

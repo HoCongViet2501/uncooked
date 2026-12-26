@@ -4,7 +4,9 @@ import {
   pickProblem,
   placementFromStats,
   placementOpen,
+  placementSecondsLeft,
   scorePlacementQuiz,
+  shuffleOptions,
   solvedInTime,
 } from "./placement";
 
@@ -24,6 +26,13 @@ describe("placement", () => {
     expect(open(T)).toBe(true);
     expect(open("2026-12-26T02:10:30.000Z")).toBe(true);
     expect(open("2026-12-26T02:10:30.001Z")).toBe(false);
+  });
+
+  it("ONB-08: shows the seconds left without the grace period", () => {
+    const left = (now: string) => placementSecondsLeft({ startedAt: T, minutes: 10 }, now);
+    expect(left(T)).toBe(600);
+    expect(left("2026-12-26T02:09:59.500Z")).toBe(1);
+    expect(left("2026-12-26T02:10:20.000Z")).toBe(0);
   });
 
   it("ONB-09: the share of correct answers sets the level at both boundaries", () => {
@@ -99,5 +108,22 @@ describe("placement", () => {
     expect(pickProblem(pool, ["a"], 0)).toBe("b");
     expect(pickProblem(pool, ["a"], 0.99)).toBe("c");
     expect(pickProblem(pool, pool, 0.5)).toBe("b");
+  });
+
+  it("ONB-09: options are shuffled and the answer follows its option", () => {
+    const question = { options: ["right", "b", "c", "d"], answer: 0 };
+    const seen = new Set<number>();
+    for (let i = 0; i < 24; i++) {
+      let n = i;
+      const shuffled = shuffleOptions(question, () => {
+        n = (n * 7 + 3) % 24;
+        return (n + 0.5) / 24;
+      });
+      expect(shuffled.options[shuffled.answer]).toBe("right");
+      expect([...shuffled.options].sort()).toEqual([...question.options].sort());
+      seen.add(shuffled.answer);
+    }
+    expect([...seen].sort()).toEqual([0, 1, 2, 3]);
+    expect(question.options[0]).toBe("right");
   });
 });

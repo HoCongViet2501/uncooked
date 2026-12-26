@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { buildPlacementPrompt, type PlacementPromptInput, placementSchema } from "./placement";
+import {
+  buildPlacementPrompt,
+  type PlacementPromptInput,
+  placementSchema,
+  sampleTopics,
+} from "./placement";
 
 const question = (over: object = {}) => ({
   topicId: "t1",
@@ -39,6 +44,15 @@ describe("placement schema", () => {
 });
 
 describe("placement prompt", () => {
+  it("samples long outlines evenly instead of cutting the end", () => {
+    const topics = Array.from({ length: 200 }, (_, i) => i);
+    const sample = sampleTopics(topics);
+    expect(sample).toHaveLength(40);
+    expect(sample[1]).toBe(5);
+    expect(sample.at(-1)).toBe(195);
+    expect(sampleTopics([1, 2])).toEqual([1, 2]);
+  });
+
   it("asks for the count, lists topics by id and keeps user text as data", () => {
     const { system, prompt } = buildPlacementPrompt(input);
     expect(system).toContain("exactly 15 multiple-choice questions");

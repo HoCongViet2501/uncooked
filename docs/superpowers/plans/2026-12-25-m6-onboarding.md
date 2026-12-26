@@ -159,7 +159,7 @@ Luật: `ONB-04` (bước `schedule`), `ONB-07` đến `ONB-10`. Quyết định
 - [ ] pgTAP RED rồi migration: `assessments` có `started_at`, `model`, `prompt_version`; tối đa một `placement` cho mỗi hợp đồng. Sinh type.
 
 ### Task 17: API
-- [ ] `placement-store.ts`, `routes/placement.ts`: `GET /onboarding/placement`, `POST /onboarding/placement`, `POST /onboarding/placement/submit`. Ghi `contracts.level`. Xóa bài cũ theo `ONB-07`.
+- [ ] `placement-store.ts`, `routes/placement.ts`: `GET /onboarding/placement`, `POST /onboarding/placement`, `POST /onboarding/placement/submit`. Trình độ nằm trong `assessments.result`, chép sang `contracts.level` khi ký (M7). Xóa bài cũ theo `ONB-07`.
 
 ### Task 18: Web
 - [ ] `/onboarding/placement`: giới thiệu, quiz có đồng hồ, bài LeetCode có đồng hồ, kết quả. `stepPath` cho `placement`. Chuỗi vi, en.

@@ -25,13 +25,18 @@ import { createMiddleware } from "hono/factory";
 import { z } from "zod";
 import type { AuthVariables } from "../auth";
 import type { PdfText } from "../pdf";
+import type { PlacementStore } from "../placement-store";
 import type { Material, SourcesStore } from "../sources-store";
 import type { Draft, OnboardingStore, ProfileStore, StoredGoal } from "../store";
 
-export type SourcesDeps = {
+/** What every step after the goal needs to load the caller's draft. */
+export type DraftDeps = {
   store: ProfileStore;
   onboarding: OnboardingStore;
   sources: SourcesStore;
+};
+export type SourcesDeps = DraftDeps & {
+  placements: PlacementStore;
   now: () => string;
   newCode: () => string;
   leetcodeProfile: (username: string) => Promise<LeetcodeProfile | null>;
@@ -47,11 +52,15 @@ export type SourcesDeps = {
   planRoadmap: (input: RoadmapPromptInput) => Promise<StructuredResult<Roadmap>>;
 };
 
-type Sources = Awaited<ReturnType<SourcesStore["getSources"]>>;
+export type Sources = Awaited<ReturnType<SourcesStore["getSources"]>>;
 type ConfirmedDraft = Draft & { goal: StoredGoal };
-type Variables = AuthVariables & { draft: ConfirmedDraft; playbook: Playbook; profile: Profile };
+export type DraftVariables = AuthVariables & {
+  draft: ConfirmedDraft;
+  playbook: Playbook;
+  profile: Profile;
+};
 
-const outlined = (materials: Material[]) => materials.filter((m) => m.outline !== null);
+export const outlined = (materials: Material[]) => materials.filter((m) => m.outline !== null);
 
 /** ONB-04 progress of a draft whose goal is confirmed or not. */
 export function progress(draft: Draft, playbook: Playbook, sources: Sources) {
@@ -63,6 +72,7 @@ export function progress(draft: Draft, playbook: Playbook, sources: Sources) {
     goalConfirmed: draft.goal?.confirmed ?? false,
     missing,
     roadmapWeeks: sources.roadmap.length,
+    placementDone: sources.placementDone,
   });
   return { missing, step };
 }
@@ -97,12 +107,9 @@ const MaterialBody = z.strictObject({
   domains: z.array(z.string().trim().toLowerCase().pipe(Hostname)).max(MATERIAL_LIMITS.MAX_DOMAINS),
 });
 
-/** Plan §7 step 3. Handlers parse, call core, packages/ai or packages/verifiers, write (rule 2). */
-export function sourcesRoutes(deps: SourcesDeps) {
-  type C = Context<{ Variables: Variables }>;
-
-  /** Every step 3 route works on the caller's own draft with a confirmed goal (ONB-03). */
-  const confirmedDraft = createMiddleware<{ Variables: Variables }>(async (c, next) => {
+/** Steps 3 and 4 work on the caller's own draft with a confirmed goal (ONB-03). */
+export const confirmedDraft = (deps: DraftDeps) =>
+  createMiddleware<{ Variables: DraftVariables }>(async (c, next) => {
     const userId = c.get("userId");
     const [draft, profile, active] = await Promise.all([
       deps.onboarding.getDraft(userId),
@@ -121,7 +128,18 @@ export function sourcesRoutes(deps: SourcesDeps) {
     await next();
   });
 
+/** Plan §7 step 3. Handlers parse, call core, packages/ai or packages/verifiers, write (rule 2). */
+export function sourcesRoutes(deps: SourcesDeps) {
+  type C = Context<{ Variables: DraftVariables }>;
+
   const load = (c: C) => deps.sources.getSources(c.get("userId"), c.get("draft").id);
+
+  /** The roadmap and the placement test were built from other material (ONB-07). */
+  async function sourcesChanged(c: C) {
+    const [userId, draftId] = [c.get("userId"), c.get("draft").id];
+    await deps.sources.clearRoadmap(userId, draftId);
+    await deps.placements.deletePlacement(userId, draftId);
+  }
 
   /** The state of step 3 after a request; the web app renders only this. */
   async function view(c: C) {
@@ -136,8 +154,8 @@ export function sourcesRoutes(deps: SourcesDeps) {
     });
   }
 
-  return new Hono<{ Variables: Variables }>()
-    .use("*", confirmedDraft)
+  return new Hono<{ Variables: DraftVariables }>()
+    .use("*", confirmedDraft(deps))
     .get("/sources", view)
     .post("/connections/leetcode", async (c) => {
       const body = LeetcodeBody.safeParse(await c.req.json().catch(() => undefined));
@@ -163,6 +181,8 @@ export function sourcesRoutes(deps: SourcesDeps) {
           },
           deps.now(),
         );
+        // ONB-07: the statistics were those of the other account.
+        await deps.placements.deletePlacement(c.get("userId"), c.get("draft").id);
       }
       return view(c);
     })
@@ -267,8 +287,7 @@ export function sourcesRoutes(deps: SourcesDeps) {
         source: { model: result.model, promptVersion: result.promptVersion },
       });
       if (!saved) return c.json({ error: "MATERIAL_NOT_FOUND" }, 404);
-      // The roadmap was built without this material.
-      await deps.sources.clearRoadmap(userId, c.get("draft").id);
+      await sourcesChanged(c);
       return view(c);
     })
     .delete("/materials/:id", async (c) => {
@@ -276,7 +295,7 @@ export function sourcesRoutes(deps: SourcesDeps) {
       if (material === undefined) return c.json({ error: "MATERIAL_NOT_FOUND" }, 404);
       const userId = c.get("userId");
       await deps.sources.removeMaterial(userId, material);
-      if (material.outline !== null) await deps.sources.clearRoadmap(userId, c.get("draft").id);
+      if (material.outline !== null) await sourcesChanged(c);
       return view(c);
     })
     .post("/roadmap", async (c) => {
