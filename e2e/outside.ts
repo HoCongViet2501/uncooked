@@ -1,12 +1,14 @@
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import { z } from "zod";
 
-/** The outside world of one run: LeetCode, the AI and the sites that get blocked. */
+/** The outside world of one run: LeetCode, the AI, the mail service and the sites that get blocked. */
 export const outside = {
   aboutMe: "",
   /** Slugs that LeetCode shows as accepted, with the time in seconds. */
   accepted: [] as { titleSlug: string; timestamp: string }[],
   goal: { statement: "", metric: "", target: "", deadline: "" },
+  /** What the app gave the mail service to send. */
+  mails: [] as unknown[],
   /** Hosts that were asked for something this file does not know. */
   unknown: [] as string[],
 };
@@ -96,6 +98,10 @@ export async function openOutside(port: number): Promise<Server> {
         candidates: [{ content: { role: "model", parts }, finishReason: "STOP" }],
         usageMetadata: { promptTokenCount: 1, candidatesTokenCount: 1, totalTokenCount: 2 },
       });
+    }
+    if (host === "api.resend.com") {
+      outside.mails.push(JSON.parse(body));
+      return reply(200, { id: "mail" });
     }
     outside.unknown.push(host);
     reply(404, {});

@@ -9,6 +9,8 @@ const vars = {
   OUTSIDE_ORIGIN: `http://127.0.0.1:${OUTSIDE_PORT}`,
   // Not a key: the "AI" is e2e/outside.ts.
   GEMINI_API_KEY: "e2e",
+  EMAIL_API_KEY: "e2e",
+  EMAIL_FROM: "chef@uncooked.local",
 };
 const publicEnv = {
   VITE_SUPABASE_URL: API_URL,

@@ -21,6 +21,7 @@ type Runtime = {
 };
 declare const chrome: {
   runtime?: Runtime;
+  management: { uninstallSelf: () => Promise<void> };
   developerPrivate: {
     updateProfileConfiguration: (o: object) => Promise<void>;
     updateExtensionConfiguration: (o: object) => Promise<void>;
@@ -302,12 +303,54 @@ test("the week that ended has a report", async () => {
 
 test("ending the contract opens everything at once and keeps the record", async () => {
   await page.goto(`${APP}/app/end`);
-  await see("30 days:");
+  await see("2 orders cooked, 2 owed.");
   await page.fill("#phrase", "end contract");
   await button("End the contract").click();
   await page.waitForURL(`${APP}/app/record`);
   await see("Contract abandoned");
   expect(sql(`select status from public.contracts where user_id = '${userId}'`)).toBe("terminated");
   expect(await blocked("listed.test")).toBe(false);
+});
+
+/** The contract as it was before it ended, for another way out. */
+const backInForce = () =>
+  sql(
+    `update public.contracts set status = 'active', last_warning_sent_at = null where user_id = '${userId}'`,
+  );
+
+test("a browser that stays silent ends the contract, with exactly one mail", async () => {
+  backInForce();
+  daysPass(userId, 4);
+  await catchUp();
+  // The server was up all that time: every day was planned and settled when it was due.
+  sql(
+    `update public.day_plans set planned_at = starts_at, settled_at = ends_at + interval '2 minutes' where user_id = '${userId}' and settled_at is not null`,
+  );
+  await runCron("hourly");
+  expect(sql(`select status from public.contracts where user_id = '${userId}'`)).toBe("abandoned");
+  await runCron("hourly");
+  expect(outside.mails).toEqual([
+    expect.objectContaining({ to: [EMAIL], subject: expect.any(String), text: expect.any(String) }),
+  ]);
+  await page.goto(`${APP}/app/record`);
+  await see("Contract abandoned");
+});
+
+test("removing the extension opens the last warning and ends the contract", async () => {
+  backInForce();
+  await page.goto(`${APP}/app`);
+  await expect.poll(() => ask("hello")).toMatchObject({ userId });
+  await expect.poll(() => ask("sync")).not.toBe("no answer");
+  const opened = context.waitForEvent("page");
+  const [worker] = context.serviceWorkers();
+  await worker?.evaluate(() => chrome.management.uninstallSelf()).catch(() => undefined);
+  page = await opened;
+  await see("Extension removed");
+  await see("2 orders cooked");
+  expect(page.url()).toBe(`${APP}/exit`);
+  expect(sql(`select status from public.contracts where user_id = '${userId}'`)).toBe("terminated");
+  // Two mails would mean that leaving is followed by more of them.
+  await runCron("hourly");
+  expect(outside.mails).toHaveLength(1);
   expect(outside.unknown.filter((h) => !/huggingface\.co|api\.github\.com/.test(h))).toEqual([]);
 });
