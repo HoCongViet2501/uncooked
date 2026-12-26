@@ -11,10 +11,12 @@ export const PLANNER = {
   GUARD_LEAD_MIN: 10,
   /** A run that starts planning a day keeps other runs off it for this long. */
   CLAIM_MIN: 10,
-  /** Per cron run; a free Worker may make 50 subrequests in one. */
-  BATCH: { SETTLE: 8, GUARD: 4, PLAN: 2 },
+  /** Per cron run; a free Worker may make 50 subrequests in one (apps/api jobs.test.ts counts). */
+  BATCH: { SETTLE: 4, GUARD: 2, PLAN: 2 },
+  /** Time for the whole model chain of one plan; cron runs may last 15 minutes. */
+  AI_BUDGET_MS: 240_000,
   /** Rows of a shared pool read for one user, and how old a row may be. */
-  POOL_ROWS: 400,
+  POOL_ROWS: 1000,
   POOL_MAX_AGE_DAYS: 14,
 } as const;
 

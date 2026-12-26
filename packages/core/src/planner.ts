@@ -6,6 +6,7 @@ import type { DayPlanState, Instant, LocalDate } from "./types";
 
 export type Difficulty = "easy" | "medium" | "hard";
 const DIFFICULTIES: readonly Difficulty[] = ["easy", "medium", "hard"];
+const DAYS_PER_WEEK = 7;
 const TARGET: Record<Level, number> = { beginner: 0, intermediate: 1, advanced: 2 };
 
 /** Something real a task can be about: a problem, a model, a repository or a chapter. */
@@ -60,6 +61,12 @@ export type TaskPick = { taskType: string; candidateId: string; timeboxMin: numb
 /** PLAN-06: one slot per task of the day, in window order. */
 export function planSlots(day: DayPlanState): { windowId: string }[] {
   return day.windows.flatMap((w) => Array.from({ length: w.tasks }, () => ({ windowId: w.id })));
+}
+
+/** The entry of a weekly roadmap for a day; the last one goes on if the roadmap is over. */
+export function roadmapWeek<T>(weeks: T[], firstDay: LocalDate, date: LocalDate): T | null {
+  const index = Math.floor(daysBetween(firstDay, date) / DAYS_PER_WEEK);
+  return weeks[Math.min(Math.max(0, index), weeks.length - 1)] ?? null;
 }
 
 /** PLAN-09: the difficulty to aim at, one step lower after a bad week. */
@@ -185,6 +192,9 @@ export function planDue(day: DayPlanState, now: Instant): "settle" | "guard" | "
   if (!isBefore(now, day.endsAt)) return "settle";
   if (day.plannedAt !== null) return null;
   const first = day.windows[0];
+  // Too late to do anything: the day ends as a day off (PLAN-12).
+  const last = day.windows.at(-1);
+  if (last && !isBefore(now, last.endsAt)) return null;
   if (first && !isBefore(now, addMinutes(first.startsAt, -PLANNER.GUARD_LEAD_MIN))) return "guard";
   if (day.planAfter !== null && isBefore(now, day.planAfter)) return null;
   // Nothing to write for a day off, so no AI either.

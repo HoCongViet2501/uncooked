@@ -119,23 +119,23 @@ isOneToOne: false
                   ]
                 },"contracts": {
                   Row: {
-                    "best_streak": number,"block_mode": Database["public"]['Enums']["block_mode"] | null,"budget_min": number | null,"commitment_sentence": string | null,"created_at": string,"current_streak": number,"deadline": string | null,"goal": Json | null,"id": string,"last_warning_sent_at": string | null,"level": string | null,"playbook_slug": string,"playbook_version": number,"signed_at": string | null,"status": Database["public"]['Enums']["contract_status"],"tasks_per_hour": number | null,"user_id": string
+                    "best_streak": number,"block_mode": Database["public"]['Enums']["block_mode"] | null,"budget_min": number | null,"commitment_sentence": string | null,"created_at": string,"current_streak": number,"deadline": string | null,"goal": Json | null,"id": string,"last_warning_sent_at": string | null,"level": string | null,"playbook_slug": string,"playbook_version": number,"revision": number,"signed_at": string | null,"status": Database["public"]['Enums']["contract_status"],"tasks_per_hour": number | null,"user_id": string,"contract_json": Json | null
                   }
-                  ComputedFields: never
+                  ComputedFields: "contract_json"
                   Insert: {
-                    "best_streak"?: number,"block_mode"?: Database["public"]['Enums']["block_mode"] | null,"budget_min"?: number | null,"commitment_sentence"?: string | null,"created_at"?: string,"current_streak"?: number,"deadline"?: string | null,"goal"?: Json | null,"id"?: string,"last_warning_sent_at"?: string | null,"level"?: string | null,"playbook_slug": string,"playbook_version": number,"signed_at"?: string | null,"status"?: Database["public"]['Enums']["contract_status"],"tasks_per_hour"?: number | null,"user_id": string
+                    "best_streak"?: number,"block_mode"?: Database["public"]['Enums']["block_mode"] | null,"budget_min"?: number | null,"commitment_sentence"?: string | null,"created_at"?: string,"current_streak"?: number,"deadline"?: string | null,"goal"?: Json | null,"id"?: string,"last_warning_sent_at"?: string | null,"level"?: string | null,"playbook_slug": string,"playbook_version": number,"revision"?: number,"signed_at"?: string | null,"status"?: Database["public"]['Enums']["contract_status"],"tasks_per_hour"?: number | null,"user_id": string
                   }
                   Update: {
-                    "best_streak"?: number,"block_mode"?: Database["public"]['Enums']["block_mode"] | null,"budget_min"?: number | null,"commitment_sentence"?: string | null,"created_at"?: string,"current_streak"?: number,"deadline"?: string | null,"goal"?: Json | null,"id"?: string,"last_warning_sent_at"?: string | null,"level"?: string | null,"playbook_slug"?: string,"playbook_version"?: number,"signed_at"?: string | null,"status"?: Database["public"]['Enums']["contract_status"],"tasks_per_hour"?: number | null,"user_id"?: string
+                    "best_streak"?: number,"block_mode"?: Database["public"]['Enums']["block_mode"] | null,"budget_min"?: number | null,"commitment_sentence"?: string | null,"created_at"?: string,"current_streak"?: number,"deadline"?: string | null,"goal"?: Json | null,"id"?: string,"last_warning_sent_at"?: string | null,"level"?: string | null,"playbook_slug"?: string,"playbook_version"?: number,"revision"?: number,"signed_at"?: string | null,"status"?: Database["public"]['Enums']["contract_status"],"tasks_per_hour"?: number | null,"user_id"?: string
                   }
                   Relationships: [
                     
                   ]
                 },"day_plans": {
                   Row: {
-                    "contract_id": string,"date": string,"ends_at": string,"plan_after": string | null,"planned_at": string | null,"quota": number,"quota_met": boolean | null,"quota_ref": number,"settled_at": string | null,"starts_at": string,"streak_after": number | null,"tz": string,"user_id": string,"windows": NonNullable<Json>
+                    "contract_id": string,"date": string,"ends_at": string,"plan_after": string | null,"planned_at": string | null,"quota": number,"quota_met": boolean | null,"quota_ref": number,"settled_at": string | null,"starts_at": string,"streak_after": number | null,"tz": string,"user_id": string,"windows": NonNullable<Json>,"day_json": Json | null
                   }
-                  ComputedFields: never
+                  ComputedFields: "day_json"
                   Insert: {
                     "contract_id": string,"date": string,"ends_at": string,"plan_after"?: string | null,"planned_at"?: string | null,"quota": number,"quota_met"?: boolean | null,"quota_ref": number,"settled_at"?: string | null,"starts_at": string,"streak_after"?: number | null,"tz": string,"user_id": string,"windows"?: NonNullable<Json>
                   }
@@ -258,6 +258,20 @@ isOneToOne: false
       referencedRelation: "contracts"
       referencedColumns: ["id","user_id"]
     }
+                  ]
+                },"pool_candidates": {
+                  Row: {
+                    "detail": string,"difficulty": Database["public"]['Enums']["difficulty"] | null,"id": string,"refreshed_at": string,"source": string,"tags": (string)[],"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "detail"?: string,"difficulty"?: Database["public"]['Enums']["difficulty"] | null,"id": string,"refreshed_at"?: string,"source": string,"tags"?: (string)[],"title": string
+                  }
+                  Update: {
+                    "detail"?: string,"difficulty"?: Database["public"]['Enums']["difficulty"] | null,"id"?: string,"refreshed_at"?: string,"source"?: string,"tags"?: (string)[],"title"?: string
+                  }
+                  Relationships: [
+                    
                   ]
                 },"profiles": {
                   Row: {
@@ -521,20 +535,46 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "clear_derived":
+            "claim_plan":
+{ Args: { "p_contract_id": string,"p_date": string,"p_now": string,"p_until": string }; Returns: boolean
+                           },
+"clear_derived":
 { Args: { "p_contract_id": string,"p_roadmap": boolean,"p_user_id": string }; Returns: boolean
+                           },
+"contract_json":
+{ Args: { "c": Omit<Database["public"]['Tables']["contracts"]['Row'], Database["public"]['Tables']["contracts"]['ComputedFields']> }; Returns: Json
+                           },
+"day_json":
+{ Args: { "d": Omit<Database["public"]['Tables']["day_plans"]['Row'], Database["public"]['Tables']["day_plans"]['ComputedFields']> }; Returns: Json
+                           },
+"due_days":
+{ Args: { "p_guard": number,"p_guard_until": string,"p_now": string,"p_plan": number,"p_settle": number }; Returns: {
+              "contract_id": string,"kind": string
+            }[]
                            },
 "extend_deadline":
 { Args: { "p_contract_id": string,"p_deadline": string,"p_old_deadline": string,"p_user_id": string,"p_weeks": Json }; Returns: boolean
                            },
+"load_planning":
+{ Args: { "p_contract_id": string }; Returns: Json
+                           },
+"load_settlement":
+{ Args: { "p_contract_id": string }; Returns: Json
+                           },
 "save_blocklist":
 { Args: { "p_block_mode": Database["public"]['Enums']["block_mode"],"p_contract_id": string,"p_custom": (string)[],"p_presets": (string)[],"p_user_id": string,"p_whitelist": (string)[] }; Returns: boolean
+                           },
+"save_plan":
+{ Args: { "p_contract_id": string,"p_date": string,"p_planned_at": string,"p_quota": number,"p_tasks": Json }; Returns: boolean
                            },
 "save_roadmap":
 { Args: { "p_contract_id": string,"p_model": string,"p_prompt": string,"p_user_id": string,"p_weeks": Json }; Returns: boolean
                            },
 "save_schedule":
 { Args: { "p_blocks": Json,"p_contract_id": string,"p_user_id": string,"p_windows": Json }; Returns: boolean
+                           },
+"save_settlement":
+{ Args: { "p_contract_id": string,"p_patch": Json,"p_revision": number }; Returns: boolean
                            },
 "sign_contract":
 { Args: { "p_contract_id": string,"p_day": Json,"p_read": Json,"p_terms": Json,"p_user_id": string,"p_weeks": Json }; Returns: boolean

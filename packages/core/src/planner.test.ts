@@ -9,6 +9,7 @@ import {
   planDue,
   planSlots,
   reviewsDue,
+  roadmapWeek,
   targetDifficulty,
   templatePicks,
 } from "./planner";
@@ -268,6 +269,21 @@ describe("what a day needs", () => {
     // Even if another run is still planning it.
     expect(planDue({ ...day(), planAfter: addMinutes(first, 5) }, first)).toBe("guard");
     expect(planDue({ ...day(), plannedAt: first }, first)).toBeNull();
+  });
+
+  it("PLAN-12: work is no longer handed out once the last window is over", () => {
+    const last = day().windows.at(-1)?.endsAt ?? "";
+    expect(planDue(day(), addMinutes(last, -1))).toBe("guard");
+    expect(planDue(day(), last)).toBeNull();
+  });
+
+  it("PLAN-07: the roadmap week counts from the first day of the contract", () => {
+    const weeks = ["a", "b"];
+    expect(roadmapWeek(weeks, "2026-12-01", "2026-12-07")).toBe("a");
+    expect(roadmapWeek(weeks, "2026-12-01", "2026-12-08")).toBe("b");
+    // A contract may run a little past its roadmap.
+    expect(roadmapWeek(weeks, "2026-12-01", "2027-01-30")).toBe("b");
+    expect(roadmapWeek([], "2026-12-01", "2026-12-08")).toBeNull();
   });
 
   it("PLAN-12: a day that ended without a plan is settled as a day off", () => {

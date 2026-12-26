@@ -108,6 +108,7 @@ export {
   planDue,
   planSlots,
   reviewsDue,
+  roadmapWeek,
   type TaskPick,
   targetDifficulty,
   templatePicks,

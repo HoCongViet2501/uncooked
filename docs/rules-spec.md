@@ -254,7 +254,7 @@ Rollover chạy qua nhiều lần cron. Mỗi bước idempotent theo `day_plans
 | PLAN-09 | Trình độ `beginner` / `intermediate` / `advanced` | Chọn độ khó | Mức đích là `easy` / `medium` / `hard`. Trong 7 ngày gần nhất có ít nhất 2 task trượt hoặc quá giờ, và nhiều hơn số task đạt đúng giờ: hạ một mức (thấp nhất `easy`) |
 | PLAN-10 | AI trả kế hoạch | Kiểm tra | Chỉ nhận khi: đúng số task; mọi candidate có trong pool và hợp với loại task; không lặp cặp (loại task, candidate); timebox nằm trong khoảng của loại task; không có URL trong các trường chữ; quiz đủ số câu, mỗi câu 4 phương án khác nhau. Sai một điều thì bỏ cả câu trả lời và chuyển model kế tiếp |
 | PLAN-11 | Mọi model đều lỗi, hoặc khung đầu tiên bắt đầu trong vòng `GUARD_LEAD_MIN` (10) phút mà chưa có kế hoạch | Lập kế hoạch | Sinh task mẫu từ cùng pool, không gọi AI, đúng số task của `PLAN-06`. Task mẫu không có quiz sẵn; quiz được soạn khi cần (M9) |
-| PLAN-12 | Ngày D kết thúc mà chưa từng có kế hoạch (hệ thống ngừng chạy) | Quyết toán D | Tính như quota 0: không nợ thêm, streak theo `STREAK-04` hoặc `STREAK-05`. User không chịu phạt vì lỗi của hệ thống |
+| PLAN-12 | Khung giờ cuối của D đã kết thúc mà chưa từng có kế hoạch (hệ thống ngừng chạy) | Quyết toán D | Không giao task cho D nữa. Tính như quota 0: không nợ thêm, streak theo `STREAK-04` hoặc `STREAK-05`. User không chịu phạt vì lỗi của hệ thống |
 
 ---
 
