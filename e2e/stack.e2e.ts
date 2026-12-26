@@ -97,7 +97,7 @@ async function cookNext() {
   }).toPass({ timeout: 90_000 });
   await button("Start the quiz").click();
   await expect(async () => {
-    if (await page.getByText("Cooked.", { exact: true }).isVisible()) return;
+    if (await page.getByRole("heading", { name: "Cooked. Attempt" }).isVisible()) return;
     await page.getByLabel(RIGHT).check({ timeout: 1_000 });
     await button("Answer").click({ timeout: 1_000 });
     throw new Error("more questions");
