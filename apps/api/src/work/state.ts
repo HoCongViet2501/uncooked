@@ -1,5 +1,5 @@
 import type { Locale } from "@repo/config";
-import type { AppealState, ContractSetup, DaySnapshot, Instant, Session, Task } from "@repo/core";
+import type { AppealState, ContractSetup, DayPlanState, Instant, Session, Task } from "@repo/core";
 import { VerifyMethod } from "@repo/playbooks";
 import { z } from "zod";
 import {
@@ -53,7 +53,7 @@ export type LoadedWork = {
   revision: number;
   locale: Locale;
   setup: ContractSetup;
-  days: DaySnapshot[];
+  days: DayPlanState[];
   /** ledger: new entries only, because core appends to what it gets. */
   state: AppealState;
 };

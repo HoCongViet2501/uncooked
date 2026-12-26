@@ -13,7 +13,14 @@ export {
   needsSteps,
   quizWithPlan,
 } from "./pools";
-export { definePlaybook, getPlaybook, getRubric, latestPlaybook, PLAYBOOKS } from "./registry";
+export {
+  definePlaybook,
+  getPlaybook,
+  getRubric,
+  getTaskType,
+  latestPlaybook,
+  PLAYBOOKS,
+} from "./registry";
 export {
   Hostname,
   isAutomaticVerifier,

@@ -1,3 +1,4 @@
+import type { BoardStore } from "./board/board-store";
 import type { PlacementStore } from "./placement-store";
 import type { ScheduleStore } from "./schedule-store";
 import type { SigningStore } from "./signing-store";
@@ -70,9 +71,15 @@ const tasks: WorkDeps = {
   emit: () => {},
   log: () => {},
 };
+const board: BoardStore = {
+  taskTexts: async () => [],
+  streak: async () => ({ current: 0, best: 0 }),
+  record: unused,
+};
 /** Step 3 to 8 dependencies for tests that do not reach them (sources, placement and schedule tests cover them). */
 export const step3 = {
   tasks,
+  board,
   sources,
   placements,
   schedules,
