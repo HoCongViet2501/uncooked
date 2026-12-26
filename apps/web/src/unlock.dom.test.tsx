@@ -1,0 +1,152 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { browser, button, json, see, text, type } from "./dom-harness";
+
+const SENTENCE = "I sign to reach 8/10 before 2027-01-31.";
+const USER = "u";
+const BASE = {
+  now: "2027-01-05T13:00:00.000Z",
+  sentence: SENTENCE,
+  blocked: null as string | null,
+  left: 2,
+  pending: null as { id: string; eligibleAt: string; confirmBy: string } | null,
+  openUntil: null as string | null,
+};
+const PENDING = {
+  id: "44444444-4444-4444-8444-444444444444",
+  eligibleAt: "2027-01-05T13:30:00.000Z",
+  confirmBy: "2027-01-05T13:40:00.000Z",
+};
+
+let page: ReturnType<typeof browser>;
+let unlock: typeof BASE | null;
+let refuse: string | null;
+let calls: { request: string; body: unknown }[];
+let messages: string[];
+let hello: { userId: string | null; deviceId: string | null; incognitoAllowed: boolean } | null;
+
+async function api(url: string, init?: RequestInit): Promise<Response> {
+  const request = `${init?.method ?? "GET"} ${new URL(url).pathname}`;
+  calls.push({ request, body: init?.body ? JSON.parse(String(init.body)) : null });
+  if (refuse !== null && init?.method === "POST") return json({ error: refuse }, 409);
+  switch (request) {
+    case "GET /me":
+      return json({
+        profile: {
+          displayName: null,
+          timezone: "Asia/Ho_Chi_Minh",
+          ageConfirmed: true,
+          locale: "en",
+        },
+        ready: true,
+        hasActiveContract: true,
+        onboarding: null,
+      });
+    case "GET /unlock/emergency":
+      return json({ unlock });
+    case "POST /unlock/emergency":
+      unlock = { ...BASE, blocked: "REQUEST_PENDING", pending: PENDING };
+      return json({ unlock });
+    case "POST /unlock/emergency/confirm":
+      unlock = { ...BASE, left: 1, openUntil: "2027-01-05T13:15:00.000Z" };
+      return json({ unlock });
+    case "POST /me/devices":
+      return json({ deviceId: PENDING.id, token: "t".repeat(43) });
+  }
+  return json({ board: null });
+}
+
+beforeEach(() => {
+  unlock = { ...BASE };
+  refuse = null;
+  calls = [];
+  messages = [];
+  hello = { userId: USER, deviceId: PENDING.id, incognitoAllowed: true };
+  page = browser(
+    api,
+    {},
+    {
+      hello: async () => hello,
+      connect: async ({ userId }) => {
+        messages.push(`connect ${userId}`);
+        return true;
+      },
+      sync: async () => {
+        messages.push("sync");
+      },
+    },
+  );
+});
+afterEach(() => {
+  page.close();
+  vi.restoreAllMocks();
+});
+
+describe("emergency unlock", () => {
+  it("EMG-11: says what it costs before it is requested, then when it can be confirmed", async () => {
+    page.open("/app/unlock");
+    await see("Wait 30 minutes");
+    expect(text()).toContain("opens for 15 minutes");
+    expect(text()).toContain("Left in 7 days: 2 of 2.");
+    button("Request an unlock").click();
+    await see("Can be confirmed in 30:00. Only from 20:30 until 20:40.");
+    expect(document.getElementById("sentence")).toBeNull();
+    expect(text()).not.toContain("Request an unlock");
+  });
+
+  it("EMG-11: a refused request says why and offers no button", async () => {
+    unlock = { ...BASE, blocked: "LIMIT_REACHED", left: 0 };
+    page.open("/app/unlock");
+    await see("used up");
+    expect(text()).not.toContain("Request an unlock");
+  });
+
+  it("EMG-01: the sentence opens it, and the extension hears of it at once", async () => {
+    unlock = { ...BASE, now: "2027-01-05T13:31:00.000Z", pending: PENDING };
+    page.open("/app/unlock");
+    await see("Time left to confirm: 9:00.");
+    await vi.waitFor(() => expect(messages).toEqual(["sync"]));
+    expect(button("Unlock").disabled).toBe(true);
+    type("sentence", "I sign");
+    await see("does not match");
+    expect(button("Unlock").disabled).toBe(true);
+    type("sentence", SENTENCE);
+    await vi.waitFor(() => expect(button("Unlock").disabled).toBe(false));
+    button("Unlock").click();
+    await see("Locks again at 20:15, in 15:00.");
+    expect(calls.at(-1)).toEqual({
+      request: "POST /unlock/emergency/confirm",
+      body: { id: PENDING.id, sentence: SENTENCE },
+    });
+    expect(messages).toEqual(["sync", "sync"]);
+  });
+
+  it("explains a refusal of the server and reads the state again", async () => {
+    unlock = { ...BASE, now: "2027-01-05T13:31:00.000Z", pending: PENDING };
+    page.open("/app/unlock");
+    await see("Time left");
+    type("sentence", SENTENCE);
+    await vi.waitFor(() => expect(button("Unlock").disabled).toBe(false));
+    refuse = "REQUEST_EXPIRED";
+    unlock = { ...BASE };
+    button("Unlock").click();
+    await see("Too late to confirm");
+    await see("Request an unlock");
+  });
+});
+
+describe("the extension under the app", () => {
+  it("EXT-01: connects by itself when it is not connected to this user", async () => {
+    hello = { userId: null, deviceId: null, incognitoAllowed: true };
+    page.open("/app/unlock");
+    await vi.waitFor(() => expect(messages).toEqual([`connect ${USER}`]));
+    expect(calls.find((c) => c.request === "POST /me/devices")?.body).toEqual({ deviceId: null });
+  });
+
+  it("the app works without an extension", async () => {
+    hello = null;
+    page.open("/app/unlock");
+    await see("Wait 30 minutes");
+    expect(messages).toEqual([]);
+  });
+});

@@ -7,6 +7,7 @@ import { type Services, ServicesProvider } from "./app/services";
 import { AuthProvider } from "./auth/AuthProvider";
 import { I18nProvider } from "./i18n/I18nProvider";
 import { createApiClient } from "./lib/api";
+import type { Extension } from "./lib/extension";
 import { routeTree } from "./routeTree.gen";
 
 /** For jsdom tests: the real router, guard and pages against a small fake API. */
@@ -14,7 +15,14 @@ type Api = (url: string, init?: RequestInit) => Promise<Response>;
 
 export const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
-export function browser(api: Api, storage: object = {}) {
+/** A browser without the extension. */
+const NO_EXTENSION: Extension = {
+  hello: async () => null,
+  connect: async () => false,
+  sync: async () => {},
+};
+
+export function browser(api: Api, storage: object = {}, extension = NO_EXTENSION) {
   const navigations: string[] = [];
   const queries = new QueryClient();
   window.scrollTo = () => {};
@@ -41,6 +49,7 @@ export function browser(api: Api, storage: object = {}) {
     const services = {
       config: {},
       supabase,
+      extension,
       api: createApiClient("http://api", async () => "t", api as typeof fetch),
     } as unknown as Services;
     root.render(

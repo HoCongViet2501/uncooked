@@ -305,6 +305,18 @@ const Quiz = z.discriminatedUnion("finished", [
 export type QuizView = z.output<typeof Quiz>;
 export type QuizAnswer = { question: number; option: number };
 export type SubmitBody = { text?: string; pastedChars?: number; imagePath?: string };
+const Device = z.object({ deviceId: z.string(), token: z.string() });
+const Unlock = z.object({
+  now: z.string(),
+  sentence: z.string(),
+  /** Why a new request would be refused; null if it would not. */
+  blocked: z.string().nullable(),
+  left: z.number(),
+  pending: z.object({ id: z.string(), eligibleAt: z.string(), confirmBy: z.string() }).nullable(),
+  openUntil: z.string().nullable(),
+});
+/** The emergency unlock of the active contract (EMG-11). */
+export type UnlockView = z.output<typeof Unlock>;
 export type GoalResponse = z.output<typeof GoalResponse>;
 export type MeResponse = z.output<typeof MeResponse>;
 export type ProfileBody = Partial<z.output<typeof Profile>>;
@@ -353,7 +365,22 @@ export function createApiClient(
   const TaskAnswer = z.object({ task: Task });
   const taskCall = async (method: string, id: string, action = "", body?: unknown) =>
     (await send(method, `/tasks/${encodeURIComponent(id)}${action}`, TaskAnswer, body)).task;
+  const unlockCall = async (method: string, action = "", body?: unknown) =>
+    (
+      await send(
+        method,
+        `/unlock/emergency${action}`,
+        z.object({ unlock: Unlock.nullable() }),
+        body,
+      )
+    ).unlock;
   return {
+    /** A token for the extension of this browser, shown once (EXT-01). */
+    connectDevice: (deviceId: string | null) => send("POST", "/me/devices", Device, { deviceId }),
+    getUnlock: () => unlockCall("GET"),
+    requestUnlock: () => unlockCall("POST"),
+    confirmUnlock: (id: string, sentence: string) =>
+      unlockCall("POST", "/confirm", { id, sentence }),
     getBoard: async () => (await call("/me/state", z.object({ board: Board.nullable() }))).board,
     getRecord: async () => (await call("/me/record", z.object({ record: DebtRecord }))).record,
     getTask: (id: string) => taskCall("GET", id),

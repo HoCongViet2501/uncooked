@@ -15,6 +15,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppRecordRouteImport } from './routes/app.record'
+import { Route as AppUnlockRouteImport } from './routes/app.unlock'
 import { Route as OnboardingIndexRouteImport } from './routes/onboarding.index'
 import { Route as OnboardingBlockingRouteImport } from './routes/onboarding.blocking'
 import { Route as OnboardingGoalRouteImport } from './routes/onboarding.goal'
@@ -52,6 +53,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
 const AppRecordRoute = AppRecordRouteImport.update({
   id: '/record',
   path: '/record',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppUnlockRoute = AppUnlockRouteImport.update({
+  id: '/unlock',
+  path: '/unlock',
   getParentRoute: () => AppRoute,
 } as any)
 const OnboardingIndexRoute = OnboardingIndexRouteImport.update({
@@ -101,6 +107,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
   '/app/record': typeof AppRecordRoute
+  '/app/unlock': typeof AppUnlockRoute
   '/onboarding/blocking': typeof OnboardingBlockingRoute
   '/onboarding/goal': typeof OnboardingGoalRoute
   '/onboarding/placement': typeof OnboardingPlacementRoute
@@ -116,6 +123,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
   '/app/record': typeof AppRecordRoute
+  '/app/unlock': typeof AppUnlockRoute
   '/onboarding/blocking': typeof OnboardingBlockingRoute
   '/onboarding/goal': typeof OnboardingGoalRoute
   '/onboarding/placement': typeof OnboardingPlacementRoute
@@ -133,6 +141,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
   '/app/record': typeof AppRecordRoute
+  '/app/unlock': typeof AppUnlockRoute
   '/onboarding/blocking': typeof OnboardingBlockingRoute
   '/onboarding/goal': typeof OnboardingGoalRoute
   '/onboarding/placement': typeof OnboardingPlacementRoute
@@ -151,6 +160,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/setup'
     | '/app/record'
+    | '/app/unlock'
     | '/onboarding/blocking'
     | '/onboarding/goal'
     | '/onboarding/placement'
@@ -166,6 +176,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/setup'
     | '/app/record'
+    | '/app/unlock'
     | '/onboarding/blocking'
     | '/onboarding/goal'
     | '/onboarding/placement'
@@ -182,6 +193,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/setup'
     | '/app/record'
+    | '/app/unlock'
     | '/onboarding/blocking'
     | '/onboarding/goal'
     | '/onboarding/placement'
@@ -251,6 +263,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRecordRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/unlock': {
+      id: '/app/unlock'
+      path: '/unlock'
+      fullPath: '/app/unlock'
+      preLoaderRoute: typeof AppUnlockRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/onboarding/': {
       id: '/onboarding/'
       path: '/onboarding'
@@ -312,12 +331,14 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppRecordRoute: typeof AppRecordRoute
+  AppUnlockRoute: typeof AppUnlockRoute
   AppIndexRoute: typeof AppIndexRoute
   AppTasksTaskIdRoute: typeof AppTasksTaskIdRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppRecordRoute: AppRecordRoute,
+  AppUnlockRoute: AppUnlockRoute,
   AppIndexRoute: AppIndexRoute,
   AppTasksTaskIdRoute: AppTasksTaskIdRoute,
 }

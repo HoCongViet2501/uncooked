@@ -11,6 +11,16 @@ export function formatDate(locale: Locale, date: string): string {
   }).format(new Date(`${date}T00:00:00Z`));
 }
 
+/** The time of day of an instant in `timeZone`. */
+export function formatTime(locale: Locale, instant: string, timeZone: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone,
+  }).format(new Date(instant));
+}
+
 /** An instant in the time zone of the contract, not of the device. */
 export function formatInstant(locale: Locale, instant: string, timeZone: string): string {
   return new Intl.DateTimeFormat(locale, {

@@ -180,6 +180,34 @@ describe("onboarding in a browser", () => {
     expect(button("Sign").disabled).toBe(true);
   });
 
+  it("ONB-16: checking connects the extension first, then asks the server", async () => {
+    const connected: string[] = [];
+    page.close();
+    page = browser(
+      async (url, init) => {
+        if (!url.endsWith("/me/devices")) return api(url, init);
+        return json({ deviceId: "d", token: "t".repeat(43) });
+      },
+      {},
+      {
+        hello: async () => ({ userId: null, deviceId: null, incognitoAllowed: true }),
+        connect: async ({ userId, token }) => {
+          connected.push(userId, token);
+          server.step = "sign";
+          return true;
+        },
+        sync: async () => {},
+      },
+    );
+    server.step = "blocking";
+    page.open("/onboarding/blocking");
+    await see("No extension found");
+    expect(connected).toEqual([]);
+    button("Check again").click();
+    await see("The extension runs");
+    expect(connected).toEqual(["u", "t".repeat(43)]);
+  });
+
   it("ONB-16: checking the extension follows a draft that went back a step", async () => {
     server.step = "blocking";
     page.open("/onboarding/blocking");

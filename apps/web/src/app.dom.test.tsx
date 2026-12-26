@@ -190,6 +190,29 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe("the extension", () => {
+  it("EXT-08: hears of a started and a graded task at once", async () => {
+    let synced = 0;
+    page.close();
+    page = browser(api, storage, {
+      hello: async () => null,
+      connect: async () => false,
+      sync: async () => {
+        synced++;
+      },
+    });
+    page.open("/app/tasks/t1");
+    await see("Explain limits");
+    expect(synced).toBe(0);
+    button("Start").click();
+    await vi.waitFor(() => expect(synced).toBe(1));
+    task = { ...task, status: "submitted", submission: SUBMISSION, session: null };
+    await page.queries.invalidateQueries();
+    await vi.waitFor(() => expect(synced).toBe(2));
+    expect(count("POST /tasks/t1/grade")).toBe(1);
+  });
+});
+
 describe("the board", () => {
   it("BOARD-01: debts, today's tasks and closed ones, with one clear next step", async () => {
     board = {
