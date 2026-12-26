@@ -28,7 +28,7 @@ function parseSpecTable(): Record<string, number | string> {
 describe("config rules", () => {
   it("RULES matches rules-spec §1 table", () => {
     const spec = parseSpecTable();
-    expect(Object.keys(spec)).toHaveLength(37);
+    expect(Object.keys(spec)).toHaveLength(38);
     expect(RULES).toEqual(spec);
   });
 

@@ -1,9 +1,9 @@
-import { PLANNER } from "@repo/config";
+import { EMAIL, PLANNER } from "@repo/config";
 import type { CoreEvent } from "@repo/core";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { WatchDeps } from "./attempt";
 import { runHourly } from "./hourly";
 import { recordLateStarts } from "./late-start";
+import { parseOutbox } from "./outbox-store";
 import { DueRow, LateRow, readRows, SilentRow, type WatchStore } from "./watch-store";
 
 const TZ = "Asia/Ho_Chi_Minh";
@@ -123,7 +123,9 @@ let broken: string[];
 let accept: boolean;
 let events: [string, CoreEvent["type"]][];
 let logs: [string, Record<string, unknown>][];
-let deps: WatchDeps;
+/** Rows of claim_emails. */
+let mail: unknown[];
+let deps: Parameters<typeof runHourly>[0];
 const called = (name: string) => calls.filter(([n]) => n === name).map(([, ...args]) => args);
 
 beforeEach(() => {
@@ -170,7 +172,36 @@ beforeEach(() => {
     emit: (id, list) =>
       events.push(...list.map((e) => [id, e.type] as [string, CoreEvent["type"]])),
     log: (message, info) => logs.push([message, info]),
+    email: {
+      outbox: {
+        claim: async (...args) => {
+          calls.push(["claim", ...args]);
+          return parseOutbox(mail, () => {});
+        },
+        finish: async (...args) => {
+          calls.push(["finish", ...args]);
+        },
+      },
+      send: async ({ id }) => {
+        calls.push(["send", id]);
+        return { outcome: "sent" };
+      },
+    },
   };
+  mail = [];
+});
+
+const lastWarning = (id: string) => ({
+  id,
+  kind: "LAST_WARNING",
+  locale: "vi",
+  to: "a@b.example",
+  contract: {
+    status: "abandoned",
+    signedAt: "2026-12-01T03:00:00+00:00",
+    lastWarningSentAt: "2026-12-08T01:07:00+00:00",
+    work: { signedAt: "2026-12-01T03:00:00+00:00", sessions: [], passed: 0, debts: 0, streak: 0 },
+  },
 });
 
 describe("apply-changes", () => {
@@ -275,7 +306,7 @@ describe("watchdog", () => {
   it("JOB-03: writes nothing when nothing was found", async () => {
     raw.silent = [silent({ days: [day("2026-12-07", { plannedAt: null })] })];
     await runHourly(deps);
-    expect(calls.map(([name]) => name)).toEqual(["dueChanges", "silent"]);
+    expect(calls.map(([name]) => name)).toEqual(["dueChanges", "silent", "claim"]);
   });
 
   const GONE = {
@@ -360,6 +391,24 @@ describe("the hourly run", () => {
     expect(called("silent")).toHaveLength(1);
   });
 
+  it("OUT-07: mail goes out after the watchdog, which may have added some", async () => {
+    mail = [lastWarning("n1")];
+    await runHourly(deps);
+    expect(calls.map(([name]) => name)).toEqual([
+      "dueChanges",
+      "silent",
+      "claim",
+      "send",
+      "finish",
+    ]);
+    expect(logs).toContainEqual(["job", { kind: "emails", result: 1 }]);
+  });
+
+  it("OUT-07: without an account nothing is taken out of the outbox", async () => {
+    await runHourly({ ...deps, email: null });
+    expect(called("claim")).toEqual([]);
+  });
+
   it("stays within the 50 subrequests of a free Worker", async () => {
     now = "2026-12-10T13:07:00.000Z";
     const { APPLY, ABANDON } = PLANNER.BATCH;
@@ -368,8 +417,9 @@ describe("the hourly run", () => {
     const days = FOUR_DAYS;
     raw.due = many(APPLY, (contractId) => due({ contractId }));
     raw.silent = many(ABANDON + 5, (contractId) => silent({ contractId, days }));
+    mail = many(EMAIL.BATCH, lastWarning);
     await runHourly(deps);
-    expect(calls).toHaveLength(2 + 1 + APPLY + ABANDON);
+    expect(calls).toHaveLength(2 + 1 + APPLY + ABANDON + 1 + EMAIL.BATCH + 1);
     expect(calls.length).toBeLessThan(50);
   });
 });

@@ -22,4 +22,19 @@ describe("env", () => {
       }).APP_ORIGIN,
     ).toBe("http://localhost:5173");
   });
+
+  it("OUT-07, OUT-11: an empty line is no mail account; a sender with a line break is refused", () => {
+    const env = {
+      SUPABASE_URL: "http://x.test",
+      SUPABASE_SERVICE_ROLE_KEY: "k",
+      APP_ORIGIN: "http://localhost:5173",
+    };
+    const parsed = parseEnv({ ...env, EMAIL_API_KEY: "", EMAIL_FROM: "" });
+    expect([parsed.EMAIL_API_KEY, parsed.EMAIL_FROM]).toEqual([undefined, undefined]);
+    expect(parseEnv({ ...env, EMAIL_FROM: "Chef <c@x.example>" }).EMAIL_FROM).toBe(
+      "Chef <c@x.example>",
+    );
+    expect(() => parseEnv({ ...env, EMAIL_FROM: "c@x.example\nBcc: d@x.example" })).toThrow();
+    expect(() => parseEnv({ ...env, EMAIL_FROM: "chef" })).toThrow();
+  });
 });

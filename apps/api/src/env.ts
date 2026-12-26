@@ -13,6 +13,9 @@ const Env = z.object({
   OPENROUTER_API_KEY: optional(z.string()),
   /** Optional, without any permission: raises GitHub's limit for reading public commits (VER-02). */
   GITHUB_TOKEN: optional(z.string()),
+  /** Optional, both or none: without them no email is sent (OUT-07). */
+  EMAIL_API_KEY: optional(z.string()),
+  EMAIL_FROM: optional(z.string().regex(/^[^\r\n]+@[^\r\n]+$/)),
   // Compared with the Origin header, so keep only scheme://host:port (no trailing slash).
   APP_ORIGIN: z.url().transform((url) => new URL(url).origin),
 });

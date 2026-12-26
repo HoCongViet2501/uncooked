@@ -2,6 +2,22 @@
 
 Short log of decisions: date, decision, reason. Newest first.
 
+## 2026-12-27 — M14a exits and email (provisional, taken during the overnight run)
+
+| Decision | Reason |
+|---|---|
+| M14 is split: M14a exits and sending email, M14b weekly report, forecast and time mirror | Two PRs that can be read. The exits are the ones that must not be wrong |
+| Removing the extension from one of several browsers does not end the contract while another one reported within 72 hours (`EXIT-02`) | Ending cannot be undone, and the other browser still enforces. The same measure as for silence (`JOB-04`). Before, any uninstall ended it |
+| Opening `/exit` always forgets that browser and both its tokens (`OUT-04`) | The address stays in the browser history. It could end a contract that is signed later |
+| Ending is always possible, also with debts or in a lockdown | Plan §2: giving up is the user's right. A lockdown belongs to the user, so signing again does not escape it |
+| The phrase to type is short and accepted in every language of the app | It proves intent, nothing else. The language can change in another tab |
+| Record and debts stay visible without a contract (`OUT-06`) | The record outlives contracts (`BOARD-05`), but nobody could open it |
+| Email through Resend's HTTP API with `fetch`, no SDK | One request. Free plan: 100 a day, 3,000 a month (its docs, read 2026-12-27). Whether sign-up asks for a card is not stated; if it does, do not enter one |
+| `EMAIL_API_KEY` and `EMAIL_FROM` are optional; without both nothing is sent | No account exists yet. Without a verified domain Resend only delivers to the account owner's own address |
+| Email goes out in the hourly run, after the watchdog, at most 10 per run | The five-minute run has no subrequests left on the free plan |
+| No limit on tries, only on age: 23 hours (`OUT-09`, `OUT-10`) | The free quota resets once a day. The provider remembers an idempotency key for 24 hours |
+| The address comes from `auth.users` through one small `security definer` function, and only if it is confirmed | Nothing copies addresses into our tables, and nobody gets mail because someone else typed their address |
+
 ## 2026-12-27 — M13b contract pages (provisional, taken during the overnight run)
 
 | Decision | Reason |

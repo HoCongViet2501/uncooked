@@ -82,7 +82,9 @@ export function supabaseSigningStore(db: ServiceClient): SigningStore {
       const { data, error } = await db
         .from("devices")
         .select("incognito_allowed, last_sync_at")
-        .eq("user_id", userId);
+        .eq("user_id", userId)
+        // The extension was removed from the others (OUT-04).
+        .not("token_hash", "is", null);
       if (error) throw error;
       return data.map((d) => ({
         incognitoAllowed: d.incognito_allowed,

@@ -1,4 +1,5 @@
 import { RULES } from "@repo/config";
+import { sameSentence } from "./emergency";
 import { err, type Output, ok, type Result } from "./result";
 import { addHours, isBefore, toMillis } from "./time";
 import type {
@@ -85,6 +86,10 @@ export function checkAbandonment(
   return abandon(state, now, "email");
 }
 
+/** OUT-02: the typed phrase is one of `phrases`. Capitals do not matter: phones add them. */
+export const isExitPhrase = (typed: string, phrases: string[]): boolean =>
+  phrases.some((phrase) => sameSentence(typed.toLowerCase(), phrase));
+
 /** EXIT-01: end the contract in the app (after the last-warning screen). */
 export function terminateContract(
   state: ExitState,
@@ -104,16 +109,25 @@ export function terminateContract(
   });
 }
 
+export type UninstallInput = {
+  tokenValid: boolean;
+  /** When any other browser of the user last reached the server. */
+  otherSeenAt: Instant | null;
+};
+
 /**
  * EXIT-02, EXIT-05: the uninstall page with a valid token abandons the contract; the page itself
- * is the last warning (no email). The API checks the token in constant time and voids it after use.
+ * is the last warning (no email). Not while another browser still works under it. The API finds
+ * the token by its hash and voids it (OUT-04).
  */
 export function exitViaUninstall(
   state: ExitState,
-  tokenValid: boolean,
+  { tokenValid, otherSeenAt }: UninstallInput,
   now: Instant,
 ): Output<ExitState> {
   if (!tokenValid || state.contract.status !== "active") return { state, events: [] };
+  if (otherSeenAt !== null && isBefore(now, addHours(otherSeenAt, RULES.ABANDON_GAP_H)))
+    return { state, events: [] };
   return abandon(state, now, "page");
 }
 

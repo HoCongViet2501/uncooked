@@ -261,14 +261,14 @@ isOneToOne: false
                   ]
                 },"notifications": {
                   Row: {
-                    "channel": string,"contract_id": string | null,"created_at": string,"dedupe_key": string | null,"id": string,"kind": string,"last_warning_contract_id": string | null,"payload": NonNullable<Json>,"sent_at": string | null,"status": Database["public"]['Enums']["notification_status"],"user_id": string
+                    "channel": string,"contract_id": string | null,"created_at": string,"dedupe_key": string | null,"id": string,"kind": string,"last_warning_contract_id": string | null,"payload": NonNullable<Json>,"sent_at": string | null,"status": Database["public"]['Enums']["notification_status"],"tried_at": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "channel": string,"contract_id"?: string | null,"created_at"?: string,"dedupe_key"?: string | null,"id"?: string,"kind": string,"last_warning_contract_id"?: never,"payload"?: NonNullable<Json>,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["notification_status"],"user_id": string
+                    "channel": string,"contract_id"?: string | null,"created_at"?: string,"dedupe_key"?: string | null,"id"?: string,"kind": string,"last_warning_contract_id"?: never,"payload"?: NonNullable<Json>,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["notification_status"],"tried_at"?: string | null,"user_id": string
                   }
                   Update: {
-                    "channel"?: string,"contract_id"?: string | null,"created_at"?: string,"dedupe_key"?: string | null,"id"?: string,"kind"?: string,"last_warning_contract_id"?: never,"payload"?: NonNullable<Json>,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["notification_status"],"user_id"?: string
+                    "channel"?: string,"contract_id"?: string | null,"created_at"?: string,"dedupe_key"?: string | null,"id"?: string,"kind"?: string,"last_warning_contract_id"?: never,"payload"?: NonNullable<Json>,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["notification_status"],"tried_at"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -558,6 +558,9 @@ isOneToOne: false
             "abandon_contract":
 { Args: { "p_contract_id": string,"p_heartbeat": string,"p_now": string,"p_revision": number,"p_seen_since": string }; Returns: boolean
                            },
+"claim_emails":
+{ Args: { "p_days": number,"p_limit": number,"p_now": string,"p_since": string,"p_tried_before": string }; Returns: Json
+                           },
 "claim_plan":
 { Args: { "p_contract_id": string,"p_date": string,"p_now": string,"p_until": string }; Returns: boolean
                            },
@@ -591,14 +594,26 @@ isOneToOne: false
               "attempt_no": number,"closing": boolean,"kind": string,"task_id": string,"user_id": string
             }[]
                            },
+"end_contract":
+{ Args: { "p_contract_id": string,"p_discipline": Json,"p_revision": number,"p_status": Database["public"]['Enums']["contract_status"],"p_token_hash": string,"p_warned_at": string }; Returns: boolean
+                           },
 "enqueue_notification":
 { Args: { "p_contract_id": string,"p_key": string,"p_kind": string,"p_payload": Json }; Returns: boolean
+                           },
+"exit_work":
+{ Args: { "p_at": string,"p_contract_id": string,"p_days": number }; Returns: Json
                            },
 "extend_deadline":
 { Args: { "p_contract_id": string,"p_deadline": string,"p_old_deadline": string,"p_user_id": string,"p_weeks": Json }; Returns: boolean
                            },
+"finish_emails":
+{ Args: { "p_now": string,"p_rows": Json }; Returns: undefined
+                           },
 "load_due_changes":
 { Args: { "p_limit": number,"p_now": string }; Returns: Json
+                           },
+"load_exit":
+{ Args: { "p_days": number,"p_now": string,"p_token_hash": string,"p_user_id": string }; Returns: Json
                            },
 "load_late":
 { Args: { "p_late_since": string,"p_limit": number,"p_now": string }; Returns: Json

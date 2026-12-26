@@ -1,12 +1,17 @@
 # Uncooked — Rules spec
 
-> Nguồn sự thật cho `packages/core`. Phiên bản: **v3.15** · 27/12/2026
+> Nguồn sự thật cho `packages/core`. Phiên bản: **v3.16** · 27/12/2026
 
 **Cách dùng**
 
 - Mỗi luật có một ID (ví dụ `SETTLE-02`). **Mỗi ID phải có ít nhất một test, và tên test bắt đầu bằng ID đó.**
 - Khi code và spec lệch nhau: sửa spec trước (và ghi lý do vào `docs/decisions.md`), rồi mới sửa code.
 - Ví dụ trong file dùng múi giờ `Asia/Ho_Chi_Minh` (UTC+7, không có giờ mùa hè), trừ khi ghi khác.
+
+### Thay đổi ở v3.16
+
+- §26 mới: kết thúc hợp đồng và gửi email (`OUT-01` đến `OUT-11`), hằng số `EXIT_FACTS_DAYS`.
+- `EXIT-02`: gỡ extension ở một trong nhiều trình duyệt không kết thúc hợp đồng khi trình duyệt khác còn hoạt động.
 
 ### Thay đổi ở v3.15
 
@@ -216,6 +221,7 @@ Khi hợp đồng không còn `active`, mọi thông báo, email và báo cáo �
 | `HEARTBEAT_GAP_VIOLATION_MIN` | 15 |
 | `ABANDON_GAP_H` | 72 |
 | `ABANDON_MIN_MISSED_WINDOWS` | 2 |
+| `EXIT_FACTS_DAYS` | 30 |
 
 `ALWAYS_ALLOW` (danh sách luôn được cho phép: origin của web app, origin của API, trang của extension, domain đăng nhập OAuth) nằm trong `packages/config/blocking.ts`.
 
@@ -641,7 +647,7 @@ Chưa từng có heartbeat thì khoảng mất tính từ lúc ký hợp đồng
 | HB-04 | Các khung giờ bị bỏ lỡ đều nằm trong ngày nghỉ đã duyệt | Watchdog chạy | Không tính |
 | HB-05 | Khung 20:00–22:00; heartbeat lúc 20:10 rồi 20:40; watchdog chạy lúc 20:00 và 21:00 | Nhận heartbeat lúc 20:40 | Ghi vi phạm `heartbeat_gap` ngay lúc đó; watchdog lúc 21:00 không ghi thêm |
 | EXIT-01 | Hợp đồng `active` | User kết thúc trong app (sau màn last warning) | `status = terminated`; ghi `last_warning_sent_at`; trạng thái chặn về `FREE`; event `CONTRACT_TERMINATED` |
-| EXIT-02 | Hợp đồng `active` | Trang `/exit` được mở với token hợp lệ | `status = abandoned`; ghi `last_warning_sent_at`; trang này chính là last warning, không gửi email |
+| EXIT-02 | Hợp đồng `active`, không còn trình duyệt nào khác liên lạc với server trong `ABANDON_GAP_H` giờ qua | Trang `/exit` được mở với token hợp lệ | `status = abandoned`; ghi `last_warning_sent_at`; trang này chính là last warning, không gửi email. Còn trình duyệt khác thì hợp đồng giữ nguyên và trang nói rõ điều đó (`OUT-04`) |
 | EXIT-03 | `last_warning_sent_at` đã có giá trị | Bất kỳ kênh nào kích hoạt | Không gửi thêm warning |
 | EXIT-04 | Hợp đồng không còn `active` | Bất kỳ thông báo, email hay báo cáo nào | Bị bộ lọc chặn, **trừ** đúng một `LAST_WARNING` phát ra cùng lúc với lần chuyển trạng thái |
 | EXIT-05 | Token sai hoặc đã dùng | Mở `/exit` | Không làm gì; trang hiển thị trung tính |
@@ -804,3 +810,23 @@ Trang chỉ gửi mong muốn; core quyết định theo §11 (`CHG`), §12 (`RE
 | TERM-08 | Xin ngày ốm (`REST-05`) | Ghi | Ngày nghỉ, quota và khung giờ hôm nay, task, phiên, hồ sơ kỷ luật ghi cùng một lần. Kế hoạch đang được lập dở cho hôm nay không được ghi đè lên |
 | TERM-09 | Mọi thao tác trong mục này | Ghi | Chỉ user đã đăng nhập, không phải mã thiết bị (`EXT-02`). Hợp đồng vừa đổi thì core quyết định lại trên bản mới, tối đa 3 lần, rồi `TRY_AGAIN`. Ghi xong, trang bảo extension đồng bộ ngay |
 | TERM-10 | Đổi múi giờ được nhận (`TZ-01`) | Ghi | Hồ sơ mang múi giờ mới ngay, nên trang không hỏi lại (`TZ-03`) và hợp đồng sau bắt đầu ở múi mới. Múi đang có hiệu lực vẫn tính theo `timezone_changes` |
+
+---
+
+## 26. Kết thúc hợp đồng và gửi email (`OUT`)
+
+Luật chuyển trạng thái ở §17 (`HB`, `EXIT`). Mục này nói về số liệu, xác nhận, trang và việc gửi. Hằng số ở `EMAIL`: `BATCH` = 10, `RETRY_MIN` = 30, `MAX_AGE_H` = 23, `TIMEOUT_MS` = 10.000.
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| OUT-01 | Một hợp đồng | Lập số liệu last warning | Tính trong `EXIT_FACTS_DAYS` ngày gần nhất, hoặc từ lúc ký nếu ngắn hơn (ngày lẻ làm tròn lên, ít nhất 1): số phút trong phiên (phần nằm trong khoảng đó; phiên chưa đóng tính tới bây giờ nhưng không quá `SESS-12`), số task đạt, số nợ đang mở, streak hiện tại. Chỉ của hợp đồng này |
+| OUT-02 | Hợp đồng `active`, kể cả khi đang nợ, đang bị khóa hoặc phá sản | User gõ đúng câu xác nhận rồi gửi | `EXIT-01`. Sai câu: `PHRASE_MISMATCH`. Câu của ngôn ngữ nào app hỗ trợ cũng nhận; so sánh như câu cam kết (`EMG-04`). Bỏ cuộc luôn được, nhưng khóa đang chạy tính theo user: ký hợp đồng mới thì phần khóa còn lại vẫn áp dụng |
+| OUT-03 | Hợp đồng vừa đổi giữa lúc đọc và ghi | Kết thúc, hoặc mở `/exit` | Core quyết định lại, tối đa 3 lần, rồi `TRY_AGAIN`. Trạng thái, `last_warning_sent_at` và hồ sơ kỷ luật ghi cùng một lần |
+| OUT-04 | Token hợp lệ | Mở `/exit` | Trình duyệt đó bị quên trong mọi trường hợp: cả hai mã của nó hết hiệu lực, kể cả khi không có hợp đồng `active`. Nếu không, một địa chỉ cũ trong lịch sử trình duyệt sẽ kết thúc được hợp đồng ký sau này. Trình duyệt đã bị quên không tính là trình duyệt khác (`EXIT-02`) và không tính là đã cài extension (`ONB-16`) |
+| OUT-05 | Token sai, đã dùng, hoặc không có hợp đồng `active` | Mở `/exit` | Cùng một câu trả lời trung tính (`EXIT-05`). Token chỉ đi trong phần sau dấu `#` và trong thân request, không nằm trong địa chỉ gửi lên server. Có câu trả lời thì trang xóa token khỏi thanh địa chỉ; chưa có (mất mạng) thì giữ để thử lại |
+| OUT-06 | Không có hợp đồng `active` | Mở trang nợ và hồ sơ | Vẫn xem được, và có đường tới ký hợp đồng mới. Các trang khác dưới `/app` dẫn về onboarding |
+| OUT-07 | Có email chờ gửi, đã cấu hình dịch vụ email | Mỗi giờ, sau watchdog | Lọc lại ngay trước khi gửi (`EXIT-04`): không được gửi nữa, không có địa chỉ đã xác nhận, hoặc loại không biết thì ghi `suppressed`. Gửi được thì `sent`. Thiếu cấu hình thì không gửi gì |
+| OUT-08 | Gửi lỗi | Mạng lỗi, dịch vụ bận, hết lượt miễn phí, hoặc khóa hay địa chỉ gửi chưa đúng | Vẫn `pending`, thử lại ở lần chạy sau. Hết lượt hoặc sai cấu hình thì dừng cả lượt chạy. Dịch vụ từ chối nội dung thì `failed`, không thử lại |
+| OUT-09 | Email chờ quá `MAX_AGE_H` giờ | Mỗi giờ | `suppressed`. Last warning đến trễ vài ngày tệ hơn là không có |
+| OUT-10 | Một email được gửi lại vì không biết lần trước đã tới chưa | Gửi | Dùng `id` của dòng trong hàng đợi làm khóa chống trùng của dịch vụ. Dịch vụ nhớ khóa 24 giờ, nên `MAX_AGE_H` phải nhỏ hơn (`EXIT-06`) |
+| OUT-11 | Mọi email | Gửi | Chỉ chữ thuần, nội dung từ `packages/voice` theo ngôn ngữ của user. Địa chỉ và nội dung không bao giờ vào log |

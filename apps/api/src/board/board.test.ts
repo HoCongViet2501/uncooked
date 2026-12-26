@@ -249,9 +249,14 @@ describe("GET /me/record", () => {
     expect(asked).toEqual([["record", USER, "c1"]]);
   });
 
-  it("BOARD-05: the record outlives the contract", async () => {
+  it("BOARD-05, OUT-06: the record outlives the contract, in the time zone of the profile", async () => {
     const { json } = await call("/me/record", "other");
-    expect(json.record).toMatchObject({ threshold: null, debts: [], discipline: rows.discipline });
+    expect(json.record).toMatchObject({
+      tz: TZ,
+      threshold: null,
+      debts: [],
+      discipline: rows.discipline,
+    });
     expect(asked).toEqual([["record", "someone-else", null]]);
   });
 

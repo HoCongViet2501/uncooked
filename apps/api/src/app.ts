@@ -4,6 +4,7 @@ import { cors } from "hono/cors";
 import { requireReady, requireUser } from "./auth";
 import { boardRoutes } from "./routes/board";
 import { type ContractDeps, contractRoutes } from "./routes/contract";
+import { type ExitDeps, leaveRoutes, terminateRoutes } from "./routes/exit";
 import { deviceRoutes, type ExtensionDeps, extensionRoutes } from "./routes/extension";
 import { meRoutes } from "./routes/me";
 import { type OnboardingDeps, onboardingRoutes } from "./routes/onboarding";
@@ -21,7 +22,8 @@ export type Deps = OnboardingDeps &
   SigningDeps &
   TaskDeps &
   ExtensionDeps &
-  ContractDeps & {
+  ContractDeps &
+  ExitDeps & {
     /** The web app origin; the only one allowed by CORS (Review Focus 5). */
     allowedOrigin: string;
     verifyToken: (token: string) => Promise<string | null>;
@@ -60,6 +62,9 @@ export function createApp(deps: Deps) {
   app.use("/contract/*", requireUser(deps.verifyToken), requireReady(deps.store));
   app.use("/contract", requireUser(deps.verifyToken), requireReady(deps.store));
   app.route("/contract", contractRoutes(deps));
+  app.route("/contract", terminateRoutes(deps));
+  // For a browser that lost the extension, with a token of its own (EXIT-02).
+  app.route("/exit", leaveRoutes(deps));
   // Not for users: these routes check the token of a device themselves (EXT-02).
   app.route("/ext", extensionRoutes(deps));
   return app;
