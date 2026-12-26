@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "appeals": {
                   Row: {
-                    "id": string,"requested_at": string,"resolved_at": string | null,"result": Database["public"]['Enums']["appeal_result"] | null,"submission_id": string,"user_id": string
+                    "id": string,"requested_at": string,"resolved_at": string | null,"result": Database["public"]['Enums']["appeal_result"] | null,"retry_after": string | null,"submission_id": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: string,"requested_at": string,"resolved_at"?: string | null,"result"?: Database["public"]['Enums']["appeal_result"] | null,"submission_id": string,"user_id": string
+                    "id"?: string,"requested_at": string,"resolved_at"?: string | null,"result"?: Database["public"]['Enums']["appeal_result"] | null,"retry_after"?: string | null,"submission_id": string,"user_id": string
                   }
                   Update: {
-                    "id"?: string,"requested_at"?: string,"resolved_at"?: string | null,"result"?: Database["public"]['Enums']["appeal_result"] | null,"submission_id"?: string,"user_id"?: string
+                    "id"?: string,"requested_at"?: string,"resolved_at"?: string | null,"result"?: Database["public"]['Enums']["appeal_result"] | null,"retry_after"?: string | null,"submission_id"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -309,14 +309,14 @@ isOneToOne: false
                   ]
                 },"quizzes": {
                   Row: {
-                    "answers": Json | null,"created_at": string,"id": string,"items": NonNullable<Json>,"passed": boolean | null,"score": number | null,"task_id": string,"user_id": string,"version": number
+                    "answers": Json | null,"created_at": string,"id": string,"items": NonNullable<Json>,"model": string | null,"passed": boolean | null,"prompt_version": string | null,"question_started_at": string | null,"responses": NonNullable<Json>,"revision": number,"score": number | null,"task_id": string,"user_id": string,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "answers"?: Json | null,"created_at"?: string,"id"?: string,"items": NonNullable<Json>,"passed"?: boolean | null,"score"?: number | null,"task_id": string,"user_id": string,"version": number
+                    "answers"?: Json | null,"created_at"?: string,"id"?: string,"items": NonNullable<Json>,"model"?: string | null,"passed"?: boolean | null,"prompt_version"?: string | null,"question_started_at"?: string | null,"responses"?: NonNullable<Json>,"revision"?: number,"score"?: number | null,"task_id": string,"user_id": string,"version": number
                   }
                   Update: {
-                    "answers"?: Json | null,"created_at"?: string,"id"?: string,"items"?: NonNullable<Json>,"passed"?: boolean | null,"score"?: number | null,"task_id"?: string,"user_id"?: string,"version"?: number
+                    "answers"?: Json | null,"created_at"?: string,"id"?: string,"items"?: NonNullable<Json>,"model"?: string | null,"passed"?: boolean | null,"prompt_version"?: string | null,"question_started_at"?: string | null,"responses"?: NonNullable<Json>,"revision"?: number,"score"?: number | null,"task_id"?: string,"user_id"?: string,"version"?: number
                   }
                   Relationships: [
                     {
@@ -409,14 +409,14 @@ isOneToOne: false
                   ]
                 },"submissions": {
                   Row: {
-                    "attempt_no": number,"feedback": string | null,"id": string,"kind": string | null,"payload": Json | null,"score": number | null,"storage_path": string | null,"submitted_at": string,"task_id": string,"user_id": string,"verdict": Database["public"]['Enums']["verdict"] | null,"verdict_at": string | null,"verifier": string | null
+                    "attempt_no": number,"feedback": string | null,"grade_after": string | null,"id": string,"kind": string | null,"payload": Json | null,"results": NonNullable<Json>,"score": number | null,"storage_path": string | null,"submitted_at": string,"task_id": string,"user_id": string,"verdict": Database["public"]['Enums']["verdict"] | null,"verdict_at": string | null,"verifier": string | null,"verify": NonNullable<Json>
                   }
                   ComputedFields: never
                   Insert: {
-                    "attempt_no": number,"feedback"?: string | null,"id"?: string,"kind"?: string | null,"payload"?: Json | null,"score"?: number | null,"storage_path"?: string | null,"submitted_at": string,"task_id": string,"user_id": string,"verdict"?: Database["public"]['Enums']["verdict"] | null,"verdict_at"?: string | null,"verifier"?: string | null
+                    "attempt_no": number,"feedback"?: string | null,"grade_after"?: string | null,"id"?: string,"kind"?: string | null,"payload"?: Json | null,"results"?: NonNullable<Json>,"score"?: number | null,"storage_path"?: string | null,"submitted_at": string,"task_id": string,"user_id": string,"verdict"?: Database["public"]['Enums']["verdict"] | null,"verdict_at"?: string | null,"verifier"?: string | null,"verify"?: NonNullable<Json>
                   }
                   Update: {
-                    "attempt_no"?: number,"feedback"?: string | null,"id"?: string,"kind"?: string | null,"payload"?: Json | null,"score"?: number | null,"storage_path"?: string | null,"submitted_at"?: string,"task_id"?: string,"user_id"?: string,"verdict"?: Database["public"]['Enums']["verdict"] | null,"verdict_at"?: string | null,"verifier"?: string | null
+                    "attempt_no"?: number,"feedback"?: string | null,"grade_after"?: string | null,"id"?: string,"kind"?: string | null,"payload"?: Json | null,"results"?: NonNullable<Json>,"score"?: number | null,"storage_path"?: string | null,"submitted_at"?: string,"task_id"?: string,"user_id"?: string,"verdict"?: Database["public"]['Enums']["verdict"] | null,"verdict_at"?: string | null,"verifier"?: string | null,"verify"?: NonNullable<Json>
                   }
                   Relationships: [
                     {
@@ -552,6 +552,11 @@ isOneToOne: false
               "contract_id": string,"kind": string
             }[]
                            },
+"due_grading":
+{ Args: { "p_fresh": string,"p_limit": number,"p_now": string }; Returns: {
+              "attempt_no": number,"kind": string,"task_id": string,"user_id": string
+            }[]
+                           },
 "extend_deadline":
 { Args: { "p_contract_id": string,"p_deadline": string,"p_old_deadline": string,"p_user_id": string,"p_weeks": Json }; Returns: boolean
                            },
@@ -560,6 +565,9 @@ isOneToOne: false
                            },
 "load_settlement":
 { Args: { "p_contract_id": string }; Returns: Json
+                           },
+"load_work":
+{ Args: { "p_user_id": string }; Returns: Json
                            },
 "save_blocklist":
 { Args: { "p_block_mode": Database["public"]['Enums']["block_mode"],"p_contract_id": string,"p_custom": (string)[],"p_presets": (string)[],"p_user_id": string,"p_whitelist": (string)[] }; Returns: boolean
@@ -574,6 +582,9 @@ isOneToOne: false
 { Args: { "p_blocks": Json,"p_contract_id": string,"p_user_id": string,"p_windows": Json }; Returns: boolean
                            },
 "save_settlement":
+{ Args: { "p_contract_id": string,"p_patch": Json,"p_revision": number }; Returns: boolean
+                           },
+"save_work":
 { Args: { "p_contract_id": string,"p_patch": Json,"p_revision": number }; Returns: boolean
                            },
 "sign_contract":
