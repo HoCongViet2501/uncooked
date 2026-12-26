@@ -15,7 +15,7 @@ as $$
     'passed', (select count(*) from public.tasks t where t.contract_id = c.id and t.status = 'passed'
       and t.passed_at > p_at - make_interval(days => p_days) and t.passed_at <= p_at),
     'debts', (select count(*) from public.tasks t where t.contract_id = c.id and t.is_debt
-      and t.status in ('scheduled', 'active')),
+      and t.status not in ('passed', 'failed', 'cancelled')),
     'sessions', (select coalesce(jsonb_agg(jsonb_build_object('startedAt', x.started_at, 'endedAt', x.ended_at,
         'timeboxMin', t.timebox_min, 'active', t.status = 'active') order by x.started_at), '[]')
       from public.sessions x join public.tasks t on t.id = x.task_id

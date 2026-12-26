@@ -30,7 +30,8 @@ insert into public.tasks (id, contract_id, user_id, date, task_type, title, time
   ('40000000-0000-0000-0000-0000000000e2', pg_temp.c('e1'), pg_temp.u('e1'), '2039-12-01', 'lc_solve', 'long ago', 30, 'passed', false, null, '2039-12-01T13:30Z'),
   ('40000000-0000-0000-0000-0000000000e3', pg_temp.c('e1'), pg_temp.u('e1'), '2040-01-03', 'lc_solve', 'owed', 45, 'active', true, '2040-01-03', null),
   ('40000000-0000-0000-0000-0000000000e4', pg_temp.c('e1'), pg_temp.u('e1'), '2039-12-01', 'lc_solve', 'paid debt', 30, 'passed', true, '2039-12-01', '2039-12-02T13:30Z'),
-  ('40000000-0000-0000-0000-0000000000e5', pg_temp.c('e2'), pg_temp.u('e2'), '2040-01-04', 'lc_solve', 'not theirs', 30, 'passed', false, null, '2040-01-04T13:30Z');
+  ('40000000-0000-0000-0000-0000000000e5', pg_temp.c('e2'), pg_temp.u('e2'), '2040-01-04', 'lc_solve', 'not theirs', 30, 'passed', false, null, '2040-01-04T13:30Z'),
+  ('40000000-0000-0000-0000-0000000000e6', pg_temp.c('e1'), pg_temp.u('e1'), '2040-01-02', 'lc_solve', 'owed, waits for its grade', 30, 'submitted', true, '2040-01-02', null);
 insert into public.sessions (task_id, user_id, started_at, ended_at) values
   ('40000000-0000-0000-0000-0000000000e1', pg_temp.u('e1'), '2040-01-04T13:00Z', '2040-01-04T13:30Z'),
   ('40000000-0000-0000-0000-0000000000e2', pg_temp.u('e1'), '2039-12-01T13:00Z', '2039-12-01T13:30Z'),
@@ -39,7 +40,7 @@ create function pg_temp.at(k text, p_hash text default null) returns jsonb langu
   select public.load_exit(case when p_hash is null then pg_temp.u(k) end, p_hash, '2040-01-05T12:00Z', 30) $$;
 select results_eq($$ select x ->> 'id', x ->> 'revision', x ->> 'status', x -> 'work' ->> 'passed', x -> 'work' ->> 'debts', x -> 'work' ->> 'streak'
     from (select pg_temp.at('e1') -> 'contract' as x) q $$,
-  $$ values (pg_temp.c('e1')::text, '0', 'active', '1', '1', '4') $$, 'OUT-01: what passed in 30 days, what is owed, the streak; of this contract');
+  $$ values (pg_temp.c('e1')::text, '0', 'active', '1', '2', '4') $$, 'OUT-01: what passed in 30 days, what is owed, the streak; of this contract');
 select results_eq($$ select s ->> 'timeboxMin', (s ->> 'active')::boolean, s ->> 'endedAt' is null
     from jsonb_array_elements(pg_temp.at('e1') -> 'contract' -> 'work' -> 'sessions') s $$,
   $$ values ('30', false, false), ('45', true, true) $$, 'OUT-01: the sessions of 30 days, also the open one');
