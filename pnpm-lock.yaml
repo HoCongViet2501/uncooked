@@ -41,6 +41,9 @@ importers:
       '@repo/verifiers':
         specifier: workspace:*
         version: link:../../packages/verifiers
+      '@repo/voice':
+        specifier: workspace:*
+        version: link:../../packages/voice
       '@supabase/supabase-js':
         specifier: ^2.121.0
         version: 2.121.0

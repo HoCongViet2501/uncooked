@@ -76,7 +76,7 @@ export function assessDraft(
 export const accepted = (assessment: PlanAssessment | null): boolean =>
   assessment !== null && assessment.verdict !== "reject";
 
-const samePhase = (a: RoadmapWeek, b: RoadmapWeek) =>
+export const samePhase = (a: RoadmapWeek, b: RoadmapWeek) =>
   JSON.stringify([a.title, a.items, a.chapterIds]) ===
   JSON.stringify([b.title, b.items, b.chapterIds]);
 
@@ -96,8 +96,10 @@ export function scheduleRoutes(deps: ScheduleDeps) {
     const assessment = assessDraft(deadline, schedule, { now: deps.now(), tz });
     const { estimate } = schedule;
     return c.json({
-      step: progress(c.get("draft"), c.get("playbook"), c.get("sources"), accepted(assessment))
-        .step,
+      step: progress(c.get("draft"), c.get("playbook"), c.get("sources"), {
+        scheduleAccepted: accepted(assessment),
+        blockingDone: false,
+      }).step,
       timezone: tz,
       tasksPerHour: c.get("playbook").defaults.tasksPerHour,
       deadline,

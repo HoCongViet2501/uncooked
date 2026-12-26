@@ -7,10 +7,17 @@ const Env = z.object({
   // AI keys are optional: a missing key drops that provider from the chain (packages/ai).
   GEMINI_API_KEY: z.string().min(1).optional(),
   OPENROUTER_API_KEY: z.string().min(1).optional(),
+  /** Local development only, until the extension exists (M11): pretend it is installed (ONB-16). */
+  DEV_FAKE_EXTENSION: z.enum(["true", "false"]).optional(),
   // Compared with the Origin header, so keep only scheme://host:port (no trailing slash).
   APP_ORIGIN: z.url().transform((url) => new URL(url).origin),
 });
 export type Env = z.output<typeof Env>;
+
+/** The flag counts only next to a local Supabase, so a deployment cannot skip the check. */
+export const fakeExtension = (env: Env): boolean =>
+  env.DEV_FAKE_EXTENSION === "true" &&
+  ["127.0.0.1", "localhost"].includes(new URL(env.SUPABASE_URL).hostname);
 
 export function parseEnv(bindings: unknown): Env {
   return Env.parse(bindings);

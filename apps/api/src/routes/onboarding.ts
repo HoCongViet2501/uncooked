@@ -6,9 +6,11 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { AuthVariables } from "../auth";
 import type { ScheduleStore } from "../schedule-store";
+import type { SigningStore } from "../signing-store";
 import type { SourcesStore } from "../sources-store";
 import type { Draft, OnboardingStore, ProfileStore, StoredGoal } from "../store";
 import { accepted, assessDraft } from "./schedule";
+import { blockingDone } from "./signing";
 import { outsideFailure, progress } from "./sources";
 
 export type OnboardingDeps = {
@@ -16,6 +18,7 @@ export type OnboardingDeps = {
   onboarding: OnboardingStore;
   sources: SourcesStore;
   schedules: ScheduleStore;
+  signing: SigningStore;
   normalizeGoal: (input: GoalPromptInput) => Promise<StructuredResult<NormalizedGoal>>;
   now: () => string;
 };
@@ -24,7 +27,7 @@ type GoalView = Omit<StoredGoal, "source" | "confirmed">;
 
 /** Onboarding progress as the web app sees it: the step (ONB-04) and the goal to review. */
 export async function onboardingView(
-  deps: Pick<OnboardingDeps, "sources" | "schedules" | "now">,
+  deps: Pick<OnboardingDeps, "sources" | "schedules" | "signing" | "now">,
   userId: string,
   draft: Draft | null,
   tz: string,
@@ -37,12 +40,17 @@ export async function onboardingView(
     goal = rest;
     const playbook = getPlaybook(draft.playbookSlug, draft.playbookVersion);
     if (confirmed && playbook !== undefined) {
-      const [sources, schedule] = await Promise.all([
+      const [sources, schedule, blocklist, devices] = await Promise.all([
         deps.sources.getSources(userId, draft.id),
         deps.schedules.getSchedule(userId, draft.id),
+        deps.signing.getBlocklist(userId, draft.id),
+        deps.signing.getDevices(userId),
       ]);
       const assessment = assessDraft(goal.deadline, schedule, { now: deps.now(), tz });
-      step = progress(draft, playbook, sources, accepted(assessment)).step;
+      step = progress(draft, playbook, sources, {
+        scheduleAccepted: accepted(assessment),
+        blockingDone: blockingDone(blocklist, devices),
+      }).step;
     }
   }
   return {

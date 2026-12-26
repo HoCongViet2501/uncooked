@@ -10,6 +10,7 @@ import {
 } from "@repo/ai";
 import { type Locale, MATERIAL_LIMITS } from "@repo/config";
 import {
+  buildBlocklist,
   layoutRoadmap,
   localDate,
   missingSources,
@@ -17,6 +18,7 @@ import {
   ownershipProven,
   type Profile,
   roadmapWeekCount,
+  studyDomains,
 } from "@repo/core";
 import { getPlaybook, Hostname, type Playbook, sourceNeeds } from "@repo/playbooks";
 import { ExternalApiError, type LeetcodeProfile } from "@repo/verifiers";
@@ -26,6 +28,7 @@ import { z } from "zod";
 import type { AuthVariables } from "../auth";
 import type { PdfText } from "../pdf";
 import type { PlacementStore } from "../placement-store";
+import type { SigningStore } from "../signing-store";
 import type { Material, SourcesStore } from "../sources-store";
 import type { Draft, OnboardingStore, ProfileStore, StoredGoal } from "../store";
 
@@ -37,6 +40,7 @@ export type DraftDeps = {
 };
 export type SourcesDeps = DraftDeps & {
   placements: PlacementStore;
+  signing: SigningStore;
   now: () => string;
   newCode: () => string;
   leetcodeProfile: (username: string) => Promise<LeetcodeProfile | null>;
@@ -63,14 +67,14 @@ export type DraftVariables = AuthVariables & {
 export const outlined = (materials: Material[]) => materials.filter((m) => m.outline !== null);
 
 /**
- * ONB-04 progress of a draft whose goal is confirmed or not. Without `scheduleAccepted` it answers
+ * ONB-04 progress of a draft whose goal is confirmed or not. Without `later` it answers
  * for the earlier steps only: "schedule" then means "everything before it is done".
  */
 export function progress(
   draft: Draft,
   playbook: Playbook,
   sources: Sources,
-  scheduleAccepted = false,
+  later = { scheduleAccepted: false, blockingDone: false },
 ) {
   const missing = missingSources(sourceNeeds(playbook), {
     connections: sources.connections,
@@ -81,7 +85,7 @@ export function progress(
     missing,
     roadmapWeeks: sources.roadmap.length,
     placementDone: sources.placementDone,
-    scheduleAccepted,
+    ...later,
   });
   return { missing, step };
 }
@@ -260,6 +264,11 @@ export function sourcesRoutes(deps: SourcesDeps) {
         return c.json({ error: "MATERIAL_TOO_LARGE" }, 422);
       if ((await load(c)).materials.length >= MATERIAL_LIMITS.MAX_PER_DRAFT)
         return c.json({ error: "TOO_MANY_MATERIALS" }, 422);
+      // ONB-15: a site on the saved blocklist cannot become a study site.
+      const blocklist = await deps.signing.getBlocklist(c.get("userId"), c.get("draft").id);
+      const lists = blocklist === null ? null : buildBlocklist(blocklist, []);
+      if (lists?.ok && studyDomains(body.data.domains, lists.value.blacklist).blocked.length > 0)
+        return c.json({ error: "DOMAIN_BLOCKED" }, 422);
       const { id, path, token } = await deps.sources.addMaterial(
         c.get("userId"),
         c.get("draft").id,
