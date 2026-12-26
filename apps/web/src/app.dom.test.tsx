@@ -199,6 +199,7 @@ describe("the extension", () => {
       connect: async () => false,
       sync: async () => {
         synced++;
+        return true;
       },
     });
     page.open("/app/tasks/t1");

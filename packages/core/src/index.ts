@@ -195,6 +195,7 @@ export {
   checkBlockingStep,
   checkExtension,
   expandBlocklist,
+  type SeenDevice,
   type SignInput,
   signContract,
   studyDomains,

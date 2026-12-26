@@ -94,6 +94,8 @@ describe("enforceAt", () => {
     const end = (over: Partial<EnforcementSnapshot>, now = inWindow) =>
       enforceAt(snapshot(over), APP, now).endsAt;
     expect(end({ days: [{ ...today, windows: [w, next] }] })).toBe("2026-12-07T15:00:00.000Z");
+    // The debt keeps it locked after the window.
+    expect(end({ tasks: [debt] })).toBeNull();
     const lockdown = { startsAt: outside, endsAt: "2026-12-07T18:00:00.000Z" };
     expect(end({ lockdowns: [{ kind: "voluntary", ...lockdown }] })).toBe(lockdown.endsAt);
     const unlock = {
@@ -152,6 +154,15 @@ describe("snapshotDays", () => {
     const status = (now: string) => enforceAt(snapshot({ days }), APP, now).status;
     expect(status("2026-12-07T13:20:00.000Z")).toBe("FREE");
     expect(status("2026-12-07T15:00:00.000Z")).toBe("WINDOW_LOCK");
+  });
+
+  it("EXT-05: nor does a day lock that has no row because the day before was not settled", () => {
+    const tomorrow = "2026-12-08T13:30:00.000Z";
+    const at = (now: string) => snapshotDays(setup(VN), [today], now);
+    const status = (now: string) => enforceAt(snapshot({ days: at(now) }), APP, now).status;
+    expect(status(tomorrow)).toBe("FREE");
+    // Not late yet: the plan may still come.
+    expect(status("2026-12-08T13:10:00.000Z")).toBe("WINDOW_LOCK");
   });
 
   it("EXT-05: an old snapshot stays strict: only the server drops a late window", () => {

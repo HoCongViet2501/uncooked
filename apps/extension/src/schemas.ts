@@ -120,6 +120,11 @@ export const Stored = z.object({
   offset: z.number().default(0),
   /** By the clock of this computer. */
   syncedAt: z.number().nullable().default(null),
+  /** The last time the server was reached, whatever it said. */
+  triedAt: z.number().nullable().default(null),
+  tickedAt: z.number().nullable().default(null),
+  /** The latest server time this browser went by: it never goes back (EXT-04). */
+  reached: z.number().default(0),
   countedAt: z.number().nullable().default(null),
   /** Leisure minutes this browser counted (EXT-06). */
   minutes: z.array(Minutes).default([]),

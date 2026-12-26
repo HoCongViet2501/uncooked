@@ -17,6 +17,8 @@ type Props = {
   receivedAt: number;
   timeZone: string;
   now?: () => number;
+  /** The last question to the server failed; `view` is from before. */
+  failed: boolean;
   /** Handlers throw ApiError; the page explains it. */
   onRequest: () => Promise<void>;
   onConfirm: (id: string, sentence: string) => Promise<void>;
@@ -158,9 +160,9 @@ export function UnlockPage(props: Props) {
           {t("unlock.left", { left, max: RULES.EMERGENCY_MAX_PER_7D })}
         </p>
         {state()}
-        {error !== null && (
+        {(error !== null || props.failed) && (
           <p role="alert" className={ERROR}>
-            {t(errorKey(error))}
+            {t(errorKey(error ?? "UNKNOWN"))}
           </p>
         )}
       </Card>

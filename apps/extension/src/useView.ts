@@ -1,3 +1,4 @@
+import { DEFAULT_LOCALE } from "@repo/config";
 import { useEffect, useState } from "react";
 import type { View } from "./schemas";
 
@@ -20,5 +21,10 @@ export function useView(ask: Ask, host: string | null): View | null {
       clearInterval(timer);
     };
   }, [ask, host]);
+  // For screen readers.
+  const lang = view?.locale ?? DEFAULT_LOCALE;
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
   return view;
 }

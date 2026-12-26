@@ -2,7 +2,7 @@ import { PLANNER } from "@repo/config";
 import { fnv1a } from "./hash";
 import type { Level } from "./placement";
 import { addDays, addMinutes, daysBetween, isBefore, localDate } from "./time";
-import type { DayPlanState, Instant, LocalDate } from "./types";
+import type { DayPlanState, DaySnapshot, Instant, LocalDate } from "./types";
 
 export type Difficulty = "easy" | "medium" | "hard";
 const DIFFICULTIES: readonly Difficulty[] = ["easy", "medium", "hard"];
@@ -68,7 +68,7 @@ export const tooLate = (startsAt: Instant, now: Instant) =>
  * PLAN-12: the day as it can still be worked at `now`. Windows that are well under way get no
  * tasks and the quota shrinks with them: a late plan is never the user's fault.
  */
-export function dayToPlan(day: DayPlanState, now: Instant): DayPlanState {
+export function dayToPlan<D extends DaySnapshot>(day: D, now: Instant): D {
   if (!day.windows.some((w) => tooLate(w.startsAt, now))) return day;
   const windows = day.windows.map((w) => (tooLate(w.startsAt, now) ? { ...w, tasks: 0 } : w));
   return { ...day, windows, quota: windows.reduce((sum, w) => sum + w.tasks, 0) };

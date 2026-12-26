@@ -4,6 +4,8 @@ import { RULES } from "./rules";
 export const EXTENSION = {
   MAX_DEVICES: 10,
   SYNC_MIN: RULES.HEARTBEAT_INTERVAL_MIN,
+  /** A browser that was not heard from for longer does not count as having the extension (ONB-16). */
+  SEEN_MIN: RULES.HEARTBEAT_GAP_VIOLATION_MIN,
   /** How far ahead a snapshot reaches, so that no network is no way out (EXT-04). */
   OFFLINE_HOURS: 48,
 } as const;

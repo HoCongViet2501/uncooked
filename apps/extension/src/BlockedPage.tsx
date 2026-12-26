@@ -5,7 +5,8 @@ const HOST = /^(?=.{1,253}$)[a-z0-9-]+(\.[a-z0-9-]+)*(:\d{1,5})?$/i;
 
 /** Any page can open this one with any text; only a host is shown (EXT-09). */
 export function blockedHost(search: string): string | null {
-  const host = new URLSearchParams(search).get("d");
+  // "youtube.com." is the same site.
+  const host = new URLSearchParams(search).get("d")?.replace(/\.(?=:|$)/, "") ?? null;
   return host !== null && HOST.test(host) ? host : null;
 }
 

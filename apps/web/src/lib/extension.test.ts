@@ -51,11 +51,11 @@ describe("messages to the extension", () => {
 });
 
 describe("connecting", () => {
-  function setup(hello: Awaited<ReturnType<Extension["hello"]>>) {
+  function setup(hello: Awaited<ReturnType<Extension["hello"]>>, known = true) {
     const extension = {
       hello: vi.fn(async () => hello),
       connect: vi.fn(async () => true),
-      sync: vi.fn(async () => {}),
+      sync: vi.fn(async () => known),
     };
     const connectDevice = vi.fn(async (_id: string | null) => ({ deviceId: DEVICE, token: TOKEN }));
     return { extension, connectDevice, run: () => connectExtension(extension, connectDevice, ME) };
@@ -75,6 +75,21 @@ describe("connecting", () => {
     expect(await soon(x.run())).toBe(true);
     expect(x.connectDevice).not.toHaveBeenCalled();
     expect(x.extension.sync).toHaveBeenCalledOnce();
+  });
+
+  it("connects again when the server does not know the device any more", async () => {
+    const x = setup({ userId: ME, deviceId: DEVICE, incognitoAllowed: true }, false);
+    expect(await soon(x.run())).toBe(true);
+    expect(x.connectDevice.mock.calls).toEqual([[DEVICE]]);
+    expect(x.extension.connect).toHaveBeenCalledOnce();
+  });
+
+  it("a slow extension is not a lost connection", async () => {
+    const sync = (reply: unknown) =>
+      soon(createExtension("abc", () => runtime(() => reply).api).sync());
+    expect(await sync(undefined)).toBe(true);
+    expect(await sync({ ok: true })).toBe(true);
+    expect(await sync({ ok: false })).toBe(false);
   });
 
   it("takes over from another user, without their device id", async () => {

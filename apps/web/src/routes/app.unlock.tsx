@@ -9,6 +9,7 @@ import { ErrorScreen } from "../pages/ErrorScreen";
 import { UnlockPage } from "../pages/UnlockPage";
 
 const KEY = ["unlock"];
+const RETRY_MS = 5_000;
 
 function EmergencyUnlock() {
   const { api, extension } = useServices();
@@ -21,6 +22,10 @@ function EmergencyUnlock() {
     // The clocks run from when the answer arrived, so never start from an old cached one.
     staleTime: 0,
     gcTime: 0,
+    // The page asks when a wait is over. If that fails it asks again soon: there are only minutes
+    // to confirm.
+    refetchInterval: (q) => (q.state.status === "error" ? RETRY_MS : false),
+    retry: false,
   });
   const onOver = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: KEY });
@@ -66,6 +71,7 @@ function EmergencyUnlock() {
       onRequest={() => update(() => api.requestUnlock())}
       onConfirm={(id, sentence) => update(() => api.confirmUnlock(id, sentence))}
       onOver={onOver}
+      failed={unlock.isError}
       boardLink={boardLink}
     />
   );

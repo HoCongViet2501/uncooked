@@ -19,7 +19,7 @@ export const json = (body: unknown, status = 200) => new Response(JSON.stringify
 const NO_EXTENSION: Extension = {
   hello: async () => null,
   connect: async () => false,
-  sync: async () => {},
+  sync: async () => true,
 };
 
 export function browser(api: Api, storage: object = {}, extension = NO_EXTENSION) {

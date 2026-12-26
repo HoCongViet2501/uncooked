@@ -1,10 +1,11 @@
-import { BLOCK_PRESETS, PUBLIC_SUFFIXES } from "@repo/config";
+import { BLOCK_PRESETS, EXTENSION, PUBLIC_SUFFIXES } from "@repo/config";
 import { sameSentence } from "./emergency";
 import { type BlockContract, overlaps, validateBlocklist } from "./enforcement";
 import { startContract } from "./plan";
 import { err, ok, type Result } from "./result";
 import { stretchRoadmap } from "./schedule-step";
 import { type OnboardingStep, roadmapWeekCount } from "./sources";
+import { addMinutes, isBefore } from "./time";
 import type { BlockMode, ContractTerms, DayPlanState, Instant } from "./types";
 
 /** ONB-14: the blocklist opens once the schedule is accepted, and stays open for changes. */
@@ -65,12 +66,17 @@ export function studyDomains(
   };
 }
 
-/** ONB-16: one browser with the extension, allowed in incognito windows. */
+export type SeenDevice = { incognitoAllowed: boolean; lastSyncAt: Instant | null };
+
+/** ONB-16: one browser that has the extension now, allowed in incognito windows. */
 export function checkExtension(
-  devices: { incognitoAllowed: boolean }[],
+  devices: SeenDevice[],
+  now: Instant,
 ): Result<undefined, "EXTENSION_REQUIRED" | "INCOGNITO_REQUIRED"> {
-  if (devices.length === 0) return err("EXTENSION_REQUIRED");
-  return devices.some((d) => d.incognitoAllowed) ? ok(undefined) : err("INCOGNITO_REQUIRED");
+  const since = addMinutes(now, -EXTENSION.SEEN_MIN);
+  const seen = devices.filter((d) => d.lastSyncAt !== null && !isBefore(d.lastSyncAt, since));
+  if (seen.length === 0) return err("EXTENSION_REQUIRED");
+  return seen.some((d) => d.incognitoAllowed) ? ok(undefined) : err("INCOGNITO_REQUIRED");
 }
 
 export type SignInput<T> = {

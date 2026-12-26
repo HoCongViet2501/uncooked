@@ -8,6 +8,8 @@ type BrowserRule = Parameters<
   typeof browser.declarativeNetRequest.updateDynamicRules
 >[0]["addRules"];
 
+export const ALARM = "minute";
+
 export const blockedPage = () => browser.runtime.getURL("/blocked.html");
 
 /** The engine's view of Chrome and the network. */
@@ -16,6 +18,10 @@ export function chromePlatform(apiOrigin: string): Platform {
     now: Date.now,
     load: async () => (await browser.storage.local.get(KEY))[KEY],
     save: (stored) => browser.storage.local.set({ [KEY]: stored }),
+    // An alarm of the same name replaces the old one.
+    schedule: async () => {
+      await browser.alarms.create(ALARM, { periodInMinutes: 1 });
+    },
     async setRules(rules: Rule[]) {
       const old = await browser.declarativeNetRequest.getDynamicRules();
       await browser.declarativeNetRequest.updateDynamicRules({
@@ -44,13 +50,18 @@ export function chromePlatform(apiOrigin: string): Platform {
     },
     incognitoAllowed: () => browser.extension.isAllowedIncognitoAccess(),
     async sync(token, body) {
-      const response = await fetch(`${apiOrigin}/ext/sync`, {
+      const signal = AbortSignal.timeout(TIMEOUT_MS);
+      const request = fetch(`${apiOrigin}/ext/sync`, {
         method: "POST",
         headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
         body: JSON.stringify(body),
         // Signed in on the web or not makes no difference here.
         credentials: "omit",
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal,
+      });
+      const response = await request.catch((error: unknown) => {
+        if (signal.aborted) return new Response(null, { status: 504 });
+        throw error;
       });
       const json: unknown = await response.json().catch(() => null);
       return { status: response.status, json };

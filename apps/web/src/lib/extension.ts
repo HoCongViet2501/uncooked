@@ -22,8 +22,9 @@ export type Extension = {
   /** Null if there is no extension in this browser. */
   hello: () => Promise<Hello | null>;
   connect: (connection: Connection) => Promise<boolean>;
-  /** Something changed on the server: the extension asks for it now, not in a few minutes. */
-  sync: () => Promise<void>;
+  /** Something changed on the server: the extension asks for it now, not in a few minutes. False only if
+   *  it says that the server does not know it any more. */
+  sync: () => Promise<boolean>;
 };
 
 const HELLO_MS = 2_000;
@@ -57,9 +58,7 @@ export function createExtension(
       const answer = await ask({ type: "connect", ...connection }, WORK_MS);
       return Done.safeParse(answer).data?.ok ?? false;
     },
-    sync: async () => {
-      await ask({ type: "sync" }, WORK_MS);
-    },
+    sync: async () => Done.safeParse(await ask({ type: "sync" }, WORK_MS)).data?.ok ?? true,
   };
 }
 
@@ -78,10 +77,8 @@ export function connectExtension(
   return oneAtATime(async () => {
     const hello = await extension.hello();
     if (hello === null) return false;
-    if (hello.userId === userId) {
-      await extension.sync();
-      return true;
-    }
-    return extension.connect({ userId, ...(await connectDevice(null)) });
+    const mine = hello.userId === userId;
+    if (mine && (await extension.sync())) return true;
+    return extension.connect({ userId, ...(await connectDevice(mine ? hello.deviceId : null)) });
   });
 }

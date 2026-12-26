@@ -196,7 +196,7 @@ describe("onboarding in a browser", () => {
           server.step = "sign";
           return true;
         },
-        sync: async () => {},
+        sync: async () => true,
       },
     );
     server.step = "blocking";

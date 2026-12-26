@@ -3,16 +3,15 @@ import { defineBackground } from "wxt/utils/define-background";
 import { createEngine } from "../src/engine";
 import { fromInside, fromOutside } from "../src/listen";
 import { parseOrigins } from "../src/origins";
-import { chromePlatform } from "../src/platform";
-
-const ALARM = "minute";
+import { ALARM, chromePlatform } from "../src/platform";
 
 export default defineBackground(() => {
   const origins = parseOrigins(import.meta.env);
-  const engine = createEngine(chromePlatform(origins.api), origins.alwaysAllow);
+  const platform = chromePlatform(origins.api);
+  const engine = createEngine(platform, origins.alwaysAllow);
 
   const start = () => {
-    void browser.alarms.create(ALARM, { periodInMinutes: 1 });
+    void platform.schedule();
     void engine.start();
   };
   browser.runtime.onInstalled.addListener(start);
@@ -23,6 +22,10 @@ export default defineBackground(() => {
   browser.tabs.onUpdated.addListener((tabId, changed) => {
     if (changed.url !== undefined) void engine.navigated(tabId, changed.url);
   });
+
+  browser.tabs.onActivated.addListener(() => void engine.wake());
+  // Chrome starts this script again whenever something happens.
+  void engine.wake();
 
   // `true` keeps the channel open for an answer that comes later.
   const reply = (answer: Promise<unknown> | undefined, send: (value: unknown) => void) => {

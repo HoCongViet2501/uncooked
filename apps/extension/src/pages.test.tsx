@@ -77,6 +77,8 @@ describe("blocked page", () => {
   it("EXT-09: takes a host from the address and nothing else", () => {
     expect(blockedHost("?d=www.example.com")).toBe("www.example.com");
     expect(blockedHost("?d=localhost:5173")).toBe("localhost:5173");
+    expect(blockedHost("?d=youtube.com.")).toBe("youtube.com");
+    expect(blockedHost("?d=youtube.com.:8443")).toBe("youtube.com:8443");
     for (const bad of ["", "?d=", "?d=a.com/x", "?d=Call%20this%20number", "?d=a@b.com", "?d=a..b"])
       expect(blockedHost(bad)).toBeNull();
   });
@@ -94,6 +96,7 @@ describe("popup", () => {
     const { text, el } = await show({ ...LOCKED, incognitoAllowed: false }, "popup");
     expect(text).toContain("Uncooked");
     expect(text).toContain("Until 22:00");
+    expect(document.documentElement.lang).toBe("en");
     expect(el.querySelector("[role=alert]")?.textContent).toContain("incognito");
   });
 

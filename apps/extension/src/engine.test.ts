@@ -101,6 +101,7 @@ function browser(at: string) {
     /** Holds the next answer of the server back until it resolves. */
     wait: Promise.resolve(),
     rulesFail: false,
+    alarms: 0,
     log: [] as string[],
   };
   const engine = createEngine(
@@ -109,6 +110,9 @@ function browser(at: string) {
       load: async () => structuredClone(b.stored),
       save: async (s) => {
         b.stored = structuredClone(s);
+      },
+      schedule: async () => {
+        b.alarms++;
       },
       setRules: async (rules) => {
         b.ruleCalls++;
@@ -243,6 +247,66 @@ describe("offline", () => {
       endsAt: "2027-01-05T15:00:00.000Z",
       tz: "Asia/Ho_Chi_Minh",
     });
+  });
+
+  it("EXT-04: setting the clock back neither stops the lock nor keeps it", async () => {
+    for (const offline of [false, true]) {
+      const x = await connected("2027-01-05T12:59:00Z");
+      x.b.offline = offline;
+      // Chrome holds the alarm back until its old time comes again: only a tab event is left.
+      x.b.now -= 5 * 60 * MIN;
+      await x.engine.navigated(1, "https://example.org/");
+      expect(x.b.alarms).toBe(1);
+      x.b.now += MIN;
+      x.say(answer({ now: "2027-01-05T13:00:00.000Z" }));
+      await x.engine.tick();
+      expect(x.b.rules).toHaveLength(2);
+      x.b.now += 120 * MIN;
+      x.say(answer({ now: "2027-01-05T15:00:00.000Z" }));
+      await x.engine.tick();
+      expect(x.b.rules).toEqual([]);
+    }
+  });
+
+  it("EXT-04: a tab event catches up when the minutes stopped, and only then", async () => {
+    const x = await connected("2027-01-05T12:50:00Z");
+    await x.engine.wake();
+    expect(x.b.alarms).toBe(0);
+    x.b.offline = true;
+    x.b.now += 20 * MIN;
+    await Promise.all([x.engine.wake(), x.engine.wake()]);
+    expect(x.b.rules).toHaveLength(2);
+    expect(x.b.bodies).toHaveLength(2);
+  });
+
+  it("a server that keeps failing is asked no more often than one that works", async () => {
+    const x = await connected(IN_WINDOW);
+    x.b.reply = { status: 500, json: null };
+    for (let i = 0; i < 30; i++) {
+      x.b.now += MIN;
+      await x.engine.tick();
+      await x.engine.inside({ type: "view", host: null, fresh: true });
+    }
+    // The blocked page may ask in between: at most once each 15 seconds, here once a minute.
+    expect(x.b.bodies.length).toBeLessThanOrEqual(31);
+    const before = x.b.bodies.length;
+    for (let i = 0; i < 30; i++) {
+      x.b.now += MIN;
+      await x.engine.tick();
+    }
+    expect(x.b.bodies.length - before).toBe(6);
+  });
+
+  it("asks again at the next minute after the network was away", async () => {
+    const x = await connected(IN_WINDOW);
+    x.b.offline = true;
+    x.b.now += 5 * MIN;
+    await x.engine.tick();
+    x.b.offline = false;
+    x.b.now += MIN;
+    x.say(answer({ now: "2027-01-05T13:36:00.000Z", active: false }));
+    await x.engine.tick();
+    expect(x.b.rules).toEqual([]);
   });
 
   it("EXT-04: a failed or unreadable answer keeps the last snapshot", async () => {
@@ -385,6 +449,14 @@ describe("rules and open tabs", () => {
       await x.engine.tick();
     }
     expect(x.b.bodies).toHaveLength(3);
+  });
+
+  it("EXT-08: a dot at the end of the host is the same site", async () => {
+    const x = await connected("2027-01-05T12:59:00Z");
+    x.b.tabs = [tab("https://youtube.com./", { id: 1 })];
+    x.b.now += MIN;
+    await x.engine.tick();
+    expect(x.b.shown).toHaveLength(1);
   });
 
   it("does nothing without a connection", async () => {

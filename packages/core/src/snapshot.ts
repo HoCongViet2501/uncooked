@@ -1,5 +1,6 @@
 import { EXTENSION } from "@repo/config";
 import { dayAt } from "./days";
+import { openDebts } from "./debt";
 import {
   type BlockContract,
   type BlockPolicy,
@@ -71,6 +72,9 @@ function statusEnd(
     case "EMERGENCY":
       return openUnlock(s.unlocks, now)?.expiresAt ?? null;
     case "WINDOW_LOCK":
+      // Debt goes on locking after the window.
+      if (openDebts(s.tasks).length > 0) return null;
+      return windowsEnd(today?.windows ?? [], now);
     case "BUDGET":
       return windowsEnd(today?.windows ?? [], now);
     case "DEBT_LOCK":
@@ -108,14 +112,17 @@ export function snapshotDays(
   days: DayPlanState[],
   now: Instant,
 ): DaySnapshot[] {
-  const workable = days.map((day) => {
-    if (day.plannedAt !== null || day.settledAt !== null) return day;
-    const { quota, windows } = dayToPlan(day, now);
-    return { ...day, quota, windows: windows.filter((w) => !tooLate(w.startsAt, now)) };
-  });
-  return coverNow(setup, workable, addHours(now, EXTENSION.OFFLINE_HOURS)).filter((d) =>
-    isBefore(now, d.endsAt),
+  // A day without a row is not planned either: the one before it was not settled yet.
+  const planned = new Set(
+    days.filter((d) => d.plannedAt !== null || d.settledAt !== null).map((d) => d.date),
   );
+  return coverNow(setup, days, addHours(now, EXTENSION.OFFLINE_HOURS))
+    .filter((d) => isBefore(now, d.endsAt))
+    .map((day) => {
+      if (planned.has(day.date)) return day;
+      const { quota, windows } = dayToPlan(day, now);
+      return { ...day, quota, windows: windows.filter((w) => !tooLate(w.startsAt, now)) };
+    });
 }
 
 export type OpenTab = {

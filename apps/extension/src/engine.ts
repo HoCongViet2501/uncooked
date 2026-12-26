@@ -30,11 +30,13 @@ export type Platform = {
   now: () => number;
   load: () => Promise<unknown>;
   save: (stored: Stored) => Promise<void>;
+  /** Starts the alarm of every minute again. */
+  schedule: () => Promise<void>;
   setRules: (rules: Rule[]) => Promise<void>;
   tabs: () => Promise<Tab[]>;
   show: (tabId: number, url: string) => Promise<void>;
   incognitoAllowed: () => Promise<boolean>;
-  /** Rejects when the server cannot be reached. */
+  /** Rejects when there is no network; a server that is silent for too long gives a status. */
   sync: (token: string, body: SyncBody) => Promise<{ status: number; json: unknown }>;
   blockedPage: string;
   log: (message: string) => void;
@@ -87,17 +89,49 @@ export function createEngine(platform: Platform, alwaysAllow: string[]) {
     return { ...EMPTY, connection: kept.success ? kept.data : null };
   }
 
-  async function synced(s: Stored): Promise<Stored> {
-    if (s.connection === null) return s;
+  /**
+   * Somebody set the clock back: server time goes on from where it was. The next sync puts it right.
+   */
+  function steady(s: Stored): Stored {
+    const now = platform.now();
+    if (now + s.offset >= s.reached - SLACK_MS) return { ...s, reached: now + s.offset };
+    return { ...s, offset: s.reached - now, triedAt: null };
+  }
+
+  /** The minutes stopped: the computer slept, or its clock went back and the alarm waits for it. */
+  function missed({ connection, tickedAt }: Stored): boolean {
+    if (connection === null) return false;
+    const since = tickedAt === null ? Number.POSITIVE_INFINITY : platform.now() - tickedAt;
+    return since < -SLACK_MS || since > 2 * MINUTE_MS;
+  }
+
+  async function minute(s: Stored): Promise<Stored> {
+    const next = { ...(await counted(s)), tickedAt: platform.now() };
+    return age(next) >= SYNC_MS - SLACK_MS ? synced(next) : next;
+  }
+
+  async function wake(): Promise<void> {
+    if (!missed(await load())) return;
+    await platform.schedule();
+    // Another event may have been faster.
+    await change(
+      async (s) => (missed(s) ? minute(s) : s),
+      () => undefined,
+    );
+  }
+
+  async function synced(before: Stored): Promise<Stored> {
+    if (before.connection === null) return before;
     let answer: { status: number; json: unknown };
     try {
-      answer = await platform.sync(s.connection.token, {
+      answer = await platform.sync(before.connection.token, {
         incognitoAllowed: await platform.incognitoAllowed(),
-        usage: s.minutes,
+        usage: before.minutes,
       });
     } catch {
-      return s; // Offline: the snapshot stays (EXT-04).
+      return before; // Offline: the snapshot stays (EXT-04).
     }
+    const s = { ...before, triedAt: platform.now() };
     // The server does not know this device any more (EXT-10).
     if (answer.status === 401) return { ...EMPTY, applied: s.applied };
     const parsed = SyncAnswer.safeParse(answer.json);
@@ -113,11 +147,13 @@ export function createEngine(platform: Platform, alwaysAllow: string[]) {
       locale: locale ?? s.locale,
       offset: Date.parse(now) - platform.now(),
       syncedAt: platform.now(),
+      reached: Date.parse(now),
     };
   }
 
+  /** Since the server was asked. One that fails is not asked more often than one that works. */
   const age = (s: Stored) =>
-    s.syncedAt === null ? Number.POSITIVE_INFINITY : Math.abs(platform.now() - s.syncedAt);
+    s.triedAt === null ? Number.POSITIVE_INFINITY : Math.abs(platform.now() - s.triedAt);
 
   async function move(tabId: number, url: string | undefined, policy: BlockPolicy) {
     const host = hostOf(url);
@@ -168,7 +204,7 @@ export function createEngine(platform: Platform, alwaysAllow: string[]) {
     result: (s: Stored) => T | Promise<T>,
   ): Promise<T> {
     const run = async () => {
-      const before = await load();
+      const before = steady(await load());
       let after = await step(before);
       try {
         after = await apply(after);
@@ -205,18 +241,13 @@ export function createEngine(platform: Platform, alwaysAllow: string[]) {
     /** The browser or the extension started: trust nothing that was applied before. */
     start: () =>
       change(
-        (s) => synced({ ...s, applied: null }),
+        (s) => synced({ ...s, applied: null, tickedAt: platform.now() }),
         () => undefined,
       ),
     /** Every minute. */
-    tick: () =>
-      change(
-        async (s) => {
-          const next = await counted(s);
-          return age(next) >= SYNC_MS - SLACK_MS ? synced(next) : next;
-        },
-        () => undefined,
-      ),
+    tick: () => change(minute, () => undefined),
+    /** Any sign of life of the browser: catches up if the minutes stopped. */
+    wake,
     async outside(message: OutsideMessage): Promise<unknown> {
       switch (message.type) {
         case "hello": {
@@ -233,7 +264,12 @@ export function createEngine(platform: Platform, alwaysAllow: string[]) {
             (s) => {
               const same = s.connection?.deviceId === connection.deviceId;
               const kept = same ? s : { ...EMPTY, applied: s.applied };
-              return synced({ ...kept, connection, syncedAt: null });
+              return synced({
+                ...kept,
+                connection,
+                syncedAt: null,
+                tickedAt: platform.now(),
+              });
             },
             (s) => ({ ok: s.syncedAt !== null }),
           );
@@ -253,8 +289,10 @@ export function createEngine(platform: Platform, alwaysAllow: string[]) {
      * A tab got another address. The rules never see a page that comes from the back button or from
      * the site's own service worker (EXT-08).
      */
-    navigated: async (tabId: number, url: string): Promise<void> =>
-      move(tabId, url, enforce(await load()).policy),
+    navigated: async (tabId: number, url: string): Promise<void> => {
+      await wake();
+      await move(tabId, url, enforce(await load()).policy);
+    },
   };
 }
 export type Engine = ReturnType<typeof createEngine>;

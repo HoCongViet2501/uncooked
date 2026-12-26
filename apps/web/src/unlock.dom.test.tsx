@@ -21,6 +21,7 @@ const PENDING = {
 let page: ReturnType<typeof browser>;
 let unlock: typeof BASE | null;
 let refuse: string | null;
+let down: boolean;
 let calls: { request: string; body: unknown }[];
 let messages: string[];
 let hello: { userId: string | null; deviceId: string | null; incognitoAllowed: boolean } | null;
@@ -43,6 +44,7 @@ async function api(url: string, init?: RequestInit): Promise<Response> {
         onboarding: null,
       });
     case "GET /unlock/emergency":
+      if (down) return json({ error: "NOPE" }, 400);
       return json({ unlock });
     case "POST /unlock/emergency":
       unlock = { ...BASE, blocked: "REQUEST_PENDING", pending: PENDING };
@@ -59,6 +61,7 @@ async function api(url: string, init?: RequestInit): Promise<Response> {
 beforeEach(() => {
   unlock = { ...BASE };
   refuse = null;
+  down = false;
   calls = [];
   messages = [];
   hello = { userId: USER, deviceId: PENDING.id, incognitoAllowed: true };
@@ -73,6 +76,7 @@ beforeEach(() => {
       },
       sync: async () => {
         messages.push("sync");
+        return true;
       },
     },
   );
@@ -128,6 +132,18 @@ describe("emergency unlock", () => {
     unlock = { ...unlock, now: PENDING.eligibleAt };
     await see("Time left to confirm: 10:00.", 4000);
   });
+
+  it("keeps asking when the wait is over and the server does not answer", async () => {
+    unlock = { ...BASE, now: "2027-01-05T13:29:59.000Z", pending: PENDING };
+    page.open("/app/unlock");
+    await see("Can be confirmed in 0:01.");
+    down = true;
+    await see("Something went wrong", 4000);
+    down = false;
+    unlock = { ...unlock, now: PENDING.eligibleAt };
+    await see("Time left to confirm", 7000);
+    expect(text()).not.toContain("Something went wrong");
+  }, 15_000);
 
   it("explains a refusal of the server and reads the state again", async () => {
     unlock = { ...BASE, now: "2027-01-05T13:31:00.000Z", pending: PENDING };
