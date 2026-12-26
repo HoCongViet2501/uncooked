@@ -15,7 +15,7 @@ let draft: Draft | null;
 let state: Awaited<ReturnType<SourcesStore["getSources"]>>;
 let schedule: DraftSchedule;
 let blocklist: Blocklist | null;
-let devices: { incognitoAllowed: boolean }[];
+let devices: { incognitoAllowed: boolean; lastSyncAt: string | null }[];
 let signed: SignRequest[];
 let active: boolean;
 let now: string;
@@ -26,7 +26,7 @@ beforeEach(() => {
   signed = [];
   active = false;
   blocklist = null;
-  devices = [{ incognitoAllowed: true }];
+  devices = [{ incognitoAllowed: true, lastSyncAt: now }];
   schedule = {
     windows: ([1, 2, 3, 4, 5] as const).map((weekday) => ({
       id: `w${weekday}`,
@@ -114,7 +114,9 @@ beforeEach(() => {
         blocklist = input;
         return true;
       },
-      getDevices: async () => devices,
+      // Seen just now, whatever day the test is on.
+      getDevices: async () =>
+        devices.map((d) => ({ ...d, lastSyncAt: d.lastSyncAt === null ? null : now })),
       sign: async (_u, _d, input) => {
         signed.push(input);
         active = true;
@@ -198,7 +200,8 @@ describe("blocklist", () => {
     await save();
     for (const [found, code] of [
       [[], "EXTENSION_REQUIRED"],
-      [[{ incognitoAllowed: false }], "INCOGNITO_REQUIRED"],
+      [[{ incognitoAllowed: false, lastSyncAt: now }], "INCOGNITO_REQUIRED"],
+      [[{ incognitoAllowed: true, lastSyncAt: null }], "EXTENSION_REQUIRED"],
     ] as const) {
       devices = [...found];
       expect((await request("GET", "/onboarding/blocking")).body).toMatchObject({

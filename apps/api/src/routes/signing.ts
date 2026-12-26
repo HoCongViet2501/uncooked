@@ -4,8 +4,10 @@ import {
   buildBlocklist,
   checkBlockingStep,
   checkExtension,
+  type Instant,
   localDate,
   quotaForDay,
+  type SeenDevice,
   signContract,
   studyDomains,
   type Weekday,
@@ -47,8 +49,9 @@ const WEEKDAYS: Weekday[] = [1, 2, 3, 4, 5, 6, 7];
 /** ONB-04: step 7 is done with a saved, valid list and a working extension. */
 export const blockingDone = (
   blocklist: Blocklist | null,
-  devices: { incognitoAllowed: boolean }[],
-): boolean => savedLists(blocklist) !== null && checkExtension(devices).ok;
+  devices: SeenDevice[],
+  now: Instant,
+): boolean => savedLists(blocklist) !== null && checkExtension(devices, now).ok;
 
 /** Everything steps 7 and 8 depend on, read together. */
 async function load(deps: SigningDeps, c: C) {
@@ -63,7 +66,7 @@ async function load(deps: SigningDeps, c: C) {
   const assessment = assessDraft(draft.goal.deadline, schedule, ctx);
   const { step } = progress(draft, playbook, sources, {
     scheduleAccepted: accepted(assessment),
-    blockingDone: blockingDone(blocklist, devices),
+    blockingDone: blockingDone(blocklist, devices, ctx.now),
   });
   // The app's own addresses must stay reachable (ENF-15).
   const appHosts = [new URL(deps.allowedOrigin).hostname, new URL(c.req.url).hostname];
@@ -91,10 +94,10 @@ async function load(deps: SigningDeps, c: C) {
 /** Plan §7 step 7 (ONB-14 to ONB-16). */
 export function blockingRoutes(deps: SigningDeps) {
   async function view(c: C) {
-    const { step, blocklist, devices, blockedStudyDomains } = await load(deps, c);
+    const { step, blocklist, devices, blockedStudyDomains, ctx } = await load(deps, c);
     const open = checkBlockingStep(step);
     if (!open.ok) return c.json({ error: open.code }, 409);
-    const extension = checkExtension(devices);
+    const extension = checkExtension(devices, ctx.now);
     return c.json({
       step,
       saved: blocklist !== null,

@@ -363,12 +363,12 @@ export const QuizItem = z.object({
 export const GeneratedTask = z.object({
   candidateId: z.string(),
   taskType: z.string(),
-  title: z.string().max(80),
+  // Không có title: code ghép từ mẫu và tên candidate.
   why: z.string().max(160),                     // dựa trên dữ liệu: "tag two-pointers mới giải 3 bài"
-  instructions: z.array(z.string()).min(1).max(6),
+  instructions: z.array(z.string()).max(6),     // rỗng với bài LeetCode (code viết, tránh lộ lời giải)
   timeboxMin: z.number().int().min(5).max(90),
   difficulty: z.enum(["easy", "medium", "hard"]),
-  acceptance: z.array(z.string()).min(1).max(4),
+  acceptance: z.array(z.string()).max(4),       // rỗng khi instructions rỗng
   quiz: z.array(QuizItem).max(5).optional(),    // để trống nếu quiz phụ thuộc vào bài nộp
 });
 
@@ -395,7 +395,7 @@ Mỗi user mỗi ngày dùng khoảng: 1 lượt soạn kế hoạch, cộng k l
 
 - **System:** vai planner của Chef. Luật: chỉ dùng candidate có trong pool, không bịa link, output JSON đúng schema, giọng ngắn và mang tính mệnh lệnh.
 - **Context:** mục tiêu, tuần hiện tại trong lộ trình, trình độ, phần còn yếu, kết quả 7 ngày qua, số nợ, số task cần giao.
-- **Pool:** danh sách candidate dạng JSON.
+- **Pool:** danh sách candidate với id ngắn (`k1`, `k2`…) do code đặt; code đổi lại id thật sau khi kiểm tra.
 - **Grader** (dùng khi chấm `ai_text`, `ai_image`, `ai_audio`): rubric và bài nộp, trả về `{passed, score, issues[], feedback}`. Phần feedback tối đa 2 câu, giọng Chef.
 
 ---
@@ -405,7 +405,7 @@ Mỗi user mỗi ngày dùng khoảng: 1 lượt soạn kế hoạch, cộng k l
 | Verifier | Cách hoạt động | Chống gian lận |
 |---|---|---|
 | `leetcode_ac` | Gọi GraphQL `recentAcSubmissionList` (tối đa 20 bài AC gần nhất, public), khớp `titleSlug` và kiểm tra `timestamp` nằm trong khoảng từ `started_at` đến lúc nộp | Bắt buộc quiz sau đó (hướng giải, độ phức tạp, vì sao chọn cấu trúc dữ liệu đó). Xác minh chủ tài khoản |
-| `github_commit` | GitHub REST: lấy commits với `author` và `since` trên repo đã chọn, có thể lọc thêm theo path | OAuth GitHub đảm bảo đúng chính chủ. Đặt ngưỡng số dòng thay đổi tối thiểu. AI đọc diff để kiểm tra nội dung có khớp task không |
+| `github_commit` | GitHub REST: lấy commits với `author` và `since` trên repo đã chọn, có thể lọc thêm theo path | OAuth GitHub đảm bảo đúng chính chủ. Đặt ngưỡng số dòng thay đổi tối thiểu. Quiz soạn từ chính diff và chủ đề của task (`VER-07`) |
 | `quiz` | 2–5 câu trắc nghiệm, sinh riêng cho từng task | Giới hạn 45 giây/câu, không được quay lại câu trước, xáo thứ tự đáp án |
 | `ai_text` | Viết trong editor của app, AI chấm theo rubric | Editor ghi nhận thao tác dán: dán quá ngưỡng thì bài không hợp lệ. Có quiz vấn đáp về chính bài viết |
 | `ai_image` | Chụp trực tiếp bằng camera trong web app, AI vision chấm theo rubric | **Mã phiên 4 ký tự** phải viết tay lên giấy và xuất hiện trong ảnh. Ưu tiên chụp trực tiếp thay vì chọn file (chỉ ở mức best effort) |
@@ -437,7 +437,7 @@ Mỗi user mỗi ngày dùng khoảng: 1 lượt soạn kế hoạch, cộng k l
 - **Thông báo:** dùng `chrome.notifications` cho giao task, nhắc nhở, nghiệm thu, quyết toán. Đây là kênh thông báo chính của MVP.
 - **Gỡ extension:** gọi `chrome.runtime.setUninstallURL("https://<app>/exit?t=<token>")` sau khi đăng nhập.
 - **Incognito:** kiểm tra `chrome.extension.isAllowedIncognitoAccess()`. Nếu chưa bật thì dashboard và trang chặn hiện cảnh báo, và chưa cho ký hợp đồng.
-- **Đăng nhập:** web app gửi session sang extension qua `externally_connectable`.
+- **Đăng nhập:** web app xin cho trình duyệt một mã thiết bị (`EXT-01`) rồi gửi sang extension qua `externally_connectable`. Session Supabase không rời web app.
 - **Hoạt động offline:** cache snapshot trạng thái và tự tính lại theo đồng hồ máy.
 
 **Quyền cần xin:** `declarativeNetRequest`, `tabs`, `alarms`, `storage`, `notifications`, cùng host permissions. Rule chuyển hướng cần host permission, nên phải giải trình rõ khi nộp lên Chrome Web Store.
@@ -596,7 +596,7 @@ Mọi bảng chứa dữ liệu user đều có cột `user_id`, kể cả bản
 | Bảng | Cột chính | Ghi chú |
 |---|---|---|
 | `profiles` | id, display_name, timezone, age_confirmed, created_at | |
-| `contracts` | id, user_id, playbook_slug, playbook_version, goal (jsonb), level, deadline, commitment_sentence, tasks_per_hour, budget_min, block_mode, current_streak, best_streak, status (`draft`/`active`/`terminated`/`abandoned`), signed_at, last_warning_sent_at | Mỗi user có tối đa 1 hợp đồng `active` |
+| `contracts` | id, user_id, playbook_slug, playbook_version, goal (jsonb), level, deadline, commitment_sentence, tasks_per_hour, budget_min, block_mode, current_streak, best_streak, status (`draft`/`active`/`terminated`/`abandoned`), signed_at, last_warning_sent_at, revision | Mỗi user có tối đa 1 hợp đồng `active`. `revision` tăng ở mỗi lần API ghi trạng thái; ghi với số cũ bị từ chối, API nạp lại và tính lại |
 | `day_plans` | contract_id, user_id, date, tz, starts_at, ends_at, windows (jsonb snapshot), quota, quota_ref, plan_after, planned_at, settled_at, quota_met, streak_after | Khóa chính `(contract_id, date)`. Rollover là state machine trên bảng này. `settled_at` đảm bảo quyết toán idempotent; `plan_after` dùng để rải lời gọi LLM; `starts_at` và `ends_at` xử lý ngày bị rút ngắn khi đổi múi giờ |
 | `protected_blocks` | id, contract_id, user_id, weekday, start_time, end_time, label | Giờ không được đụng tới (ngủ, ăn, gia đình) |
 | `timezone_changes` | id, user_id, from_tz, to_tz, requested_at, effective_at | `effective_at` là mốc quyết toán theo múi cũ; dùng để đếm giới hạn mỗi tháng |
@@ -608,6 +608,7 @@ Mọi bảng chứa dữ liệu user đều có cột `user_id`, kể cả bản
 | `roadmap_weeks` | id, contract_id, user_id, week_index, objectives (jsonb), status, model, prompt_version | `objectives` = `{title, items[], chapterIds[]}`; `chapterIds` trỏ vào dàn ý của `materials` |
 | `assessments` | id, contract_id, user_id, kind, items (jsonb), result (jsonb) | Bài kiểm tra đầu vào |
 | `tasks` | id, contract_id, user_id, date, window_id, task_type, candidate_id, title, why, instructions (jsonb), timebox_min, difficulty, acceptance (jsonb), verify (jsonb), status, attempts, quiz_version, is_debt, debt_since, origin_task_id, cancel_reason, allowed_domains, session_code, started_at, due_at, passed_at, created_at, model, prompt_version | |
+| `pool_candidates` | source, id, title, difficulty, tags (text[]), detail, refreshed_at | Pool dùng chung cho mọi user (LeetCode, model, repo), làm mới mỗi ngày. Không chứa dữ liệu user, client không đọc được. URL do code dựng từ `source` và `id` |
 | `quizzes` | id, task_id, user_id, version, items (jsonb, có đáp án), answers (jsonb), score, passed | Không trả đáp án về client. Mỗi lần thử lại tạo một `version` mới |
 | `submissions` | id, task_id, user_id, attempt_no, kind, payload (jsonb), storage_path, submitted_at, verdict, verdict_at, score, feedback, verifier | `submitted_at` dùng để xét đủ quota |
 | `sessions` | id, task_id, user_id, started_at, ended_at, violation_count, overtime_at | Phiên mở = `ended_at` trống và task đang `active`. `overtime_at` gắn cờ quá giờ một lần mỗi phiên |
@@ -640,12 +641,16 @@ Mọi bảng chứa dữ liệu user đều có cột `user_id`, kể cả bản
 | POST | `/onboarding/placement` · `/placement/submit` | Bài kiểm tra đầu vào |
 | POST | `/onboarding/feasibility` | Kiểm tra tính khả thi |
 | POST | `/contracts` · PATCH `/contracts/:id` · POST `/contracts/:id/terminate` | Ký, sửa (theo cooldown), kết thúc |
-| GET | `/me/state` | Snapshot trạng thái cho extension: nợ, quota, khung giờ, ngân sách, khóa, task hôm nay |
-| POST | `/tasks/:id/start` · `/submit` · `/quiz` · `/appeal` | Phiên làm và nghiệm thu |
-| POST | `/unlock/emergency` · `/unlock/emergency/confirm` | Mở khẩn cấp |
+| GET | `/me/state` | Bảng việc hôm nay cho web: nợ, quota, khung giờ, task |
+| POST | `/me/devices` | Cấp mã thiết bị cho extension |
+| POST | `/ext/sync` | Extension gửi phút giải trí, nhận bản chụp để tự tính trạng thái |
+| GET | `/me/record` | Streak, nợ, nhật ký nợ, hồ sơ kỷ luật |
+| GET | `/tasks/:id` | Trạng thái một task: phiên, lần nộp, quiz |
+| POST | `/tasks/:id/start` · `/upload` · `/submit` · `/grade` · `/quiz` · `/appeal` | Phiên làm và nghiệm thu. `/upload` cấp signed URL cho ảnh; `/grade` chấm phần còn chờ; `/quiz` lấy câu đang mở hoặc trả lời |
+| GET · POST | `/unlock/emergency` · POST `/unlock/emergency/confirm` | Mở khẩn cấp: xem, yêu cầu, xác nhận |
 | POST | `/lockdowns` | Phiên nhốt |
 | POST | `/rest-days` | Xin ngày nghỉ |
-| POST | `/heartbeat` · `/violations` · `/usage` | Dữ liệu gửi từ extension |
+| POST | `/ext/violations` | Vi phạm gửi từ extension (M12) |
 | GET | `/exit` | Trang last warning khi gỡ extension (route của web app) |
 
 **Cron**
@@ -654,6 +659,7 @@ Mọi bảng chứa dữ liệu user đều có cột `user_id`, kể cả bản
 |---|---|---|
 | `refresh-pools` | Hằng ngày | Cache bài LeetCode, model/repo trending (dùng chung) |
 | `rollover-day` | Mỗi 5 phút | State machine trên `day_plans`. Với user đã qua 00:00: quyết toán ngày cũ khi không còn bài hoặc khiếu nại đang chấm, hoặc đã quá 15 phút; rồi tạo snapshot ngày mới và gọi LLM khi đến `plan_after` (rải trong 30 phút) |
+| `grade-sweep` | Mỗi 5 phút, lệch 2 phút | Chấm nốt bài và khiếu nại còn chờ, đóng quiz hết giờ, bỏ qua verifier không chạy được (`VER-08`) |
 | `plan-guard` | Mỗi 5 phút | Khung giờ sắp bắt đầu mà ngày chưa có kế hoạch: sinh task mẫu |
 | `apply-changes` | Mỗi giờ | Ghi vào DB các thay đổi đã đến hạn và chạy lại kiểm tra khả thi. Core đã tự tính hợp đồng có hiệu lực, nên job chạy trễ không ảnh hưởng luật |
 | `heartbeat-watchdog` | Mỗi giờ | Ghi vi phạm cho khoảng mất heartbeat đang diễn ra (khoảng đã kết thúc được ghi lúc nhận heartbeat); mất ≥ 72 giờ thì gửi last warning |

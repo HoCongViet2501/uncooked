@@ -1,12 +1,29 @@
 # Uncooked — Rules spec
 
-> Nguồn sự thật cho `packages/core`. Phiên bản: **v3.8** · 27/12/2026
+> Nguồn sự thật cho `packages/core`. Phiên bản: **v3.12** · 27/12/2026
 
 **Cách dùng**
 
 - Mỗi luật có một ID (ví dụ `SETTLE-02`). **Mỗi ID phải có ít nhất một test, và tên test bắt đầu bằng ID đó.**
 - Khi code và spec lệch nhau: sửa spec trước (và ghi lý do vào `docs/decisions.md`), rồi mới sửa code.
 - Ví dụ trong file dùng múi giờ `Asia/Ho_Chi_Minh` (UTC+7, không có giờ mùa hè), trừ khi ghi khác.
+
+### Thay đổi ở v3.12
+
+- Mục 22 (`EXT-01` đến `EXT-10`): kết nối trình duyệt, bản chụp để chạy offline, đếm ngân sách, trang chặn.
+- `EMG-11`: trang mở khẩn cấp nói trước điều server sẽ trả lời.
+
+### Thay đổi ở v3.11
+
+- Mục 21 (`BOARD-01` đến `BOARD-07`): bảng việc hôm nay, lý do chưa bắt đầu được, trang nợ và hồ sơ.
+
+### Thay đổi ở v3.10
+
+- Mục 20 (`VER-01` đến `VER-14`): kiểm tra bằng chứng, chấm theo rubric, quiz tính giờ, khi dịch vụ ngoài hỏng, task tương đương. `APL-08`: khiếu nại chấm lại thế nào.
+
+### Thay đổi ở v3.9
+
+- `PLAN-06` đến `PLAN-12`: chia task vào khung, chọn candidate, bài ôn lại, độ khó, kiểm tra output của AI, task mẫu, ngày chưa từng có kế hoạch.
 
 ### Thay đổi ở v3.8
 
@@ -244,6 +261,13 @@ Rollover chạy qua nhiều lần cron. Mỗi bước idempotent theo `day_plans
 | PLAN-03 | Trong ngày D+1, hợp đồng thay đổi (bất kỳ loại nào) | — | Snapshot của D+1 giữ nguyên; quota và khung giờ của D+1 không đổi. Riêng ngày ốm vẫn đặt quota về 0 (`REST-05`) |
 | PLAN-04 | Đến giờ bắt đầu khung đầu tiên của D+1 mà chưa có kế hoạch | — | Event `PLAN_MISSING`; API sinh ngay task mẫu không cần LLM |
 | PLAN-05 | D+1 là ngày nghỉ đã duyệt | Lập kế hoạch | Snapshot có quota 0 và danh sách khung giờ rỗng |
+| PLAN-06 | Snapshot có các khung với `tasks` là 2 và 1 | Soạn task | Đúng `quota` task, gắn lần lượt vào khung theo thứ tự thời gian: 2 task cho khung đầu, 1 cho khung sau. Quota 0: không có task, không gọi AI, ngày vẫn được đánh dấu đã lập kế hoạch |
+| PLAN-07 | Pool có candidate đã giao và chưa giao | Chọn candidate | Task mới từ pool dùng chung (LeetCode, model, repo): ưu tiên candidate chưa từng giao trong hợp đồng, rồi tag thuộc phần còn yếu, rồi độ khó hợp trình độ. Hết bài mới thì lấy bài giao ít lần nhất. Tài liệu của user: chương thuộc tuần hiện tại trong lộ trình trước, rồi chương được giao ít nhất, rồi chương yếu. Trong một ngày, cặp (loại task, candidate) không lặp, trừ khi pool không đủ |
+| PLAN-08 | Đã đạt một bài LeetCode lúc nào đó | Lập kế hoạch | Bài vào hàng đợi ôn lại sau `REVIEW_INTERVALS_DAYS` (3, 7, 21 ngày) kể từ lần đạt gần nhất; đạt đủ số lần ôn thì ra khỏi hàng đợi. Loại task chỉ có quiz trên tài liệu của user chỉ dùng chương đã có task đạt trước đó. Bài ôn đang còn task chưa xong thì không giao lại. Không có candidate hợp lệ thì loại task đó không được giao |
+| PLAN-09 | Trình độ `beginner` / `intermediate` / `advanced` | Chọn độ khó | Mức đích là `easy` / `medium` / `hard`. Trong 7 ngày gần nhất có ít nhất 2 task trượt hoặc quá giờ, và nhiều hơn số task đạt đúng giờ: hạ một mức (thấp nhất `easy`) |
+| PLAN-10 | AI trả kế hoạch | Kiểm tra | Chỉ nhận khi: đúng số task; mọi candidate có trong pool và hợp với loại task; không lặp cặp (loại task, candidate); timebox nằm trong khoảng của loại task; không có URL trong các trường chữ; quiz đủ số câu, mỗi câu 4 phương án khác nhau. AI không viết tiêu đề (code ghép từ mẫu và tên candidate) và không viết các bước cho bài LeetCode, để không lộ hướng giải. Sai một điều thì bỏ cả câu trả lời và chuyển model kế tiếp |
+| PLAN-11 | Mọi model đều lỗi, hoặc khung đầu tiên bắt đầu trong vòng `GUARD_LEAD_MIN` (10) phút mà chưa có kế hoạch | Lập kế hoạch | Sinh task mẫu từ cùng pool, không gọi AI, đúng số task của `PLAN-06`. Task mẫu không có quiz sẵn; quiz được soạn khi cần (M9) |
+| PLAN-12 | Hệ thống lập kế hoạch cho D trễ, hoặc không lập được | Lập kế hoạch, quyết toán D | Khung giờ đã bắt đầu quá `LATE_START_MIN` (15) phút lúc lập thì không có task, và quota của D giảm tương ứng. Khung cuối cũng đã quá mốc đó thì không giao gì cho D. Ngày chưa từng có kế hoạch được quyết toán như quota 0: không nợ thêm, streak theo `STREAK-04` hoặc `STREAK-05`. User không chịu phạt vì lỗi của hệ thống |
 
 ---
 
@@ -385,6 +409,7 @@ Hợp đồng không còn `active` thì luôn là `FREE` (`EXIT-01`).
 | EMG-08 | Đang có một yêu cầu chờ | Yêu cầu thêm | Từ chối `REQUEST_PENDING` |
 | EMG-09 | Đang ở bất kỳ trạng thái khóa toàn bộ nào | Yêu cầu | Từ chối `LOCKDOWN_ACTIVE` |
 | EMG-10 | Được cấp khi nợ > 0 | Sau khi cấp | Nợ không đổi |
+| EMG-11 | — | Mở trang mở khẩn cấp | Cho biết: lý do yêu cầu mới sẽ bị từ chối (nếu có), yêu cầu đang chờ với giờ được xác nhận và giờ hết hạn, giờ đóng lại nếu đang mở, số lần được cấp còn lại trong 7 ngày. Câu phải gõ là câu cam kết của chính hợp đồng |
 
 ---
 
@@ -531,6 +556,7 @@ Cửa sổ khiếu nại đóng tại mốc quyết toán. **Không bao giờ qu
 | APL-05 | Khiếu nại gửi lúc 23:58 ngày D | Quyết toán D | Quyết toán chờ kết quả khiếu nại tối đa 15 phút (như `SETTLE-07`). Có kết quả trong thời gian đó thì áp dụng; không có thì khiếu nại coi như thua và không xét lại |
 | APL-07 | Đang có khiếu nại chờ kết quả cho một lần trượt của task X | User bắt đầu X hoặc task tương đương của X | Từ chối `APPEAL_PENDING`. Khiếu nại quá `T(D) + 15 phút` mà chưa có kết quả thì được đóng là thua, và task được bắt đầu lại bình thường |
 | APL-06 | Task nợ trượt lần 2 (`DEBT-05` đã tạo task tương đương, nợ giữ nguyên); khiếu nại thắng | Ghi kết quả | Task nợ gốc `failed → passed`; task tương đương `cancelled` (`cancel_reason = appeal`); nợ −1; ledger `−1 reason=paid`; events `DEBT_PAID` và `APPEAL_RESOLVED` |
+| APL-08 | Khiếu nại được nhận | Chấm lại | Dùng model khác model đã chấm. Thắng khi lần chấm lại đạt **và** mọi verifier khác của lần nộp đều đạt. Không gọi được model nào thì thử lại cho tới khi hết hạn ở `APL-05` |
 
 ---
 
@@ -636,5 +662,65 @@ Mục tiêu do AI chuẩn hóa (plan §7 bước 2) có dạng `{statement, metr
 | ONB-13 | Đã xong bài đầu vào | Lùi deadline | Chỉ nhận ngày muộn hơn deadline hiện tại (`DEADLINE_NOT_LATER`) và qua `ONB-01`. Lộ trình giữ nguyên các giai đoạn, chia lại theo số tuần mới (`ONB-05`); số tuần còn lại ít hơn số giai đoạn thì mỗi giai đoạn vẫn giữ một tuần. Mục tiêu, tài liệu hoặc lộ trình vừa đổi ở nơi khác: `DRAFT_CHANGED`. Bài đầu vào và ước tính giữ nguyên |
 | ONB-14 | Bước `blocking` hoặc `sign` | Lưu danh sách chặn | Trước đó: `SCHEDULE_REQUIRED`. Danh sách đen = domain của các preset đã chọn + domain tự thêm, bỏ trùng; preset lạ: `UNKNOWN_PRESET`. Kiểm tra theo `ENF-19`. Domain của app (`ENF-15`): `APP_DOMAIN`. Đuôi chung như `com`, `com.vn` (cả hai danh sách): `INVALID_DOMAIN`. Danh sách trắng chỉ được lưu khi bật chế độ trắng. Lưu lại thì thay danh sách cũ |
 | ONB-15 | Danh sách đen chứa domain của tài liệu, domain cha hoặc subdomain của nó | Lưu danh sách, thêm tài liệu, lập task | Danh sách chặn thắng: domain đó không được mở trong task. Chỉ áp dụng cho domain user khai báo; `allowedDomains` của playbook vẫn mở trong phiên theo `ENF-16`. Trang cho thấy những domain bị bỏ. Thêm tài liệu có domain như vậy khi đã có danh sách chặn: `DOMAIN_BLOCKED` |
-| ONB-16 | Chưa có thiết bị nào, hoặc thiết bị chưa được phép chạy trong cửa sổ ẩn danh | Kiểm tra extension | `EXTENSION_REQUIRED`, hoặc `INCOGNITO_REQUIRED`. Đạt khi có ít nhất một thiết bị được phép chạy ẩn danh |
+| ONB-16 | Chưa có thiết bị nào, hoặc thiết bị chưa được phép chạy trong cửa sổ ẩn danh | Kiểm tra extension | `EXTENSION_REQUIRED`, hoặc `INCOGNITO_REQUIRED`. Đạt khi có ít nhất một thiết bị được phép chạy ẩn danh. Thiết bị quá `SEEN_MIN` = 15 phút chưa đồng bộ thì coi như không có |
 | ONB-17 | Bước `sign` | Ký | Chưa tới bước này: `NOT_READY_TO_SIGN`. Kiểm tra khả thi lại theo ngày ký, `reject` thì quay về bước `schedule`. Bản tóm tắt hoặc lộ trình đã đổi so với bản user đọc: `SUMMARY_CHANGED`. Câu cam kết so như `EMG-04`, sai: `SENTENCE_MISMATCH`. Ký xong: `active`, `level` lấy từ bài đầu vào, lộ trình chia lại theo số tuần còn lại, và có kế hoạch cho ngày mai (`PLAN-02`). Ngày ký không có quota. Đã có hợp đồng `active`: `CONTRACT_ACTIVE` |
+
+---
+
+## 20. Nghiệm thu (`VER`)
+
+Nộp bài có hai chặng. **Chặng bằng chứng** chạy trước khi nhận bài: thiếu bằng chứng thì từ chối, lượt nộp giữ nguyên và phiên vẫn chạy. **Chặng chấm** chạy sau khi nhận bài: AI chấm và quiz. Hằng số nằm ở `GRADING` trong `packages/config/verifiers.ts`.
+
+"Lần bắt đầu đầu tiên" là `tasks.started_at`: đặt ở phiên đầu tiên của task, xóa khi phiên bị hủy (`SESS-05`).
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| VER-01 | Task có `leetcode_ac` | Nộp bài | Nhận khi đúng bài đó được AC trong khoảng từ lần bắt đầu đầu tiên đến lúc nộp. Không có: `NOT_ACCEPTED_YET`, không mất lượt |
+| VER-02 | Task có `github_commit` | Nộp bài | Cộng số dòng thêm vào của các commit do chính user viết trong khoảng của `VER-01`, chỉ tính file khớp `pathGlob`. Commit đã dùng cho task khác thì không tính lại. Dưới `minChangedLines`: `COMMIT_NOT_FOUND`, không mất lượt |
+| VER-03 | Task có `ai_text` | Nộp bài | Dưới `minWords` từ: `TEXT_TOO_SHORT`. Số ký tự dán vượt `maxPasteChars`: `TEXT_PASTED`. Cả hai không mất lượt |
+| VER-04 | Task có `ai_image` | Nộp bài, chấm | Chưa có ảnh hợp lệ (JPEG, PNG hoặc WebP, tối đa `IMAGE_MAX_BYTES`): `IMAGE_REQUIRED`, không mất lượt. Mỗi phiên có một mã 4 ký tự. AI đọc mã trong ảnh mà không được biết mã đúng; code so lại, không khớp thì trượt `ai_image` dù điểm rubric cao. File không mở được thành ảnh cũng là `IMAGE_REQUIRED` |
+| VER-05 | AI chấm từng tiêu chí 0–100 | Tính điểm | Điểm = tổng `trọng số × điểm / 100`, do code tính. Đạt khi điểm ≥ `passScore` |
+| VER-06 | Quiz đã sẵn sàng | Trả lời | Server giữ đồng hồ. Mỗi câu có `secondsPerQuestion` tính từ lúc câu hiện ra, cộng `QUIZ_GRACE_SECONDS` cho đường truyền; trễ thì câu đó sai. Không quay lại câu trước. Cả quiz đóng sau `QUIZ_WINDOW_MIN` phút kể từ lúc nộp, hoặc từ lúc soạn xong nếu soạn sau khi nộp, nhưng không muộn hơn 15 phút sau lúc nộp (`SETTLE-07`) khi quiz soạn xong trước `GIVE_UP_MIN`; câu chưa trả lời tính sai. Tải lại trang nhận lại đúng câu đang mở với giờ còn lại |
+| VER-07 | Quiz không có sẵn cho lượt nộp này (task mẫu, lượt 2, model và repo) | Nhận bài | Soạn bộ mới với `version = attempts`, dựa trên bài nộp. Đáp án không bao giờ được trả cho client, kể cả khi đã chấm xong |
+| VER-08 | AI không chấm được, hoặc không soạn được quiz | Đã qua `GIVE_UP_MIN` (10) phút từ lúc nộp | Bỏ qua verifier đó, khi cron đã tự thử ít nhất 1 lần; các verifier còn lại quyết định. Không còn verifier nào thì lần nộp đạt: lỗi của hệ thống không phạt user. Bài mà các model đã xem đều từ chối nội dung thì không phải lỗi hệ thống: verifier đó trượt, lý do `UNREADABLE` |
+| VER-09 | Lần nộp có nhiều verifier | Ra kết quả | Chỉ ra kết quả khi mọi verifier đã có kết quả hoặc bị bỏ qua. Vừa trượt AI vừa trượt verifier tự động thì ghi verifier tự động, vì khiếu nại không cứu được lần nộp đó |
+| VER-10 | LeetCode không trả lời lúc nộp | Nộp bài | `LEETCODE_DOWN`, không mất lượt. Khi đó user nộp được bằng bài giải thích lời giải (ít nhất `FALLBACK_MIN_WORDS` từ), chấm như `ai_text`, rồi quiz như thường. LeetCode trả lời lại thì dùng `VER-01` |
+| VER-11 | Task chỉ có quiz | Bắt đầu | Bộ quiz của lượt đó phải có trước; chưa có thì soạn ngay. Không soạn được: `QUIZ_NOT_READY`, chưa tính là bắt đầu |
+| VER-12 | Event `TASK_VARIANT_REQUESTED` | Tạo task tương đương | Cùng loại task, candidate khác theo thứ tự của `PLAN-07`; chỉ còn một candidate thì dùng lại. Nội dung lấy từ task mẫu, không gọi AI |
+| VER-13 | User đã nộp `ATTEMPTS_PER_DAY` (30) lần trong 24 giờ qua | Bắt đầu task | Từ chối `ATTEMPT_LIMIT`. Giới hạn này giữ phần quota AI dùng chung, cao hơn mức mà một ngày 8 giờ cần tới |
+| VER-14 | Nộp bài hoặc bắt đầu làm server phải gọi dịch vụ ngoài | Gọi lại khi lần trước chưa xong, hoặc chưa qua `EVIDENCE_WAIT_S` giây | Từ chối `TOO_SOON` (nộp bài) hoặc `QUIZ_NOT_READY` (bắt đầu); không mất lượt. Mỗi task xin tối đa `UPLOADS_MAX` ảnh, quá thì `UPLOAD_LIMIT` |
+
+---
+
+## 21. Bảng việc (`BOARD`)
+
+Web và extension chỉ hiển thị kết quả của core, không tự suy ra luật.
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| BOARD-01 | Có task nợ, task hôm nay, task đã xong | Mở bảng việc | Thứ tự: nợ đang mở theo `DEBT-02`; task của ngày đang mở theo khung giờ rồi theo `created_at`; cuối cùng là task đã đóng trong ngày. Task `cancelled` không hiện |
+| BOARD-02 | — | Mở bảng việc | Số task đạt tính như `ENF-08` (`countQuotaMet` tại `now`), số nợ là số task nợ đang mở |
+| BOARD-03 | Một task chưa đóng | Mở bảng việc | Kèm lý do mà lệnh bắt đầu sẽ trả về lúc này, hoặc không có lý do nào nếu bắt đầu được. Task nên làm tiếp là task đang trong phiên, không có thì là task đầu tiên bắt đầu được. Khiếu nại đã quá hạn ở `APL-07` không còn chặn, đúng như lệnh bắt đầu |
+| BOARD-04 | Lần nộp gần nhất bị trượt | Mở task | Cho biết khiếu nại lúc này có được nhận không (`APL-01` đến `APL-04`) |
+| BOARD-05 | — | Mở trang nợ và hồ sơ | Streak, nợ đang mở, ngưỡng phá sản của ngày đang mở, nhật ký nợ mới nhất trước (tối đa `RECORD_LIMIT` dòng) và mọi bản ghi kỷ luật của user, kể cả của hợp đồng cũ. Không có cách xóa |
+| BOARD-06 | Ngày đang mở | Mở bảng việc | Kèm giai đoạn của ngày: `not_started` (chưa tới `T(D−1)`), `planning` (chưa có kế hoạch, còn kịp giao), `unplanned` (chưa có kế hoạch và khung cuối đã quá mốc của `PLAN-12`), `ended` (đã qua `T(D)`, chờ quyết toán), còn lại là `open`. Trang nói rõ giai đoạn thay vì để một danh sách trống |
+| BOARD-07 | Phiên gần nhất của task đã đóng ở `SESS-12`, không có lần nộp nào kể từ lúc phiên đó bắt đầu, task vẫn `active` | Mở task | Cho biết phiên đã đóng mà chưa nộp. Không mất lượt |
+
+---
+
+## 22. Extension (`EXT`)
+
+Extension không có luật riêng: nó đưa bản chụp từ server vào `computeEnforcement` và `blockPolicy` (§8).
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| EXT-01 | User đã đăng nhập trên web, trình duyệt có extension | Kết nối | Server cấp cho trình duyệt đó một mã thiết bị ngẫu nhiên, chỉ trả về một lần và chỉ lưu bản băm. Kết nối lại cùng thiết bị thì mã cũ hết hiệu lực. Mỗi user tối đa `MAX_DEVICES` thiết bị, quá thì bỏ thiết bị lâu không đồng bộ nhất |
+| EXT-02 | Có mã thiết bị | Gọi API | Chỉ gọi được `/ext/*`. Mã đăng nhập của user không gọi được `/ext/*`. Mã thiết bị không ký, không sửa hợp đồng, không mở khẩn cấp được |
+| EXT-03 | Không có hợp đồng `active` | Đồng bộ | Không có bản chụp; extension gỡ toàn bộ rule (`EXIT-01`) |
+| EXT-04 | Mất mạng, hoặc đồng hồ máy bị vặn lùi | Mỗi phút, và khi trình duyệt có hoạt động mà nhịp mỗi phút đã ngừng | Tính trạng thái từ bản chụp gần nhất, theo giờ server (giờ máy cộng độ lệch đo lúc đồng bộ; không bao giờ lùi). Bản chụp có các ngày trong `OFFLINE_HOURS` giờ tới; sau đó không còn khung giờ nào, nhưng nợ vẫn khóa (`ENF-18`) |
+| EXT-05 | Hệ thống chưa lập được kế hoạch cho ngày đang mở | Lập bản chụp | Khung giờ đã quá mốc của `PLAN-12` không khóa, kể cả khi ngày đó chưa có dòng nào vì ngày trước chưa quyết toán: không có việc để làm vì lỗi của hệ thống |
+| EXT-06 | Đang `BUDGET` | Mỗi phút | Tính một phút (`ENF-12`) khi có domain trong danh sách đen ở tab đang xem của cửa sổ đang dùng, hoặc ở tab đang phát tiếng. Nhiều tab cùng lúc vẫn là một phút. Domain luôn được mở thì không tính |
+| EXT-07 | Extension báo tổng số phút của ngày | Đồng bộ | Server chỉ cộng phần tăng thêm của thiết bị đó, nên gửi lại không cộng hai lần; các thiết bị cộng dồn. Chỉ nhận ngày có trong kế hoạch đang mở hoặc vừa quyết toán |
+| EXT-08 | Trạng thái chặn đổi, tab đang mở nằm trên domain vừa bị chặn | Áp dụng | Tab đó chuyển sang trang chặn |
+| EXT-09 | Một trang bị chặn | Hiện trang chặn | Trang chỉ biết domain, không biết URL (luật 9). Cho thấy lý do khóa, giờ hết khóa nếu có (còn nợ thì không có), số nợ, việc nên làm tiếp, phút giải trí đã dùng, và đường tới trang mở khẩn cấp |
+| EXT-10 | Tin nhắn gửi tới extension từ bên ngoài | Nhận | Chỉ nhận từ đúng origin của web app. Server từ chối mã thiết bị thì extension bỏ kết nối và gỡ rule |

@@ -1,27 +1,96 @@
+import type { CoreEvent } from "@repo/core";
 import {
+  fetchCommits,
   fetchLeetcodeProfile,
   fetchLeetcodeStats,
+  fetchModels,
+  fetchProblemsByTag,
   fetchPublicRepo,
   fetchRecentAccepted,
+  fetchRepos,
 } from "@repo/verifiers";
 import { createAi } from "./ai";
 import { createApp } from "./app";
+import { supabaseBoardStore } from "./board/board-store";
 import { newOwnershipCode, randomUnit } from "./code";
-import { fakeExtension, parseEnv } from "./env";
+import { type Env, parseEnv } from "./env";
+import { supabaseDeviceStore } from "./extension/device-store";
+import { supabaseLockStore } from "./extension/lock-store";
+import { supabaseEngineStore } from "./jobs/engine-store";
+import { refreshPools } from "./jobs/refresh-pools";
+import { runTick } from "./jobs/run";
 import { readPdf } from "./pdf";
 import { supabasePlacementStore } from "./placement-store";
 import { supabaseScheduleStore } from "./schedule-store";
 import { supabaseSigningStore } from "./signing-store";
 import { supabaseGithubUsername, supabaseSourcesStore } from "./sources-store";
 import {
+  type ServiceClient,
   serviceClient,
   supabaseOnboardingStore,
   supabaseProfileStore,
   supabaseTokenVerifier,
 } from "./store";
+import type { WorkDeps } from "./work/deps";
+import { sweepGrading } from "./work/sweep";
+import { supabaseWorkStore } from "./work/work-store";
 
-// Cloudflare Workers requires the handler as the default export.
+/** The crons of wrangler.toml besides the five-minute planner. */
+const DAILY_CRON = "15 19 * * *";
+const GRADING_CRON = "2-57/5 * * * *";
+const now = () => new Date().toISOString();
+// Ids and counts only: no user text and no secrets in the logs.
+const log = (message: string, info: Record<string, unknown>) => console.info(message, info);
+const emit = (contractId: string, events: CoreEvent[]) =>
+  log("events", { contractId, types: events.map((e) => e.type) });
+
+function workDeps(env: Env, db: ServiceClient): WorkDeps {
+  const { gradeText, gradeImage, writeTaskQuiz } = createAi(env);
+  return {
+    work: supabaseWorkStore(db),
+    engine: supabaseEngineStore(db),
+    recentAccepted: (username) => fetchRecentAccepted(username),
+    commits: (query) => fetchCommits({ ...query, token: env.GITHUB_TOKEN }),
+    gradeText,
+    gradeImage,
+    writeTaskQuiz,
+    random: randomUnit,
+    now,
+    emit,
+    log,
+  };
+}
+
+// Cloudflare Workers requires the handlers as the default export.
 export default {
+  async scheduled(controller: ScheduledController, bindings: unknown): Promise<void> {
+    const env = parseEnv(bindings);
+    const db = serviceClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY);
+    if (controller.cron === GRADING_CRON) {
+      await sweepGrading(workDeps(env, db));
+      return;
+    }
+    const store = supabaseEngineStore(db);
+    if (controller.cron === DAILY_CRON) {
+      await refreshPools({
+        savePool: store.savePool,
+        problemsByTag: (tag) => fetchProblemsByTag(tag),
+        models: () => fetchModels(),
+        repos: (today) => fetchRepos(today),
+        now,
+        log,
+      });
+      return;
+    }
+    await runTick({
+      store,
+      writePlan: createAi(env).writePlan,
+      random: randomUnit,
+      now,
+      emit,
+      log,
+    });
+  },
   fetch(request: Request, bindings: unknown, ctx: ExecutionContext): Response | Promise<Response> {
     let env: ReturnType<typeof parseEnv>;
     try {
@@ -44,8 +113,12 @@ export default {
       sources: supabaseSourcesStore(db),
       placements: supabasePlacementStore(db),
       schedules: supabaseScheduleStore(db),
-      signing: supabaseSigningStore(db, { fakeExtension: fakeExtension(env) }),
+      signing: supabaseSigningStore(db),
       ...createAi(env),
+      tasks: workDeps(env, db),
+      board: supabaseBoardStore(db),
+      devices: supabaseDeviceStore(db),
+      locks: supabaseLockStore(db),
       leetcodeProfile: (username) => fetchLeetcodeProfile(username),
       leetcodeStats: (username) => fetchLeetcodeStats(username),
       recentAccepted: (username) => fetchRecentAccepted(username),
@@ -54,7 +127,7 @@ export default {
       readPdf: (bytes) => readPdf(bytes),
       newCode: newOwnershipCode,
       random: randomUnit,
-      now: () => new Date().toISOString(),
+      now,
     });
     return app.fetch(request, bindings, ctx);
   },

@@ -1,7 +1,7 @@
-import { RULES } from "@repo/config";
+import { GRADING, RULES } from "@repo/config";
 import { checkStartOrder } from "./debt";
 import { err, type Output, ok, type Result } from "./result";
-import { addMinutes, isBefore } from "./time";
+import { addHours, addMinutes, isBefore } from "./time";
 import type { Appeal, CoreEvent, Instant, Session, Task } from "./types";
 
 export type WorkState = { tasks: Task[]; sessions: Session[] };
@@ -9,9 +9,13 @@ export type WorkState = { tasks: Task[]; sessions: Session[] };
 const taskOf = (state: WorkState, s: Session): Task | undefined =>
   state.tasks.find((t) => t.id === s.taskId);
 
+/** SESS-12: how long a session of this task may last. */
+export const sessionLimitMin = (task: Pick<Task, "timeboxMin">): number =>
+  RULES.OVERTIME_FACTOR * task.timeboxMin;
+
 /** SESS-12: a session lapses at OVERTIME_FACTOR × timebox after it started. */
 export function sessionLapsesAt(session: Session, task: Task): Instant {
-  return addMinutes(session.startedAt, RULES.OVERTIME_FACTOR * task.timeboxMin);
+  return addMinutes(session.startedAt, sessionLimitMin(task));
 }
 
 /**
@@ -73,6 +77,13 @@ function closeFinishedSessions(state: WorkState, now: Instant): Output<Session[]
   return { state: changed ? sessions : state.sessions, events };
 }
 
+/** VER-13: the AI quota is shared, so one user cannot hand in without end. */
+function attemptsUsedUp(tasks: Task[], now: Instant): boolean {
+  const since = addHours(now, -24);
+  const recent = tasks.flatMap((t) => t.submissions).filter((s) => isBefore(since, s.submittedAt));
+  return recent.length >= GRADING.ATTEMPTS_PER_DAY;
+}
+
 function replaceTask(tasks: Task[], task: Task): Task[] {
   return tasks.map((t) => (t.id === task.id ? task : t));
 }
@@ -95,6 +106,7 @@ export function startTask<S extends WorkState & { appeals: Appeal[] }>(
   | "ANOTHER_TASK_ACTIVE"
   | "DEBT_FIRST"
   | "OLDEST_DEBT_FIRST"
+  | "ATTEMPT_LIMIT"
 > {
   const task = state.tasks.find((t) => t.id === taskId);
   if (task === undefined) return err("NOT_FOUND");
@@ -107,6 +119,7 @@ export function startTask<S extends WorkState & { appeals: Appeal[] }>(
   if (open !== null) return err("ANOTHER_TASK_ACTIVE");
   const order = checkStartOrder(task, state.tasks);
   if (!order.ok) return err(order.code);
+  if (attemptsUsedUp(state.tasks, now)) return err("ATTEMPT_LIMIT");
 
   const closed = closeFinishedSessions(state, now);
   const sessions = [
@@ -187,16 +200,4 @@ export function sessionTick<S extends WorkState>(state: S, now: Instant): Output
   const closed = closeFinishedSessions(state, now);
   if (closed.state === state.sessions) return { state, events: [] };
   return { state: { ...state, sessions: closed.state }, events: closed.events };
-}
-
-/** ATT-04: a submission passes only if every verifier passes; the first failing one is recorded. */
-export function combineVerifierResults(results: { verifier: string; verdict: "pass" | "fail" }[]): {
-  verdict: "pass" | "fail";
-  verifier: string | null;
-} {
-  if (results.length === 0) throw new Error("A submission needs at least one verifier result");
-  const failed = results.find((r) => r.verdict === "fail");
-  return failed
-    ? { verdict: "fail", verifier: failed.verifier }
-    : { verdict: "pass", verifier: null };
 }

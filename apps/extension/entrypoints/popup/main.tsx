@@ -1,12 +1,6 @@
-import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
+import { askView } from "../../src/ask";
+import { mount } from "../../src/mount";
+import { parseOrigins } from "../../src/origins";
 import { App } from "./App";
 
-const root = document.getElementById("root");
-if (!root) throw new Error("#root not found");
-
-createRoot(root).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+mount(<App ask={askView} appOrigin={parseOrigins(import.meta.env).app} />);

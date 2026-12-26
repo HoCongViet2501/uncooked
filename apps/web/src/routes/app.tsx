@@ -1,13 +1,19 @@
 import { LOCALES } from "@repo/config";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { useServices } from "../app/services";
+import { useExtension } from "../app/useExtension";
 import { useAuth } from "../auth/AuthProvider";
 import { Button } from "../components/ui/button";
 import { useI18n } from "../i18n/I18nProvider";
 
-function AppHome() {
+const NAV = "text-neutral-600 text-sm underline-offset-4 hover:underline";
+const ACTIVE = { className: "font-semibold text-neutral-900" };
+
+/** The frame of every page under a contract. */
+function AppLayout() {
   const { api } = useServices();
-  const { signOut, me, refreshMe } = useAuth();
+  const { signOut, me, refreshMe, session } = useAuth();
+  useExtension(session?.user.id);
   const { t, locale, setLocale } = useI18n();
 
   async function changeLocale(value: string) {
@@ -21,9 +27,16 @@ function AppHome() {
   }
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 p-6">
-      <header className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">{t("app.home.title")}</h1>
+    <div className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 p-4 sm:p-6">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <nav className="flex gap-4">
+          <Link to="/app" activeOptions={{ exact: true }} className={NAV} activeProps={ACTIVE}>
+            {t("nav.today")}
+          </Link>
+          <Link to="/app/record" className={NAV} activeProps={ACTIVE}>
+            {t("nav.record")}
+          </Link>
+        </nav>
         <div className="flex items-center gap-2">
           <label className="text-sm text-neutral-600" htmlFor="locale">
             {t("nav.language")}
@@ -45,11 +58,9 @@ function AppHome() {
           </Button>
         </div>
       </header>
-      <p className="text-neutral-600">
-        {t(me?.hasActiveContract ? "app.home.active" : "app.home.noContract")}
-      </p>
+      <Outlet />
     </div>
   );
 }
 
-export const Route = createFileRoute("/app")({ component: AppHome });
+export const Route = createFileRoute("/app")({ component: AppLayout });

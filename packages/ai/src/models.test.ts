@@ -22,6 +22,11 @@ describe("createModelChain", () => {
     ]);
   });
 
+  it("APL-08: a regrade leaves out the model that graded first", () => {
+    const chain = createModelChain({ gemini: "g" }, "interactive", "gemini-helium");
+    expect(ids(chain)).toEqual(["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"]);
+  });
+
   it("skips providers without a key", () => {
     expect(ids(createModelChain({ openrouter: "o" }, "interactive"))).toEqual([
       "nvidia/nemotron-3.5-super-vl:free",

@@ -185,9 +185,9 @@ Chia làm **M6a** (`packages/ai`, hợp đồng nháp, chọn playbook, bước 
 
 - M7: khi ký, chép `level` từ `assessments.result` sang `contracts.level`; bước `schedule` hiện dừng ở trang kết quả bài đầu vào.
 - ~~M7: quyết định user có được khai báo site đang bị chặn làm domain tài liệu hay không.~~ Đã chốt 26/12/2026: không; danh sách chặn thắng domain tài liệu.
-- M8: Gemini Helium và 3.8 Flash chỉ có 20 lượt/ngày cho cả project ở gói free (đo 26/12/2026). Soạn kế hoạch ban đêm phải tính theo Flash-Lite; cần đọc giới hạn/ngày của Flash-Lite trong AI Studio.
+- M8: Gemini Helium và 3.8 Flash chỉ có 20 lượt/ngày cho cả project ở gói free (đo 26/12/2026). Soạn kế hoạch ban đêm phải tính theo Flash-Lite: 3.1 và 3.5 Flash-Lite mỗi model 500 lượt/ngày và 15 lượt/phút (AI Studio, 27/12/2026), dùng chung cho onboarding, soạn task và chấm bài. Đo thêm Gemma 4 31B (14.400 lượt/ngày, 30 lượt/phút, 16K token/phút) làm dự phòng.
 - M9: API công khai của GitHub giới hạn 60 lượt/giờ theo IP, mà IP của Workers dùng chung; cân nhắc token phía server.
-- M15: đọc PDF có thể vượt giới hạn CPU của Workers gói free, chọn gói khi triển khai; dọn file mồ côi khi upload xong sau lúc bản nháp đã đổi.
+- M15: đọc PDF có thể vượt giới hạn CPU của Workers gói free. Không dùng gói trả phí (decision 27/12/2026), nên phải đo trên Workers thật và đổi cách đọc nếu vượt (ví dụ trích chữ ngay trong trình duyệt); dọn file mồ côi khi upload xong sau lúc bản nháp đã đổi.
 
 ---
 
@@ -202,10 +202,10 @@ Chia làm **M7a** (bước 5 và 6) và **M7b** (bước 7 và 8), mỗi phần 
 - [x] Bước 7: preset chặn, chế độ danh sách đen/trắng; kiểm tra đã cài extension và bật incognito (tạm dùng cờ giả lập cho đến M11)
 - [x] Bước 8: tóm tắt, gõ câu cam kết, ký hợp đồng
 
-**Ghi chú (kết quả M7a):** trang `/onboarding/schedule` lưu lịch, ước tính giờ cần và cho lùi hạn (`ONB-11` đến `ONB-13`). Migration chạy qua pgTAP trên CI; trang được thử trong jsdom. **Chưa chạy tay trên trình duyệt với DB local**, vì Docker trên máy dev bị treo; cần làm trước khi merge.
+**Ghi chú (kết quả M7a):** trang `/onboarding/schedule` lưu lịch, ước tính giờ cần và cho lùi hạn (`ONB-11` đến `ONB-13`). Migration chạy qua pgTAP trên CI; trang được thử trong jsdom. Đã chạy tay ngày 27/12/2026 với DB local và Gemini thật (playbook Ôn thi): lịch thiếu giờ, lùi hạn, lịch đè giờ ngủ, dòng chưa chọn ngày, tải lại trang.
 
 
-**Ghi chú (kết quả M7b):** trang `/onboarding/blocking` và `/onboarding/sign` (`ONB-14` đến `ONB-17`). Ký xong có hợp đồng `active` và dòng `day_plans` của ngày mai. Test trong jsdom chạy router và trang thật. **Chưa chạy tay trên trình duyệt với DB local** (Docker treo); cần làm trước khi merge. Cờ `DEV_FAKE_EXTENSION=true` trong `apps/api/.dev.vars` giả lập extension.
+**Ghi chú (kết quả M7b):** trang `/onboarding/blocking` và `/onboarding/sign` (`ONB-14` đến `ONB-17`). Ký xong có hợp đồng `active` và dòng `day_plans` của ngày mai. Test trong jsdom chạy router và trang thật. Đã chạy tay ngày 27/12/2026 với DB local: site học bị danh sách chặn đóng, domain sai, câu cam kết sai, hợp đồng đổi sau khi mở trang, ký, quay lại onboarding sau khi ký, thiếu extension. Cờ `DEV_FAKE_EXTENSION=true` trong `apps/api/.dev.vars` giả lập extension.
 
 - M8: domain của tài liệu phải qua `studyDomains` trước khi ghép vào `allowedDomains` (`ONB-15`). Trang `/app` chưa có nội dung cho hợp đồng đang chạy.
 - M11: extension ghi `devices` (gồm quyền chạy ẩn danh), rồi bỏ cờ giả lập. `ALWAYS_ALLOW` phải gồm domain đăng nhập, vì user có thể chặn `google.com` hoặc `github.com`. Preset lớn thêm có thể trùng danh sách trắng của hợp đồng đang chạy: cần quy tắc ưu tiên.
@@ -216,17 +216,22 @@ Chia làm **M7a** (bước 5 và 6) và **M7b** (bước 7 và 8), mỗi phần 
 
 **Phụ thuộc:** M3, M4, M0-S3
 
-- [ ] Candidate pools: LeetCode, Hugging Face, GitHub, tài liệu user; job `refresh-pools` (cache dùng chung)
-- [ ] Prompt planner (có version), schema `DayPlan`, kiểm tra `candidateId`
-- [ ] Chuỗi dự phòng: Gemini Flash → Flash-Lite → OpenRouter `:free` → task mẫu
-- [ ] Job `rollover-day` (cron 5 phút, state machine trên `day_plans`: quyết toán rồi lập kế hoạch, theo `PLAN-*`), rải lời gọi LLM trong `PLAN_SPREAD_MIN` phút; ghi snapshot vào `day_plans`; xếp task vào khung giờ theo `QUOTA-*`
-- [ ] Job `plan-guard` sinh task mẫu khi khung giờ sắp bắt đầu mà chưa có kế hoạch (`PLAN-04`)
-- [ ] Test với LLM giả lập: output sai schema, ID lạ, mọi provider lỗi đều vẫn ra đủ task
+- [x] Candidate pools: LeetCode, Hugging Face, GitHub, tài liệu user; job `refresh-pools` (cache dùng chung)
+- [x] Prompt planner (có version), schema `DayPlan`, kiểm tra `candidateId`
+- [x] Chuỗi dự phòng: Gemini Flash → Flash-Lite → OpenRouter `:free` → task mẫu
+- [x] Job `rollover-day` (cron 5 phút, state machine trên `day_plans`: quyết toán rồi lập kế hoạch, theo `PLAN-*`), rải lời gọi LLM trong `PLAN_SPREAD_MIN` phút; ghi snapshot vào `day_plans`; xếp task vào khung giờ theo `QUOTA-*`
+- [x] Job `plan-guard` sinh task mẫu khi khung giờ sắp bắt đầu mà chưa có kế hoạch (`PLAN-04`)
+- [x] Test với LLM giả lập: output sai schema, ID lạ, mọi provider lỗi đều vẫn ra đủ task
 
 **Ghi chú (từ M0):**
 - Chuỗi dự phòng theo S3: retry có backoff khi Flash trả 503; Gemini 3.x dùng `thinkingLevel: "low"`; validator kiểm tra đúng ngôn ngữ (tiếng Việt phải có dấu); prompt cấm lộ lời giải.
 - `rollover-day`: không đặt luật quyết toán trong SQL. Dùng hàm SQL chỉ nạp và ghi dữ liệu theo lô (không có logic nghiệp vụ), gọi core cho từng user. Đo CPU time và số subrequest trên Workers thật, chạy cron thật 30 phút, rồi chốt kích thước lô.
 - Đo giới hạn RPD của Gemini free tier (AI Studio) để ước tính số user gánh được.
+
+**Ghi chú (sau khi làm M8):**
+- Mọi chỗ ghi trạng thái hợp đồng (bắt đầu, nộp, khiếu nại, đổi luật…) phải tăng `contracts.revision`, nếu không cron có thể ghi đè. M9 làm phần này cho các route của task.
+- Chưa đo được CPU và số subrequest trên Workers thật, chưa chạy cron thật 30 phút: cần deploy, chuyển sang M15. Kích thước lô hiện tại (`BATCH`) tính theo giới hạn 50 subrequest của gói free.
+- Chưa thử hai transaction chồng nhau thật sự; mới kiểm tra `revision` bằng pgTAP tuần tự.
 
 ---
 
@@ -234,11 +239,15 @@ Chia làm **M7a** (bước 5 và 6) và **M7b** (bước 7 và 8), mỗi phần 
 
 **Phụ thuộc:** M8
 
-- [ ] `leetcode_ac` (theo phương án của S1), `github_commit`
-- [ ] `quiz`: sinh, lưu đáp án ở server, giới hạn thời gian mỗi câu, bộ mới cho lần thử lại
-- [ ] `ai_text`: editor ghi nhận thao tác dán; prompt grader + rubric
-- [ ] `ai_image`: chụp bằng camera, mã phiên viết tay, grader kiểm tra có mã
-- [ ] Test bằng fixture cho từng verifier
+- [x] `leetcode_ac` (theo phương án của S1), `github_commit`
+- [x] `quiz`: sinh, lưu đáp án ở server, giới hạn thời gian mỗi câu, bộ mới cho lần thử lại
+- [x] `ai_text`: prompt grader + rubric, giới hạn ký tự dán (editor ghi nhận thao tác dán làm ở M10)
+- [x] `ai_image`: mã phiên viết tay, grader đọc mã mà không được biết mã đúng (chụp bằng camera làm ở M10)
+- [x] Test bằng fixture cho từng verifier
+
+**Kết quả (27/12/2026):** luật `VER-01` đến `VER-14`, `APL-08` (rules-spec v3.10); API `/tasks/:id/*`; cron `grade-sweep`. Đã chạy thật với DB local và Gemini gói free: bài viết gian lận trượt, bài tốt đạt, ảnh sai mã trượt, ảnh rỗng ruột trượt `UNREADABLE`, phúc khảo bằng model khác, bài bỏ dở được cron chấm nốt. Đọc commit thật từ một repo công khai. Chưa thử với tài khoản LeetCode thật.
+
+**Ghi chú cho milestone sau:** M10: thu nhỏ ảnh dưới 300 KB và bỏ dữ liệu vị trí trước khi tải lên. M12: hủy phiên thì task về `scheduled`, code đã tính lại mốc bằng chứng từ lần bắt đầu mới. M15: xóa ảnh không được nộp, đo CPU trên Workers thật, đặt `GITHUB_TOKEN` khi deploy.
 
 **Ghi chú (từ M0):** `leetcode_ac` chạy ở server với query `recentAcSubmissionList` (S1). Đo độ trễ từ lúc AC đến lúc xuất hiện trong danh sách, và độ trễ của `aboutMe` sau khi sửa, để đặt thời gian poll và timeout.
 
@@ -248,9 +257,13 @@ Chia làm **M7a** (bước 5 và 6) và **M7b** (bước 7 và 8), mỗi phần 
 
 **Phụ thuộc:** M9, M2b
 
-- [ ] Danh sách hôm nay (nợ xếp đầu), bắt đầu, nộp, quiz, khiếu nại
-- [ ] Trang nợ và hồ sơ kỷ luật
-- [ ] API gọi core cho mọi luật; không có logic nghiệp vụ trong route handler
+- [x] Danh sách hôm nay (nợ xếp đầu), bắt đầu, nộp, quiz, khiếu nại
+- [x] Trang nợ và hồ sơ kỷ luật
+- [x] API gọi core cho mọi luật; không có logic nghiệp vụ trong route handler
+
+**Kết quả (27/12/2026):** luật `BOARD-01` đến `BOARD-07` (rules-spec v3.11); API `GET /me/state`, `GET /me/record`; trang `/app`, `/app/tasks/:id`, `/app/record`. Đã chạy thật trên trình duyệt với Gemini gói free: bài viết đạt, quiz tiếp tục sau khi tải lại trang và tự gửi câu đã chọn khi hết giờ, ảnh 5,5 MB thu còn 194 KB, trượt hai lượt thành nợ và có order thay thế, khiếu nại thua, phiên quá giờ. Chưa thử chụp bằng điện thoại thật và chưa thử với tài khoản LeetCode thật.
+
+**Ghi chú cho milestone sau:** M11: `/me/state` là dữ liệu cho trang web, extension cần bản chụp riêng để tính offline. M13: mở khẩn cấp, ngày nghỉ và đổi hợp đồng chưa có trên web. M14: user không còn hợp đồng `active` chưa mở được trang hồ sơ, dù API vẫn trả về. Câu `why` do AI viết đôi khi lộ chữ kỹ thuật ("matching candidate …"), cần sửa prompt lập kế hoạch.
 
 ---
 
@@ -258,13 +271,23 @@ Chia làm **M7a** (bước 5 và 6) và **M7b** (bước 7 và 8), mỗi phần 
 
 **Phụ thuộc:** M10, M0-S2
 
-- [ ] Đăng nhập qua `externally_connectable`
-- [ ] Đồng bộ trạng thái (`GET /me/state` + `chrome.alarms`), cache để chạy offline
-- [ ] Gọi `computeEnforcement` từ core; rule DNR cho danh sách đen/trắng
-- [ ] Trang chặn: task hiện tại, nợ, đồng hồ, luồng mở khẩn cấp
-- [ ] Đếm ngân sách giải trí (`ENF-12`)
+- [x] Kết nối qua `externally_connectable`: mỗi trình duyệt có mã thiết bị riêng, không dùng chung phiên đăng nhập
+- [x] Đồng bộ trạng thái (`POST /ext/sync` + `chrome.alarms`), cache để chạy offline
+- [x] Gọi `computeEnforcement` từ core; rule DNR cho danh sách đen/trắng
+- [x] Trang chặn: task hiện tại, nợ, giờ hết khóa, đường tới trang mở khẩn cấp (`/app/unlock` trên web)
+- [x] Đếm ngân sách giải trí (`ENF-12`)
 
 **Ghi chú:** `ALWAYS_ALLOW` (`packages/config/blocking.ts`) chuyển từ M1 sang đây vì phụ thuộc origin theo môi trường (decisions 2026-12-06).
+
+**Kết quả (27/12/2026):** luật `EXT-01` đến `EXT-10`, `EMG-11` (rules-spec v3.12). Bản build được thử trong Chromium thật (`pnpm --filter extension e2e`, 11 test, có job CI) và chạy với web, API, DB local thật: kết nối, chặn, yêu cầu mở khẩn cấp, mở, khóa lại. Đã bỏ `DEV_FAKE_EXTENSION`.
+
+**Ghi chú cho milestone sau:**
+- Trong cửa sổ ẩn danh trang vẫn bị khóa, nhưng Chrome hiện trang lỗi của nó thay cho trang chặn (decisions 27/12/2026).
+- M13: trang mở khẩn cấp hiện giờ theo múi giờ của hồ sơ; khi có đổi múi giờ thì phải trả `tz` của ngày từ `/unlock/emergency`.
+- Mọi bản sau của `/ext/sync` không được thêm giá trị enum mới mà không đổi phiên bản đường dẫn, vì extension cũ sẽ không đọc được.
+- M12: `devices.last_sync_at` dùng làm heartbeat. Web chưa nhắc khi trình duyệt không có extension. User khác đăng nhập trên cùng trình duyệt thì extension chuyển sang user đó; với user trước, đó là mất heartbeat.
+- Khởi động lại Chrome lúc mất mạng: vẫn khóa đúng (có test e2e).
+- M15: bản phát hành phải báo lỗi khi thiếu `VITE_APP_ORIGIN`, `VITE_API_ORIGIN`, `VITE_SUPABASE_URL`; bỏ `key` khỏi manifest khi đưa lên store và đặt `VITE_EXTENSION_ID` cho web; hướng dẫn cài ở bước 7.
 
 ---
 

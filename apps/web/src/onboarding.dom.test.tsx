@@ -1,15 +1,7 @@
 // @vitest-environment jsdom
 import { commitmentSentence } from "@repo/voice";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createRouter, RouterProvider } from "@tanstack/react-router";
-import { StrictMode } from "react";
-import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type Services, ServicesProvider } from "./app/services";
-import { AuthProvider } from "./auth/AuthProvider";
-import { I18nProvider } from "./i18n/I18nProvider";
-import { createApiClient } from "./lib/api";
-import { routeTree } from "./routeTree.gen";
+import { browser, button, json, see, settle, text, type } from "./dom-harness";
 
 /** The real router, guard and pages against a small fake API: what string rendering cannot show. */
 const SENTENCE = commitmentSentence("en");
@@ -29,11 +21,7 @@ let server: {
   schedule: Record<string, unknown>;
   blockingDown: boolean;
 };
-let navigations: string[];
-let root: Root;
-let queries: QueryClient;
-
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+let page: ReturnType<typeof browser>;
 
 async function api(url: string, init?: RequestInit): Promise<Response> {
   await new Promise((r) => setTimeout(r, 1));
@@ -52,6 +40,25 @@ async function api(url: string, init?: RequestInit): Promise<Response> {
       onboarding: active
         ? null
         : { contractId: "c1", playbookSlug: "student-exam", step, goal, goalConfirmed: true },
+    });
+  if (request === "GET /me/state")
+    return json({
+      board: {
+        now: "2027-01-03T05:00:00.000Z",
+        date: "2027-01-04",
+        tz: "Asia/Ho_Chi_Minh",
+        startsAt: "2027-01-03T17:00:00.000Z",
+        windows: [],
+        quota: 2,
+        done: 0,
+        debts: 0,
+        threshold: 6,
+        streak: { current: 0, best: 0 },
+        phase: "not_started",
+        next: null,
+        inSession: null,
+        tasks: [],
+      },
     });
   if (active) return json({ error: "CONTRACT_ACTIVE" }, 409);
   switch (request) {
@@ -109,57 +116,6 @@ async function api(url: string, init?: RequestInit): Promise<Response> {
   return json({}, 404);
 }
 
-async function open(path: string) {
-  history.replaceState(null, "", path);
-  const router = createRouter({ routeTree });
-  router.subscribe("onBeforeNavigate", (e) => {
-    navigations.push(e.toLocation.pathname);
-    // A redirect loop would otherwise run until the process is out of memory.
-    if (navigations.length > 30) root.unmount();
-  });
-  const session = { user: { id: "u" }, access_token: "t" };
-  const supabase = {
-    auth: {
-      getSession: async () => ({ data: { session } }),
-      onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
-      signOut: async () => {},
-    },
-  };
-  const services = {
-    config: {},
-    supabase,
-    api: createApiClient("http://api", async () => "t", api as typeof fetch),
-  } as unknown as Services;
-  root.render(
-    <StrictMode>
-      <ServicesProvider value={services}>
-        <QueryClientProvider client={queries}>
-          <I18nProvider initialLocale="en">
-            <AuthProvider>
-              <RouterProvider router={router} />
-            </AuthProvider>
-          </I18nProvider>
-        </QueryClientProvider>
-      </ServicesProvider>
-    </StrictMode>,
-  );
-}
-
-const text = () => document.body.textContent ?? "";
-const see = (part: string) => vi.waitFor(() => expect(text()).toContain(part), { timeout: 2000 });
-const button = (name: string) => {
-  const found = [...document.querySelectorAll("button")].find((b) => b.textContent === name);
-  if (found === undefined) throw new Error(`no button ${name} in: ${text()}`);
-  return found;
-};
-function type(id: string, value: string) {
-  const field = document.getElementById(id) as HTMLTextAreaElement;
-  const setValue = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
-  setValue?.call(field, value);
-  field.dispatchEvent(new Event("input", { bubbles: true }));
-}
-const settle = () => new Promise((r) => setTimeout(r, 200));
-
 beforeEach(() => {
   server = {
     step: "sign",
@@ -177,50 +133,46 @@ beforeEach(() => {
       assessment: null,
     },
   };
-  navigations = [];
-  queries = new QueryClient();
-  window.scrollTo = () => {};
-  document.body.innerHTML = '<div id="root"></div>';
-  root = createRoot(document.getElementById("root") as HTMLElement);
+  page = browser(api);
 });
-afterEach(() => root.unmount());
+afterEach(() => page.close());
 
 describe("onboarding in a browser", () => {
   it("ONB-17: signing ends at the app, which knows about the contract", async () => {
-    await open("/onboarding/sign");
+    page.open("/onboarding/sign");
     await see(SENTENCE);
     type("sentence", SENTENCE);
     await vi.waitFor(() => expect(button("Sign").disabled).toBe(false));
     button("Sign").click();
-    await see("contract is active");
+    await see("first shift starts");
     await settle();
     expect(location.pathname).toBe("/app");
-    expect(navigations.length).toBeLessThan(5);
+    expect(page.navigations.length).toBeLessThan(5);
   });
 
   it("ONB-17: another open onboarding tab also ends at the app after signing", async () => {
-    await open("/onboarding/blocking");
+    page.open("/onboarding/blocking");
     await see("Blocklist");
     server.active = true;
-    await queries.invalidateQueries({ queryKey: ["me"] });
+    await page.queries.invalidateQueries({ queryKey: ["me"] });
     await settle();
     expect(location.pathname).toBe("/app");
-    expect(navigations.length).toBeLessThan(5);
+    expect(page.navigations.length).toBeLessThan(5);
   });
 
   it("ONB-17: says so when the terms change under the reader, who types again", async () => {
-    await open("/onboarding/sign");
+    page.open("/onboarding/sign");
     await see(SENTENCE);
     type("sentence", SENTENCE);
     server.target = "9/10";
-    await queries.invalidateQueries();
+    await page.queries.invalidateQueries();
     await see("9/10");
     expect(text()).toContain("The contract just changed");
     expect((document.getElementById("sentence") as HTMLTextAreaElement).value).toBe("");
   });
 
   it("ONB-17: explains why a wrong sentence cannot be sent", async () => {
-    await open("/onboarding/sign");
+    page.open("/onboarding/sign");
     await see(SENTENCE);
     expect(text()).not.toContain("does not match");
     type("sentence", "I sign");
@@ -228,9 +180,37 @@ describe("onboarding in a browser", () => {
     expect(button("Sign").disabled).toBe(true);
   });
 
+  it("ONB-16: checking connects the extension first, then asks the server", async () => {
+    const connected: string[] = [];
+    page.close();
+    page = browser(
+      async (url, init) => {
+        if (!url.endsWith("/me/devices")) return api(url, init);
+        return json({ deviceId: "d", token: "t".repeat(43) });
+      },
+      {},
+      {
+        hello: async () => ({ userId: null, deviceId: null, incognitoAllowed: true }),
+        connect: async ({ userId, token }) => {
+          connected.push(userId, token);
+          server.step = "sign";
+          return true;
+        },
+        sync: async () => true,
+      },
+    );
+    server.step = "blocking";
+    page.open("/onboarding/blocking");
+    await see("No extension found");
+    expect(connected).toEqual([]);
+    button("Check again").click();
+    await see("The extension runs");
+    expect(connected).toEqual(["u", "t".repeat(43)]);
+  });
+
   it("ONB-16: checking the extension follows a draft that went back a step", async () => {
     server.step = "blocking";
-    await open("/onboarding/blocking");
+    page.open("/onboarding/blocking");
     await see("Check again");
     server.step = "schedule";
     server.blockingDown = true;
@@ -240,7 +220,7 @@ describe("onboarding in a browser", () => {
 
   it("ONB-12: the verdict shows after the first save with an extra row", async () => {
     server.step = "schedule";
-    await open("/onboarding/schedule");
+    page.open("/onboarding/schedule");
     await see("Save and check");
     const check = (fieldset: number) =>
       document.querySelectorAll("fieldset")[fieldset]?.querySelector("input")?.click();

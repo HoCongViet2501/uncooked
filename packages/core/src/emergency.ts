@@ -1,4 +1,5 @@
 import { RULES } from "@repo/config";
+import { openUnlock } from "./enforcement";
 import { activeLockdown } from "./lockdown";
 import { err, type Output, ok, type Result } from "./result";
 import { streakOnEmergencyGranted } from "./streak";
@@ -34,6 +35,12 @@ function normalizeSentence(s: string): string {
 export const sameSentence = (typed: string, expected: string): boolean =>
   normalizeSentence(typed) === normalizeSentence(expected);
 
+/** Unlocks granted within the rolling week (EMG-05, EMG-06). */
+function recentGrants(unlocks: Unlock[], now: Instant): number {
+  const since = addHours(now, -RULES.ROLLING_WINDOW_H);
+  return unlocks.filter((u) => u.grantedAt !== null && isBefore(since, u.grantedAt)).length;
+}
+
 /** EMG-05..09, BANK-04: request an emergency unlock; it becomes confirmable after the wait. */
 export function requestEmergency(
   state: EmergencyState,
@@ -41,9 +48,7 @@ export function requestEmergency(
 ): Result<Output<EmergencyState>, "LOCKDOWN_ACTIVE" | "REQUEST_PENDING" | "LIMIT_REACHED"> {
   if (activeLockdown(state.lockdowns, now) !== null) return err("LOCKDOWN_ACTIVE");
   if (state.unlocks.some((u) => stillPending(u, now))) return err("REQUEST_PENDING");
-  const since = addHours(now, -RULES.ROLLING_WINDOW_H);
-  const grants = state.unlocks.filter((u) => u.grantedAt !== null && isBefore(since, u.grantedAt));
-  if (grants.length >= RULES.EMERGENCY_MAX_PER_7D) return err("LIMIT_REACHED");
+  if (recentGrants(state.unlocks, now) >= RULES.EMERGENCY_MAX_PER_7D) return err("LIMIT_REACHED");
   const eligibleAt = addMinutes(now, RULES.EMERGENCY_WAIT_MIN);
   return ok({
     state: {
@@ -118,4 +123,32 @@ export function expireUnlocks(unlocks: Unlock[], now: Instant): Output<Unlock[]>
     return u;
   });
   return { state: changed ? state : unlocks, events };
+}
+
+export type EmergencyView = {
+  /** What a new request would be refused with now; null if it would be accepted. */
+  blocked: Extract<ReturnType<typeof requestEmergency>, { ok: false }>["code"] | null;
+  /** Unlocks left in the rolling week. */
+  left: number;
+  pending: { id: string; eligibleAt: Instant; confirmBy: Instant } | null;
+  openUntil: Instant | null;
+};
+
+/** EMG-11: what the page shows; the same functions as the requests themselves. */
+export function emergencyView(state: EmergencyState, now: Instant): EmergencyView {
+  const request = requestEmergency(state, now);
+  const pending = state.unlocks.find((u) => stillPending(u, now));
+  return {
+    blocked: request.ok ? null : request.code,
+    left: Math.max(0, RULES.EMERGENCY_MAX_PER_7D - recentGrants(state.unlocks, now)),
+    pending:
+      pending === undefined
+        ? null
+        : {
+            id: requireId(pending),
+            eligibleAt: pending.eligibleAt,
+            confirmBy: confirmDeadline(pending),
+          },
+    openUntil: openUnlock(state.unlocks, now)?.expiresAt ?? null,
+  };
 }

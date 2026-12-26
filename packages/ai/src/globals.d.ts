@@ -6,3 +6,5 @@ declare class AbortController {
   readonly signal: AbortSignal;
   abort(): void;
 }
+
+declare function btoa(data: string): string;

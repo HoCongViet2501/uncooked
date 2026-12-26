@@ -2,6 +2,107 @@
 
 Short log of decisions: date, decision, reason. Newest first.
 
+## 2026-12-27 — M11 extension core (provisional, taken during the overnight run)
+
+| Decision | Reason |
+|---|---|
+| The web app does not hand its Supabase session to the extension. Each browser gets its own device token, stored on the server as a SHA-256 hash (`EXT-01`, `EXT-02`) | Two clients that refresh one session trip Supabase's reuse detection and sign each other out. A session can also sign or change a contract; a device token can only read the lock state and report minutes |
+| One call, `POST /ext/sync`, every five minutes, sends the minutes and returns the snapshot. `/me/state` stays for the web | One request instead of three keeps 300 users inside the free 100,000 requests a day, if their browsers are open for about half of it. The extension needs raw day, task and lock rows to compute offline, the web needs a board |
+| The extension recomputes every minute with `packages/core`, on the server's clock | A lock may start up to a minute late. Setting the clock of the computer back does not move the server time that was reached; any tab event starts the minutes and the sync again. Setting it forward works until the next sync, so only without a network |
+| The snapshot covers 48 hours ahead | Unplugging the network before a shift must not cancel it |
+| A window without orders because the planner failed does not lock (`EXT-05`), decided by the server when it takes the snapshot | Otherwise the user is locked in with nothing to do. Decided on the server, so an old offline snapshot cannot be used to open windows |
+| Audible tabs also use up leisure minutes (`EXT-06`) | Music videos in the background are leisure too, and minimising the window would be free |
+| `ALWAYS_ALLOW` = hosts of the web app, the API and Supabase (set at build time) plus the sign-in hosts in `packages/config` | Signing in must work in whitelist mode |
+| A server that fails is asked every five minutes, like one that works; only a missing network is tried every minute | An outage must not use up the free requests of the day (review of M11) |
+| Signing needs an extension that synced within 15 minutes (`ONB-16`) | A browser that had the extension once is no browser that has it |
+| The answer of `/ext/sync` gets no new enum values without a new route version | An older extension rejects an answer it cannot read and keeps its last snapshot, so it would go on locking |
+| `DEV_FAKE_EXTENSION` is gone: signing locally needs the real extension too (load `apps/extension/.output/chrome-mv3`) | The flag was meant to last until M11 |
+| Emergency unlock: API and web page now, not in M13. The blocked page only links to it | M11 asks for the flow on the blocked page. The device token must not be able to unlock |
+| Signing out of the web app leaves the extension connected | The contract still runs. It lets go when the contract ends |
+| The manifest has a fixed public `key`, so the extension id is the same on every machine; the web app reads `VITE_EXTENSION_ID` and falls back to that id | An unpacked extension gets its id from its folder otherwise. The store gives another id later (M15). The key is public by design; the private half was thrown away |
+| `minutes` are kept per device in a table without client access; `usage_daily` only ever grows | Makes repeated and late reports harmless (`EXT-07`), also after a device is removed |
+| Incognito uses the one shared background (`spanning`) | Checked in Chromium 161: sites are locked in incognito windows and open tabs are moved, but Chrome shows its own "blocked" error there instead of our page. The other mode (`split`) would show our page and run a second background, which would count leisure minutes twice |
+| The extension also looks at every new tab address, besides the redirect rules | The rules may not see a page that comes from the back/forward cache or from the site's own service worker |
+| If another user signs in on the web, the extension moves to that user | A browser serves one contract at a time. For the first user it is the same as removing the extension: no more heartbeats, which M12 handles |
+| Dependencies of `apps/extension`: `zod` and the workspace packages. `@playwright/test` for `pnpm --filter extension e2e`, which loads the built extension into Chromium | Playwright is on the list of chosen libraries. Redirect rules cannot be tested without a browser. It is not part of `pnpm test` |
+
+## 2026-12-27 — M10 review fixes (provisional, taken during the overnight run)
+
+| Decision | Reason |
+|---|---|
+| The phase of the day and a session that closed without a submission come from core (`BOARD-06`, `BOARD-07`) | The page guessed both and was wrong: "a few more minutes" stayed up all day, and a lapsed second attempt vanished without a word |
+| The dry run behind the board also closes appeals that ran out | Starting would have worked while the board said `APPEAL_PENDING` |
+| An answer chosen in time is sent again until the grace of the server is over | One failed request at the last second made the question wrong |
+| Photos may also come from the gallery | `capture` opens only the camera on most phones. The session code already proves when the photo was taken |
+| Signing out removes the drafts of this browser | Someone else may use it next. A session that ran out keeps them |
+
+## 2026-12-27 — M10 tasks on the web (provisional, taken during the overnight run)
+
+| Decision | Reason |
+|---|---|
+| The board and its reasons come from core (`BOARD-01` to `BOARD-04`): a dry run of the same function that starts a task or takes an appeal | The page can never promise something the API refuses |
+| `GET /me/state` serves the web now and the extension from M11 | One snapshot, one set of rules |
+| The editor blocks a paste that would go over the limit instead of counting it afterwards | Someone who pastes by mistake and deletes it again would be stuck with `TEXT_PASTED`. Moving one's own text inside the editor is not a paste |
+| Text is kept in the browser until the task is closed | A lost connection must not cost 150 words; a second attempt starts from the first text |
+| The photo is redrawn in the browser as a JPEG of at most 300 KB | Removes the location and other metadata, and keeps the grading inside the free CPU limit |
+| The page asks for grading and then looks every few seconds; the board looks once a minute and when the window gets focus | Works without websockets, and picks up what another tab or the cron did |
+| Emergency unlock, rest days and contract changes stay out | They are in M13 |
+
+## 2026-12-27 — M9 review fixes (provisional, taken during the overnight run)
+
+| Decision | Reason |
+|---|---|
+| Photos up to 300 KB, and encoded once per grading | Measured: 2 MB cost 22 ms of CPU per model call, over the free Worker limit of about 10 ms. A killed run left the task stuck |
+| A verifier is skipped without another AI call once the cron has tried and 10 minutes have passed | A run that dies never stores anything, so calling the AI again would die again. Only tries of the cron count: a user can cut off their own requests, but not the cron |
+| Work that is refused by the models that looked at it fails as `UNREADABLE` instead of being skipped; a model that was down does not count. For HTTP 400 only if the quiz of the same task could be written | Otherwise a broken file or a text that trips a filter would be a way around grading. A wrong key also answers 400 and must not cost the user anything |
+| At most 30 submissions per user in 24 hours (`VER-13`) | One user could spend the shared AI quota by failing on purpose. An eight-hour day has 12 tasks |
+| One request at a time and 20 seconds between two checks of LeetCode or GitHub (`VER-14`); 10 upload addresses per task | A refused submission costs no attempt but uses up to 11 GitHub requests |
+| A commit counts for one task | The same notes would pay for several tasks |
+| Clients cannot read `results` or `payload` of a submission from the database | The AI grade would be visible before the quiz is taken |
+| No written fallback when GitHub is down | Unlike the LeetCode API, GitHub is official and has a status page. The task can be handed in later; near midnight it can become a debt (known gap) |
+
+## 2026-12-27 — M9 verifiers (provisional, taken during the overnight run)
+
+| Decision | Reason |
+|---|---|
+| Missing evidence is refused before the submission counts (`VER-01` to `VER-04`) | A LeetCode result that shows up a minute late must not cost one of two attempts |
+| Evidence counts from the first start of a task, not from the current session | After a failed quiz the user would have to solve the same problem again |
+| Every verifier finishes before there is a verdict (`VER-09`) | An appeal against the AI grade is only fair if the quiz result is known |
+| After 10 minutes without AI the open verifier is skipped (`VER-08`) | It fits into the 15 minutes settlement waits. A failure on our side costs the user nothing |
+| The client asks for grading (`POST /tasks/:id/grade`) and a cron finishes what is left | A Worker stops background work 30 seconds after its response; an open request may take longer. Claims keep one submission from being graded twice |
+| The image grader does not know the session code | A model that is told the code tends to "see" it |
+| Session codes leave out letters and digits that look alike | Handwriting |
+| Quizzes on commits and essays are written from the work handed in | The planner knows one line about a repository. This replaces the AI check of the diff in plan §12: junk notes lead to a quiz about the repository itself |
+| No AI answer decides alone what `github_commit` says | It is an automatic verifier and cannot be appealed |
+| Without LeetCode the user explains the solution in writing (`VER-10`) | Plan §12: the API is unofficial and may break at any time |
+| Optional `GITHUB_TOKEN` without any permission | Without one GitHub allows 60 requests per hour and IP address, and Workers share addresses |
+| Grading has its own cron trigger, two minutes after the planner | Each trigger has its own 50 subrequests on the free plan |
+| Route writes go through `load_work` and `save_work` with `contracts.revision` | Same protection against overlapping writes as the planner |
+
+## 2026-12-27 — Budget (user decision)
+
+| Decision | Reason |
+|---|---|
+| Billing is never enabled on an infrastructure or AI account; the project stays on free tiers | User rule. A limit that is too small is solved by design or scope, not by a paid plan |
+| GitHub sign-in is enabled in the local Supabase config; the OAuth app's id and secret live in `supabase/.env` | The user created the local OAuth app. A deployment needs its own app, because an OAuth app has one callback URL |
+
+## 2026-12-27 — M8 task engine
+
+| Decision | Reason |
+|---|---|
+| `contracts.revision` counts every write of contract state; a write with an old revision is refused and the caller loads again | Core computes a new state from a loaded one. Cron, verdicts (M9) and user actions may overlap, and a lost update would lose debt |
+| Two SQL functions load and store what settlement needs; planning has its own claim and save | Follows the S5 decision: no rules in SQL, a constant number of subrequests |
+| `claim_plan` moves `plan_after` 10 minutes ahead before the AI is called | Two overlapping cron runs would otherwise both spend free-tier requests on the same day |
+| Per cron run at most 3 settlements, 2 template plans and 2 AI plans (`PLANNER.BATCH`) | A free Worker allows 50 subrequests per run; one AI plan may use up to 17 (14 model calls if every retry is needed, 3 database calls). This settles 36 contracts and plans 24 per hour; more users need a different design, not a paid plan. Planning continues all day until 10 minutes before the first window, so a queue after midnight is no problem |
+| The planner refers to candidates by short ids | Same reason as in the roadmap prompt: stored ids are long and models mistype them |
+| Titles, and the steps of LeetCode tasks, come from `packages/voice`, not from the model (`day-plan@2`) | In 8 test plans the models wrote "Giải bài k5", translated problem names away, and named the technique to use despite the rule. The model still chooses, gives the reason, and writes the quiz |
+| An invalid plan is refused as a whole | Fixing parts would mix AI and template tasks and hide a weak model. The next model or the template always gives a full day |
+| Quizzes for LeetCode problems and the user's own chapters are written with the plan; for models and repositories only after the work is handed in (M9) | The planner has one line about a new model or repository and would invent the answers |
+| Trending lists are filtered: repositories need 2,000 stars, an age of 180 days and an open-source licence; models need `safetensors`, a licence and at most 10B parameters, and "uncensored" or adult variants are dropped | The unfiltered GitHub list of 2026-12-27 was led by days-old projects with bought-looking stars and "install to use paid models for free" texts. The app must not send users to such code. Pickle files can run code when loaded |
+| A short fixed list per shared pool lives in `packages/playbooks` | The user gets work even if an outside API has never answered |
+| LeetCode is read with raw GraphQL, one request per core tag and day; `leetcode-query` is not added | One small query; the approved library would be a dependency for the same request |
+| A day that never got a plan settles as a day off, and a late plan leaves out windows that started over 15 minutes ago (`PLAN-12`) | It can only happen when the service was down. Three tasks at 23:55 would be debt at midnight, even bankruptcy |
+
 ## 2026-12-27 — M7b blocking and signing
 
 | Decision | Reason |
@@ -39,7 +140,7 @@ Short log of decisions: date, decision, reason. Newest first.
 | Decision | Reason |
 |---|---|
 | Two model orders in config (`AI_CHAINS`): `interactive` is Gemini Helium (10 s) → 3.1 Flash-Lite (12 s) → 3.5 Flash-Lite → OpenRouter; `batch` is 3.8 Flash → 3.6 Flash → the same models | Measured with the app's Vietnamese prompts: 3.8 Flash failed 4 of 4 and made every user wait; Helium wrote the best quizzes but failed 5 of 14, usually within seconds; 3.1 and 3.5 Flash-Lite answered 14 and 13 of 14 in 1–6 s. The new chain answered 8 of 8 documents and roadmaps in under 6 s. Small samples from one evening; the batch order is measured again in M8 |
-| Helium and 3.8 Flash allow 20 requests per day per project on the free tier (read from the 429 answer, `GenerateRequestsPerDayPerProjectPerModel-FreeTier`) | They help only the first few users of a day; after that they refuse within 0.1 s and Flash-Lite answers. M8 must size the nightly plan on Flash-Lite, whose daily limit is still unknown |
+| Helium and 3.8 Flash allow 20 requests per day per project on the free tier (read from the 429 answer, `GenerateRequestsPerDayPerProjectPerModel-FreeTier`) | They help only the first few users of a day; after that they refuse within 0.1 s and Flash-Lite answers. M8 must size the nightly plan on Flash-Lite (limits read from AI Studio on 2026-12-27: 3.1 and 3.5 Flash-Lite 500 requests per day and 15 per minute each; 3.6 Flash 20 per day; Gemma 4 31B 14,400 per day, 30 per minute, 16K tokens per minute) |
 | Retries belong to the chain entry; `interactiveRetries503` is gone | Each order now lists its own models and limits |
 | `roadmap@2` tells the model to name chapters by title, and code replaces leftover short ids with titles | Helium and 3.1 Flash-Lite wrote "Đọc chương c1 và c2" into the objectives the user reads |
 | No other provider for now (Groq, Cloudflare Workers AI) | The Gemini free tier has enough models; look again in M8 when the calls per day are known |
@@ -73,7 +174,7 @@ Short log of decisions: date, decision, reason. Newest first.
 | A roadmap can be built until the day before the deadline (`DEADLINE_PASSED`), not only `GOAL_MIN_DAYS` ahead | A goal confirmed exactly 7 days ahead would be blocked the next morning |
 | The draft is compared again after the roadmap is saved, and the save is undone on a mismatch | Closes the gap between the check and the write without a transaction |
 | Goal field lengths live in `GOAL_LIMITS` for the AI schema, the API and the form | A sixth assumption line failed with "Something went wrong" |
-| PDF text extraction stays on the server; the Workers plan is decided at deployment (M15) | 300 simple pages took about 0.3 s in local workerd, which the free plan's CPU limit may not allow |
+| PDF text extraction stays on the server; how it fits the free Workers plan is decided at deployment (M15; no paid plan, see 2026-12-27) | 300 simple pages took about 0.3 s in local workerd, which the free plan's CPU limit may not allow |
 
 ## 2026-12-26 — M6b sources and roadmap
 
