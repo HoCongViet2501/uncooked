@@ -46,10 +46,14 @@ const STATUS: Record<string, 404 | 422 | 429 | 503> = {
 /** Everything else is about the state the task is in. */
 const statusOf = (code: string) => STATUS[code] ?? 409;
 
-function quizState(item: SubmissionItem, now: Instant): "none" | "preparing" | "open" | "done" {
+type QuizState = "none" | "preparing" | "open" | "running" | "done";
+
+function quizState(item: SubmissionItem, now: Instant): QuizState {
   if (quizOf(item.verify) === undefined || item.results.quiz !== undefined) return "none";
   if (item.quiz === null) return "preparing";
-  return closedQuiz(item, now) === null ? "open" : "done";
+  if (closedQuiz(item, now) !== null) return "done";
+  const { questionStartedAt, responses } = item.quiz;
+  return questionStartedAt === null && responses.length === 0 ? "open" : "running";
 }
 
 /** What the page shows of a submission. Nothing of the quiz but its state (rule 6). */
@@ -71,6 +75,10 @@ function submissionView(task: WorkTask, item: SubmissionItem, work: LoadedWork, 
       .map((m) => m.type)
       .filter((type) => type !== "quiz" && results[type] === undefined),
     quiz: verdict === null ? quizState(item, now) : "none",
+    quizScore:
+      verdict === null || item.quiz === null || item.quiz.score === null
+        ? null
+        : { correct: item.quiz.score, total: item.quiz.items.length },
     appeal: appeal === undefined ? null : (appeal.result ?? "pending"),
   };
 }
@@ -95,6 +103,7 @@ export function taskRoutes({ tasks: deps, board }: TaskDeps) {
     ]);
     const { id, date, status, attempts, isDebt, title, instructions, acceptance, verify } = task;
     return {
+      now,
       id,
       date,
       status,
