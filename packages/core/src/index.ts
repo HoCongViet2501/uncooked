@@ -1,4 +1,4 @@
-// Public API of @repo/core: pure rule functions (rules-spec v3.5). No I/O, no clock.
+// Public API of @repo/core: pure rule functions (rules-spec v3.6). No I/O, no clock.
 export { type AlertInput, windowAlerts } from "./alerts";
 export {
   type AppealContext,
@@ -68,6 +68,20 @@ export {
   type Goal,
   validateGoal,
 } from "./onboarding";
+export {
+  checkPlacementStep,
+  LEVELS,
+  type Level,
+  type PlacementResult,
+  type PlacementRun,
+  pickProblem,
+  placementFromStats,
+  placementOpen,
+  placementSecondsLeft,
+  scorePlacementQuiz,
+  shuffleOptions,
+  solvedInTime,
+} from "./placement";
 export {
   buildDaySnapshot,
   type ContractSetup,

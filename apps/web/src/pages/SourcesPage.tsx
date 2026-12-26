@@ -399,8 +399,10 @@ function RoadmapCard({
       </Button>
       {busy && <p className="text-neutral-600 text-sm">{t("onboarding.sources.roadmap.busy")}</p>}
       <ErrorText code={error} />
-      {view.step === "placement" && (
-        <p className="text-neutral-500 text-sm">{t("onboarding.sources.next")}</p>
+      {(view.step === "placement" || view.step === "schedule") && (
+        <a className="self-end font-medium text-sm underline" href="/onboarding/placement">
+          {t(view.step === "placement" ? "onboarding.sources.next" : "onboarding.sources.result")}
+        </a>
       )}
     </Section>
   );

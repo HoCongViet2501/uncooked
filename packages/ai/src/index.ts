@@ -26,6 +26,15 @@ export {
   toOutline,
 } from "./prompts/outline";
 export {
+  buildPlacementPrompt,
+  PLACEMENT_PROMPT_VERSION,
+  type PlacementPromptInput,
+  type PlacementQuiz,
+  placementSchema,
+  questionTexts,
+  sampleTopics,
+} from "./prompts/placement";
+export {
   aliasChapters,
   buildRoadmapPrompt,
   ROADMAP_PROMPT_VERSION,

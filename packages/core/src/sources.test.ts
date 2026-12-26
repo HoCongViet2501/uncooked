@@ -37,13 +37,20 @@ describe("onboarding sources", () => {
     expect(missingSources(exam, { ...none, outlinedMaterials: 1 })).toEqual([]);
   });
 
-  it("ONB-04: the step follows goal, sources, placement", () => {
-    const at = (goalConfirmed: boolean, missing: ("leetcode" | "materials")[], weeks: number) =>
-      onboardingStep({ goalConfirmed, missing, roadmapWeeks: weeks });
+  it("ONB-04: the step follows goal, sources, placement, schedule", () => {
+    const at = (
+      goalConfirmed: boolean,
+      missing: ("leetcode" | "materials")[],
+      roadmapWeeks: number,
+      placementDone = false,
+    ) => onboardingStep({ goalConfirmed, missing, roadmapWeeks, placementDone });
     expect(at(false, [], 5)).toBe("goal");
     expect(at(true, ["leetcode"], 5)).toBe("sources");
     expect(at(true, [], 0)).toBe("sources");
     expect(at(true, [], 5)).toBe("placement");
+    expect(at(true, [], 5, true)).toBe("schedule");
+    // A result does not skip a roadmap that has to be built again.
+    expect(at(true, [], 0, true)).toBe("sources");
   });
 
   it("ONB-05: weeks are counted from the local date and rounded up", () => {

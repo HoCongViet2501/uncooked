@@ -47,7 +47,7 @@ function Goal() {
         key={JSON.stringify(draft.goal)}
         goal={draft.goal}
         confirmed={draft.goalConfirmed}
-        hasRoadmap={draft.step === "placement"}
+        hasRoadmap={draft.step === "placement" || draft.step === "schedule"}
         error={error}
         onConfirm={async (goal) => {
           setError(null);

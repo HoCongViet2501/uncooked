@@ -1,10 +1,11 @@
+import type { PlacementStore } from "./placement-store";
 import type { SourcesStore } from "./sources-store";
 
 const unused = async () => {
   throw new Error("unused");
 };
 const sources: SourcesStore = {
-  getSources: async () => ({ connections: [], materials: [], roadmap: [] }),
+  getSources: async () => ({ connections: [], materials: [], roadmap: [], placementDone: false }),
   saveConnection: unused,
   addMaterial: unused,
   readMaterial: unused,
@@ -13,9 +14,21 @@ const sources: SourcesStore = {
   saveRoadmap: unused,
   clearRoadmap: unused,
 };
-/** Step 3 dependencies for tests that do not reach it (sources.test.ts covers it). */
+const placements: PlacementStore = {
+  getPlacement: unused,
+  createPlacement: unused,
+  deletePlacement: unused,
+  discardUnfinished: unused,
+  saveResult: unused,
+};
+/** Step 3 and 4 dependencies for tests that do not reach them (sources.test.ts and placement.test.ts cover them). */
 export const step3 = {
   sources,
+  placements,
+  random: () => 0,
+  writePlacement: unused,
+  leetcodeStats: unused,
+  recentAccepted: unused,
   newCode: () => "code",
   leetcodeProfile: unused,
   githubUsername: unused,

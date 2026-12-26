@@ -2,6 +2,7 @@ import {
   aliasChapters,
   buildGoalPrompt,
   buildOutlinePrompt,
+  buildPlacementPrompt,
   buildRoadmapPrompt,
   createModelChain,
   GOAL_PROMPT_VERSION,
@@ -9,11 +10,16 @@ import {
   generateStructured,
   NormalizedGoal,
   OUTLINE_PROMPT_VERSION,
+  PLACEMENT_PROMPT_VERSION,
+  type PlacementPromptInput,
+  placementSchema,
+  questionTexts,
   RawOutline,
   ROADMAP_PROMPT_VERSION,
   type RoadmapPromptInput,
   roadmapSchema,
   type StructuredRequest,
+  sampleTopics,
 } from "@repo/ai";
 import { AI_DOCUMENT_BUDGET_MS, AI_DOCUMENT_TIMEOUT_MS, type Locale } from "@repo/config";
 import type { Env } from "./env";
@@ -64,6 +70,33 @@ export function createAi(env: Pick<Env, "GEMINI_API_KEY" | "OPENROUTER_API_KEY">
         budgetMs: AI_DOCUMENT_BUDGET_MS,
       });
       return { ...result, value: restore(result.value) };
+    },
+    /** Questions with the title of their topic instead of the model's short id. */
+    writePlacement: async (
+      input: Omit<PlacementPromptInput, "topics"> & {
+        topics: { title: string; details: string[] }[];
+      },
+    ) => {
+      const topics = sampleTopics(input.topics).map((t, i) => ({ ...t, id: `t${i + 1}` }));
+      const title = new Map(topics.map((t) => [t.id, t.title]));
+      const result = await call({
+        ...buildPlacementPrompt({ ...input, topics }),
+        schema: placementSchema(
+          input.count,
+          topics.map((t) => t.id),
+        ),
+        locale: input.locale,
+        languageFields: questionTexts,
+        vietnameseShare: LIST_VIETNAMESE_SHARE,
+        promptVersion: PLACEMENT_PROMPT_VERSION,
+        timeoutMs: AI_DOCUMENT_TIMEOUT_MS,
+        budgetMs: AI_DOCUMENT_BUDGET_MS,
+      });
+      const value = result.value.questions.map(({ topicId, ...q }) => ({
+        ...q,
+        topic: title.get(topicId) ?? topicId,
+      }));
+      return { ...result, value };
     },
   };
 }

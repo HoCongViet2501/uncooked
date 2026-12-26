@@ -32,7 +32,13 @@ export type SourcesStore = {
   getSources(
     userId: string,
     draftId: string,
-  ): Promise<{ connections: Connection[]; materials: Material[]; roadmap: RoadmapWeek[] }>;
+  ): Promise<{
+    connections: Connection[];
+    materials: Material[];
+    roadmap: RoadmapWeek[];
+    /** Step 4 has a result (ONB-07). */
+    placementDone: boolean;
+  }>;
   saveConnection(userId: string, connection: Connection, now: string): Promise<void>;
   /** Creates the row and a one-time upload URL for its file. */
   addMaterial(
@@ -78,7 +84,7 @@ const StoredObjectives = z.object({
 export function supabaseSourcesStore(db: ServiceClient): SourcesStore {
   return {
     async getSources(userId, draftId) {
-      const [connections, materials, roadmap] = await Promise.all([
+      const [connections, materials, roadmap, placement] = await Promise.all([
         db
           .from("connections")
           .select("provider, external_username, verified_at, verification_code, repo")
@@ -96,10 +102,18 @@ export function supabaseSourcesStore(db: ServiceClient): SourcesStore {
           .eq("user_id", userId)
           .eq("contract_id", draftId)
           .order("week_index"),
+        db
+          .from("assessments")
+          .select("id", { count: "exact", head: true })
+          .eq("user_id", userId)
+          .eq("contract_id", draftId)
+          .eq("kind", "placement")
+          .not("result", "is", null),
       ]);
       if (connections.error) throw connections.error;
       if (materials.error) throw materials.error;
       if (roadmap.error) throw roadmap.error;
+      if (placement.error) throw placement.error;
       return {
         connections: connections.data.map((c) => ({
           provider: c.provider,
@@ -120,6 +134,7 @@ export function supabaseSourcesStore(db: ServiceClient): SourcesStore {
           weekIndex: w.week_index,
           ...StoredObjectives.parse(w.objectives),
         })),
+        placementDone: (placement.count ?? 0) > 0,
       };
     },
     async saveConnection(userId, connection, now) {

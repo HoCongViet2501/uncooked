@@ -14,6 +14,8 @@ export type ChainModel = {
   model: LanguageModel;
   /** Extra attempts on HTTP 503, which Gemini returns in bursts (S3). */
   retries503: number;
+  /** The same in "interactive" mode, where only a fast model is worth it (default 0). */
+  interactiveRetries503?: number;
   /** Extra attempts when the answer fails the schema or the language check (default 0). */
   retriesOutput?: number;
   providerOptions?: Parameters<typeof generateText>[0]["providerOptions"];
@@ -44,10 +46,12 @@ export type StructuredRequest<T> = {
   locale: Locale;
   /** Share of text fields that must carry diacritics when locale is "vi" (default: all). */
   vietnameseShare?: number;
+  /** The part of the output to judge, if other parts may be formulas or code (default: all). */
+  languageFields?: (value: T) => unknown;
   promptVersion: string;
   sleep?: (ms: number) => Promise<void>;
   /**
-   * "interactive": the user is waiting (onboarding): shorter per-call timeout, no 503 retries and
+   * "interactive": the user is waiting (onboarding): shorter per-call timeout, fewer 503 retries and
    * a total budget for the whole chain. "batch" (default): nightly planning can wait longer.
    */
   mode?: "interactive" | "batch";
@@ -122,7 +126,7 @@ export async function generateStructured<T>(
       attempts.push({ model: entry.id, reason: "timeout" });
       continue;
     }
-    let left503 = interactive ? 0 : entry.retries503;
+    let left503 = interactive ? (entry.interactiveRetries503 ?? 0) : entry.retries503;
     let leftOutput = entry.retriesOutput ?? 0;
     let backoffMs = BACKOFF_MS;
     let again = true;
@@ -144,7 +148,8 @@ export async function generateStructured<T>(
         const parsed = req.schema.safeParse(result.output);
         if (
           parsed.success &&
-          (req.locale !== "vi" || looksVietnamese(parsed.data, req.vietnameseShare))
+          (req.locale !== "vi" ||
+            looksVietnamese(req.languageFields?.(parsed.data) ?? parsed.data, req.vietnameseShare))
         ) {
           req.onResult?.({ model: entry.id, attempts });
           return { value: parsed.data, model: entry.id, promptVersion: req.promptVersion };

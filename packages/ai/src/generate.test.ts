@@ -95,6 +95,16 @@ describe("generateStructured", () => {
     expect((await generateStructured(request([a, b, c]))).model).toBe("c");
   });
 
+  it("judges the language only on the fields the caller names", async () => {
+    const only = (statement: string) => ({
+      ...request([model("a", [text(JSON.stringify({ statement }))])], "vi"),
+      languageFields: (value: { statement: string }) => value.statement.split("|")[0],
+    });
+    const mixed = "Đạo hàm của hàm số là gì?|2x cos x";
+    expect((await generateStructured(only(mixed))).value.statement).toBe(mixed);
+    await expect(generateStructured(only("Dao ham cua ham so|đúng rồi nhé"))).rejects.toThrow();
+  });
+
   it("falls back when Vietnamese output has no diacritics (S3)", async () => {
     const a = model("a", [text('{"statement":"San sang phong van thuat toan"}')]);
     const b = model("b", [text('{"statement":"Sẵn sàng phỏng vấn thuật toán"}')]);
@@ -144,6 +154,15 @@ describe("generateStructured", () => {
     const result = await generateStructured({ ...request([a, b]), mode: "interactive" });
     expect(result.model).toBe("b");
     expect(a.calls()).toBe(1);
+  });
+
+  it("interactive mode retries 503 only where the model asks for it", async () => {
+    const a = model("a", [fail(503), text('{"statement":"late"}')], 2);
+    const b = { ...model("b", [fail(503), text('{"statement":"ok"}')]), interactiveRetries503: 1 };
+    const c = model("c", [text('{"statement":"unused"}')]);
+    const result = await generateStructured({ ...request([a, b, c]), mode: "interactive" });
+    expect(result.model).toBe("b");
+    expect([a.calls(), b.calls(), c.calls()]).toEqual([1, 2, 0]);
   });
 
   it("records every 503 retry and an empty-output error as invalid output", async () => {

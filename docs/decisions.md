@@ -2,6 +2,26 @@
 
 Short log of decisions: date, decision, reason. Newest first.
 
+## 2026-12-26 — M6c placement
+
+| Decision | Reason |
+|---|---|
+| Placement quizzes are multiple choice, one question per minute of the playbook's limit, and are scored in core | No AI grading and no waiting; the answers stay on the server (rule 6) |
+| One time limit for the whole test, not one per question | Placement measures level and has no stake to cheat for; per-question limits belong to task quizzes (M9) |
+| A late quiz is refused and restarted with new questions instead of scored as blank | A closed tab would otherwise make every user a beginner and spoil the plan |
+| `api_stats` reads solved counts by difficulty and tag, then one timed easy problem checked with `recentAcSubmissionList` (plan §10) | Statistics can be years old; the timed problem shows the current level |
+| The timed problem comes from a fixed list of free easy problems and skips the user's recent accepted ones | The problem pool is M8; the LLM never picks URLs or ids (rule 4) |
+| A missing or late AC lowers the level by one step instead of failing the step | The step must always end with a level |
+| The core tag list and the easy problems live in `packages/playbooks`, outside the versioned playbook | They are content, not rules, and published playbook versions stay unchanged |
+| The level stays in `assessments.result` while the contract is a draft; signing (M7) copies it to `contracts.level` | Two copies could disagree when the goal changes during a submit |
+| Quiz options are shuffled in code | Live run: Flash-Lite put the correct option first in 24 of 25 questions |
+| Topics come from the outlined chapters (at most 40, sampled evenly), or from a fixed list in `packages/playbooks` for playbooks without material | Weak areas must name knowledge; the roadmap phases of a live run were steps such as "try three models" |
+| The grace period is 90 s, and the page hands in by itself when time is up | Browsers wake a hidden tab only about once a minute |
+| The Vietnamese check judges only the question texts of a quiz | Formula, code and English options outvoted the questions, so a valid quiz could be refused by every model |
+| Answers are kept in the browser until handed in; a second device starts blank | Saving each choice on the server is not worth a request per click for a test without stakes |
+| Flash-Lite gets two 503 retries (1.5 s and 3 s apart) in interactive calls; Flash still gets none | Live run: Flash failed 6 of 6 calls, and short Flash-Lite 503 bursts, once two in a row, then failed the whole step |
+| Changing the goal, an outlined material or the LeetCode account removes the placement; rebuilding the roadmap does not | The questions come from the goal and the material, not from the roadmap |
+
 ## 2026-12-26 — M6b review fixes
 
 | Decision | Reason |

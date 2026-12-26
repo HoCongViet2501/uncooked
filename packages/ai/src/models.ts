@@ -16,6 +16,7 @@ export function createModelChain(keys: AiKeys): ChainModel[] {
         id: m.id,
         model: google(m.id),
         retries503: m.retries503,
+        interactiveRetries503: m.interactiveRetries503,
         retriesOutput: m.retriesOutput,
         providerOptions: m.thinkingLevel
           ? { google: { thinkingConfig: { thinkingLevel: m.thinkingLevel } } }
@@ -26,6 +27,7 @@ export function createModelChain(keys: AiKeys): ChainModel[] {
         id: m.id,
         model: openrouter(m.id),
         retries503: m.retries503,
+        interactiveRetries503: m.interactiveRetries503,
         retriesOutput: m.retriesOutput,
       });
     }

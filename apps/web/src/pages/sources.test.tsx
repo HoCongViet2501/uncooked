@@ -164,6 +164,8 @@ describe("sources view helpers", () => {
   it("ONB-03, ONB-04: resumes at the page of the current step", () => {
     expect(stepPath("goal")).toBe("/onboarding/goal");
     expect(stepPath("sources")).toBe("/onboarding/sources");
-    expect(stepPath("placement")).toBe("/onboarding/sources");
+    expect(stepPath("placement")).toBe("/onboarding/placement");
+    // Step 5 comes with M7; until then the result page is the end.
+    expect(stepPath("schedule")).toBe("/onboarding/placement");
   });
 });
