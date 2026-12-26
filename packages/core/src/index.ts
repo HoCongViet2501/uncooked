@@ -1,4 +1,4 @@
-// Public API of @repo/core: pure rule functions (rules-spec v3.6). No I/O, no clock.
+// Public API of @repo/core: pure rule functions (rules-spec v3.10). No I/O, no clock.
 export { type AlertInput, windowAlerts } from "./alerts";
 export {
   type AppealContext,
@@ -61,6 +61,19 @@ export {
   type Feasibility,
   type FeasibilityInput,
 } from "./feasibility";
+export {
+  acceptedSince,
+  appealWon,
+  checkCommits,
+  checkText,
+  codeMatches,
+  decideSubmission,
+  gaveUp,
+  rubricTotal,
+  sessionCode,
+  type VerifierResult,
+  type VerifierResults,
+} from "./grading";
 export { activeLockdown, cancelLockdown, startLockdown } from "./lockdown";
 export {
   type ConfirmedGoal,
@@ -89,6 +102,7 @@ export {
   type ContractSetup,
   checkPlanMissing,
   completePlan,
+  coverNow,
   newDayPlan,
   planAfter,
   type RolloverInput,
@@ -121,6 +135,7 @@ export {
   profileReady,
   validateProfileUpdate,
 } from "./profile";
+export { answerQuiz, type QuizRun, quizTurn, quizWindowEnd, scoreQuiz } from "./quiz";
 export {
   isValidWindowTime,
   quotaForDay,
@@ -149,7 +164,6 @@ export {
   stretchRoadmap,
 } from "./schedule-step";
 export {
-  combineVerifierResults,
   openSession,
   recordOffTask,
   sessionAllowedDomains,

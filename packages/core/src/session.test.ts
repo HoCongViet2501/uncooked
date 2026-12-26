@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { applyVerdict } from "./debt";
 import { blockPolicy, isDomainBlocked } from "./enforcement";
+import { decideSubmission } from "./grading";
 import {
-  combineVerifierResults,
   openSession,
   recordOffTask,
   sessionAllowedDomains,
@@ -240,17 +240,14 @@ describe("attempts", () => {
   });
 
   it("ATT-04: an accepted solution with a failed quiz is a failed attempt", () => {
-    expect(
-      combineVerifierResults([
-        { verifier: "leetcode_ac", verdict: "pass" },
-        { verifier: "quiz", verdict: "fail" },
-      ]),
-    ).toEqual({ verdict: "fail", verifier: "quiz" });
-    expect(
-      combineVerifierResults([
-        { verifier: "leetcode_ac", verdict: "pass" },
-        { verifier: "quiz", verdict: "pass" },
-      ]),
-    ).toEqual({ verdict: "pass", verifier: null });
+    const verifiers = ["leetcode_ac", "quiz"];
+    expect(decideSubmission(verifiers, { leetcode_ac: "pass", quiz: "fail" })).toEqual({
+      verdict: "fail",
+      verifier: "quiz",
+    });
+    expect(decideSubmission(verifiers, { leetcode_ac: "pass", quiz: "pass" })).toEqual({
+      verdict: "pass",
+      verifier: null,
+    });
   });
 });

@@ -546,7 +546,6 @@ Cửa sổ khiếu nại đóng tại mốc quyết toán. **Không bao giờ qu
 | APL-05 | Khiếu nại gửi lúc 23:58 ngày D | Quyết toán D | Quyết toán chờ kết quả khiếu nại tối đa 15 phút (như `SETTLE-07`). Có kết quả trong thời gian đó thì áp dụng; không có thì khiếu nại coi như thua và không xét lại |
 | APL-07 | Đang có khiếu nại chờ kết quả cho một lần trượt của task X | User bắt đầu X hoặc task tương đương của X | Từ chối `APPEAL_PENDING`. Khiếu nại quá `T(D) + 15 phút` mà chưa có kết quả thì được đóng là thua, và task được bắt đầu lại bình thường |
 | APL-06 | Task nợ trượt lần 2 (`DEBT-05` đã tạo task tương đương, nợ giữ nguyên); khiếu nại thắng | Ghi kết quả | Task nợ gốc `failed → passed`; task tương đương `cancelled` (`cancel_reason = appeal`); nợ −1; ledger `−1 reason=paid`; events `DEBT_PAID` và `APPEAL_RESOLVED` |
-
 | APL-08 | Khiếu nại được nhận | Chấm lại | Dùng model khác model đã chấm. Thắng khi lần chấm lại đạt **và** mọi verifier khác của lần nộp đều đạt. Không gọi được model nào thì thử lại cho tới khi hết hạn ở `APL-05` |
 
 ---

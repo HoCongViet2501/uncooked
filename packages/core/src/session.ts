@@ -188,15 +188,3 @@ export function sessionTick<S extends WorkState>(state: S, now: Instant): Output
   if (closed.state === state.sessions) return { state, events: [] };
   return { state: { ...state, sessions: closed.state }, events: closed.events };
 }
-
-/** ATT-04: a submission passes only if every verifier passes; the first failing one is recorded. */
-export function combineVerifierResults(results: { verifier: string; verdict: "pass" | "fail" }[]): {
-  verdict: "pass" | "fail";
-  verifier: string | null;
-} {
-  if (results.length === 0) throw new Error("A submission needs at least one verifier result");
-  const failed = results.find((r) => r.verdict === "fail");
-  return failed
-    ? { verdict: "fail", verifier: failed.verifier }
-    : { verdict: "pass", verifier: null };
-}

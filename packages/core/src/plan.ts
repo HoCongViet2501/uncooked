@@ -156,6 +156,20 @@ function snapshotFor(
   });
 }
 
+/**
+ * The given days plus those up to `now`. Rollover creates a day only when the one before is settled,
+ * so for some minutes after midnight there is no snapshot of the current day yet.
+ */
+export function coverNow(setup: ContractSetup, days: DaySnapshot[], now: Instant): DaySnapshot[] {
+  const last = days.reduce<DaySnapshot | null>(
+    (a, d) => (a === null || a.date < d.date ? d : a),
+    null,
+  );
+  if (last === null || isBefore(now, last.endsAt)) return days;
+  const next = snapshotFor(setup, addDays(last.date, 1), last.endsAt, now);
+  return coverNow(setup, [...days, next], now);
+}
+
 /** Q1 (rules-spec §3): the first day is the day after signing, planned right away. */
 export function startContract(setup: ContractSetup, signedAt: Instant): DayPlanState {
   const tz = timezoneAt(setup.timezone.base, setup.timezone.changes, signedAt);
