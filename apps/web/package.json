@@ -12,6 +12,7 @@
     "@radix-ui/react-slot": "^1.5.4",
     "@repo/config": "workspace:*",
     "@repo/core": "workspace:*",
+    "@repo/playbooks": "workspace:*",
     "@repo/voice": "workspace:*",
     "@supabase/supabase-js": "^2.121.0",
     "@tanstack/react-query": "^5.108.9",

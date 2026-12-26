@@ -31,12 +31,22 @@ export function localDate(now: Instant, tz: string): LocalDate {
   return fromInstant(now).setZone(tz).toISODate() as LocalDate;
 }
 
+/** A real calendar date written as YYYY-MM-DD. */
+export function isValidDate(date: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) && DateTime.fromISO(date, { zone: "utc" }).isValid;
+}
+
 export function weekdayOf(date: LocalDate): Weekday {
   return fromDate(date, "utc").weekday as Weekday;
 }
 
 export function addDays(date: LocalDate, n: number): LocalDate {
   return fromDate(date, "utc").plus({ days: n }).toISODate() as LocalDate;
+}
+
+/** Calendar days from `from` to `to` (negative if `to` is earlier); no DST effect. */
+export function daysBetween(from: LocalDate, to: LocalDate): number {
+  return fromDate(to, "utc").diff(fromDate(from, "utc"), "days").days;
 }
 
 /** 00:00 of `date` in `tz`; an ambiguous midnight takes the earlier occurrence (QUOTA-14). */

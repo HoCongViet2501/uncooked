@@ -1,1 +1,36 @@
-export const PACKAGE = "@repo/ai" as const;
+// Public API of @repo/ai: every LLM call goes through here (architecture rule 5).
+export {
+  AiUnavailableError,
+  type Attempt,
+  type ChainModel,
+  generateStructured,
+  looksVietnamese,
+  type StructuredRequest,
+  type StructuredResult,
+} from "./generate";
+export { type AiKeys, createModelChain } from "./models";
+export {
+  buildGoalPrompt,
+  GOAL_PROMPT_VERSION,
+  type GoalPromptInput,
+  NormalizedGoal,
+} from "./prompts/goal";
+export {
+  buildOutlinePrompt,
+  condensePages,
+  documentLocale,
+  OUTLINE_PROMPT_VERSION,
+  type Outline,
+  type OutlineChapter,
+  RawOutline,
+  toOutline,
+} from "./prompts/outline";
+export {
+  aliasChapters,
+  buildRoadmapPrompt,
+  ROADMAP_PROMPT_VERSION,
+  type Roadmap,
+  type RoadmapPhase,
+  type RoadmapPromptInput,
+  roadmapSchema,
+} from "./prompts/roadmap";

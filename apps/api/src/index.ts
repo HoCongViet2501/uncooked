@@ -1,6 +1,16 @@
+import { fetchLeetcodeProfile, fetchPublicRepo } from "@repo/verifiers";
+import { createAi } from "./ai";
 import { createApp } from "./app";
+import { newOwnershipCode } from "./code";
 import { parseEnv } from "./env";
-import { serviceClient, supabaseProfileStore, supabaseTokenVerifier } from "./store";
+import { readPdf } from "./pdf";
+import { supabaseGithubUsername, supabaseSourcesStore } from "./sources-store";
+import {
+  serviceClient,
+  supabaseOnboardingStore,
+  supabaseProfileStore,
+  supabaseTokenVerifier,
+} from "./store";
 
 // Cloudflare Workers requires the handler as the default export.
 export default {
@@ -22,6 +32,15 @@ export default {
       allowedOrigin: env.APP_ORIGIN,
       verifyToken: supabaseTokenVerifier(db),
       store: supabaseProfileStore(db),
+      onboarding: supabaseOnboardingStore(db),
+      sources: supabaseSourcesStore(db),
+      ...createAi(env),
+      leetcodeProfile: (username) => fetchLeetcodeProfile(username),
+      publicRepo: (fullName) => fetchPublicRepo(fullName),
+      githubUsername: supabaseGithubUsername(db),
+      readPdf: (bytes) => readPdf(bytes),
+      newCode: newOwnershipCode,
+      now: () => new Date().toISOString(),
     });
     return app.fetch(request, bindings, ctx);
   },

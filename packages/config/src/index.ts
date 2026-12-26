@@ -1,5 +1,16 @@
+export {
+  AI_CALL_TIMEOUT_MS,
+  AI_DOCUMENT_BUDGET_MS,
+  AI_DOCUMENT_TIMEOUT_MS,
+  AI_INTERACTIVE_BUDGET_MS,
+  AI_INTERACTIVE_TIMEOUT_MS,
+  AI_MODELS,
+  type AiModelConfig,
+} from "./ai";
 export { APP_NAME, APP_TAGLINE, PERSONA_NAME } from "./brand";
+export { GOAL_LIMITS } from "./goal";
 export { DEFAULT_LOCALE, LOCALES, type Locale } from "./i18n";
+export { EXTERNAL_API_TIMEOUT_MS, MATERIAL_LIMITS } from "./materials";
 export { type LocalTime, RULES, type Rules } from "./rules";
 export { TASK_LIMITS } from "./tasks";
 export { APPEALABLE_VERIFIERS, AUTOMATIC_VERIFIERS, VERIFIER_DEFAULTS } from "./verifiers";

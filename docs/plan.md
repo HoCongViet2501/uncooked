@@ -134,9 +134,9 @@ Ví dụ một ngày:
 | # | Bước | Nội dung | Output |
 |---|---|---|---|
 | 1 | **Cổng vào** | Nói thẳng đây là app căng, không động viên. Xác nhận đủ 18 tuổi | `age_confirmed_18` |
-| 2 | **Mục tiêu** | User gõ tự do hoặc chọn template theo role. AI chuẩn hóa thành mục tiêu đo được, có deadline, và hỏi lại nếu còn mơ hồ | `goal {statement, metric, target, deadline}` |
+| 2 | **Mục tiêu** | User gõ tự do hoặc chọn template theo role. AI chuẩn hóa thành mục tiêu đo được, có deadline, và hỏi lại nếu còn mơ hồ. User xem, sửa rồi xác nhận (`ONB-03`) | `goal {statement, metric, target, deadline}` |
 | 3 | **Nguồn** | Kết nối tài khoản (LeetCode, GitHub…) và/hoặc upload giáo trình, đề cương, sách. AI dựng lộ trình theo tuần | `connections[]`, `materials[]`, `roadmap[]` |
-| 4 | **Kiểm tra đầu vào** | Bài test 10 phút do playbook định nghĩa, lấy trình độ thật thay cho tự khai. Đây cũng là task đầu tiên | `level`, `weak_areas[]` |
+| 4 | **Kiểm tra đầu vào** | Bài test 10 phút do playbook định nghĩa, lấy trình độ thật thay cho tự khai. Lưu vào `assessments` của hợp đồng nháp, không tính quota hay nợ | `level`, `weak_areas[]` |
 | 5 | **Thời gian và thiết bị** | Khung giờ rảnh theo tuần, các giờ không được đụng tới (ngủ, ăn, gia đình), thiết bị hay bị xao nhãng nhất | `windows[]`, `timezone`, `devices` |
 | 6 | **Kiểm tra khả thi** | AI ước tính số giờ cần (theo khoảng) và so với số giờ cam kết. Nếu thiếu rõ ràng thì từ chối: tăng giờ hoặc lùi hạn | `feasibility {ok, estimate_range, message}` |
 | 7 | **Chặn** | Chọn từ preset (mạng xã hội, video, game, mua sắm, tin tức) và thêm domain riêng. **Danh sách đen luôn bắt buộc.** Có thể bật thêm chế độ danh sách trắng, chế độ này chỉ áp dụng trong khung giờ và phiên nhốt. **Bắt buộc** cài extension, bật "Allow in Incognito" và kiểm tra lại | `blocklist`, `extension_linked` |
@@ -589,7 +589,7 @@ flowchart LR
 
 ## 17. Data model (Postgres)
 
-Mọi bảng chứa dữ liệu user đều có cột `user_id`, kể cả bảng con của `contracts` (để policy đơn giản và nhanh), và bật RLS với điều kiện `user_id = auth.uid()`. **Client chỉ được đọc** dòng của chính mình; mọi thao tác ghi đi qua API (service role) để core áp luật. Bảng `quizzes` không cấp quyền nào cho client. Giờ trong lịch lưu dạng `text` `HH:mm` (cho phép `24:00` ở giờ kết thúc), khớp core. `user_id` tham chiếu `auth.users` với `on delete cascade`. File upload nằm ở bucket private `materials` và `submissions`, đường dẫn bắt đầu bằng `<user_id>/`; client chỉ đọc file của mình, upload qua signed URL do API cấp. Thời gian lưu dạng `timestamptz`. `profiles.timezone` (IANA, ví dụ `Asia/Ho_Chi_Minh`) là múi giờ hiện tại; lịch của từng ngày tính theo `day_plans.tz` trong snapshot.
+Mọi bảng chứa dữ liệu user đều có cột `user_id`, kể cả bảng con của `contracts` (để policy đơn giản và nhanh), và bật RLS với điều kiện `user_id = auth.uid()`. Onboarding ghi vào một hợp đồng `draft` (mỗi user tối đa một bản nháp); khi nháp, các cột `deadline`, `commitment_sentence`, `tasks_per_hour`, `budget_min`, `block_mode` được để trống. **Client chỉ được đọc** dòng của chính mình; mọi thao tác ghi đi qua API (service role) để core áp luật. Bảng `quizzes` không cấp quyền nào cho client. Giờ trong lịch lưu dạng `text` `HH:mm` (cho phép `24:00` ở giờ kết thúc), khớp core. `user_id` tham chiếu `auth.users` với `on delete cascade`. File upload nằm ở bucket private `materials` và `submissions`, đường dẫn bắt đầu bằng `<user_id>/`; client chỉ đọc file của mình, upload qua signed URL do API cấp. Thời gian lưu dạng `timestamptz`. `profiles.timezone` (IANA, ví dụ `Asia/Ho_Chi_Minh`) là múi giờ hiện tại; lịch của từng ngày tính theo `day_plans.tz` trong snapshot.
 
 | Bảng | Cột chính | Ghi chú |
 |---|---|---|
@@ -601,9 +601,9 @@ Mọi bảng chứa dữ liệu user đều có cột `user_id`, kể cả bản
 | `contract_changes` | id, contract_id, user_id, ops (jsonb, `ChangeOp[]`), group (`schedule`/`blocking`), kind (`tighten`/`relax`), requested_at, effective_at, applied_at, cancelled_at | Cơ chế chờ 72 giờ. Hợp đồng có hiệu lực = hợp đồng gốc + các thay đổi có `effective_at ≤ now` và chưa hủy |
 | `schedule_windows` | id, contract_id, user_id, weekday, start_time, end_time | |
 | `blocklists` | contract_id, user_id, presets (text[]), custom_domains (text[]), whitelist (text[]) | |
-| `connections` | id, user_id, provider, external_username, verified_at | |
-| `materials` | id, user_id, contract_id, storage_path, title, extracted_outline (jsonb) | Storage bucket private |
-| `roadmap_weeks` | id, contract_id, user_id, week_index, objectives (jsonb), status | |
+| `connections` | id, user_id, provider, external_username, verified_at, verification_code, repo | `verification_code`: mã đặt vào About Me của LeetCode, xóa khi đã xác minh. `repo`: repo learning-log (`owner/name`) cho `github_commit` |
+| `materials` | id, user_id, contract_id, storage_path, title, domains (text[]), page_count, extracted_outline (jsonb), model, prompt_version | Storage bucket private, chỉ PDF, tối đa 10 MB. `domains`: trang user khai báo, ghép vào `allowedDomains` của task dùng tài liệu |
+| `roadmap_weeks` | id, contract_id, user_id, week_index, objectives (jsonb), status, model, prompt_version | `objectives` = `{title, items[], chapterIds[]}`; `chapterIds` trỏ vào dàn ý của `materials` |
 | `assessments` | id, contract_id, user_id, kind, items (jsonb), result (jsonb) | Bài kiểm tra đầu vào |
 | `tasks` | id, contract_id, user_id, date, window_id, task_type, candidate_id, title, why, instructions (jsonb), timebox_min, difficulty, acceptance (jsonb), verify (jsonb), status, attempts, quiz_version, is_debt, debt_since, origin_task_id, cancel_reason, allowed_domains, session_code, started_at, due_at, passed_at, created_at, model, prompt_version | |
 | `quizzes` | id, task_id, user_id, version, items (jsonb, có đáp án), answers (jsonb), score, passed | Không trả đáp án về client. Mỗi lần thử lại tạo một `version` mới |
@@ -629,8 +629,12 @@ Mọi bảng chứa dữ liệu user đều có cột `user_id`, kể cả bản
 
 | Method | Path | Mục đích |
 |---|---|---|
-| POST | `/onboarding/goal` | Chuẩn hóa mục tiêu |
-| POST | `/onboarding/materials` | Upload tài liệu, trích dàn ý |
+| POST · PUT | `/onboarding/goal` | Chuẩn hóa mục tiêu; PUT để sửa và xác nhận |
+| GET | `/onboarding/sources` | Trạng thái bước 3: kết nối, tài liệu, lộ trình, còn thiếu gì |
+| POST | `/onboarding/connections/leetcode` · `/connections/leetcode/verify` | Cấp mã, xác minh qua `aboutMe` |
+| POST · PUT | `/onboarding/connections/github` · `/connections/github/repo` | Nhận tài khoản từ OAuth; chọn repo learning-log |
+| POST · DELETE | `/onboarding/materials` · `/materials/:id/outline` · `/materials/:id` | Cấp signed upload URL; trích dàn ý; xóa |
+| POST | `/onboarding/roadmap` | Dựng (lại) lộ trình theo tuần |
 | POST | `/onboarding/placement` · `/placement/submit` | Bài kiểm tra đầu vào |
 | POST | `/onboarding/feasibility` | Kiểm tra tính khả thi |
 | POST | `/contracts` · PATCH `/contracts/:id` · POST `/contracts/:id/terminate` | Ký, sửa (theo cooldown), kết thúc |

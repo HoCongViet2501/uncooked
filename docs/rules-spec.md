@@ -1,12 +1,21 @@
 # Uncooked — Rules spec
 
-> Nguồn sự thật cho `packages/core`. Phiên bản: **v3.3** · 23/12/2026
+> Nguồn sự thật cho `packages/core`. Phiên bản: **v3.5** · 26/12/2026
 
 **Cách dùng**
 
 - Mỗi luật có một ID (ví dụ `SETTLE-02`). **Mỗi ID phải có ít nhất một test, và tên test bắt đầu bằng ID đó.**
 - Khi code và spec lệch nhau: sửa spec trước (và ghi lý do vào `docs/decisions.md`), rồi mới sửa code.
 - Ví dụ trong file dùng múi giờ `Asia/Ho_Chi_Minh` (UTC+7, không có giờ mùa hè), trừ khi ghi khác.
+
+### Thay đổi ở v3.5
+
+- `ONB-03`: mục tiêu do AI chuẩn hóa chỉ là đề xuất; user xem, sửa và xác nhận thì mới được dùng.
+- `ONB-04` đến `ONB-06`: thứ tự các bước onboarding, điều kiện xong bước nguồn, số tuần của lộ trình, xác minh chủ tài khoản.
+
+### Thay đổi ở v3.4
+
+- Thêm nhóm `ONB` (§19): deadline của mục tiêu trong khoảng `GOAL_MIN_DAYS`–`GOAL_MAX_DAYS` ngày; mục tiêu chỉ được nhận khi AI không còn câu hỏi.
 
 ### Thay đổi ở v3.3
 
@@ -126,6 +135,9 @@ Khi hợp đồng không còn `active`, mọi thông báo, email và báo cáo �
 |---|---|
 | `MIN_WINDOW_MIN` | 30 (ngắn hơn thì từ chối khi validate) |
 | `ROLLING_WINDOW_H` | 168 (7 ngày trượt, §0) |
+| `GOAL_MIN_DAYS` | 7 |
+| `GOAL_MAX_DAYS` | 730 |
+| `GOAL_CLARIFY_ROUNDS` | 3 |
 | `EARLIEST_WINDOW_START` | 01:00 |
 | `MAX_COMMIT_HOURS_PER_DAY` | 8 |
 | `SETTLE_LOCAL_TIME` | 00:00 |
@@ -584,3 +596,18 @@ Hồ sơ được tạo khi đăng ký. Múi giờ ban đầu lấy từ trình 
 |---|---|---|---|
 | PROF-01 | Hồ sơ chưa xác nhận đủ 18 tuổi | Lưu hồ sơ với `ageConfirmed = false`, hoặc vào các trang sau cổng vào | Từ chối `AGE_NOT_CONFIRMED`; đã xác nhận rồi thì không bỏ xác nhận được |
 | PROF-02 | Sửa múi giờ trong hồ sơ | Lưu | Múi giờ không phải IANA hợp lệ: `INVALID_TIMEZONE`. Chưa có hợp đồng `active`: đổi ngay. Đã có hợp đồng `active` và múi giờ khác hiện tại: từ chối `TZ_CHANGE_REQUIRES_REQUEST` (phải đi qua `TZ-01`) |
+
+---
+
+## 19. Onboarding (`ONB`)
+
+Mục tiêu do AI chuẩn hóa (plan §7 bước 2) có dạng `{statement, metric, target, deadline, assumptions[], questions[]}`. "Hôm nay" là ngày địa phương theo múi giờ của hồ sơ.
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| ONB-01 | Mục tiêu có deadline D | Nhận mục tiêu | D trước `hôm nay + GOAL_MIN_DAYS`: `DEADLINE_TOO_SOON`. D sau `hôm nay + GOAL_MAX_DAYS`: `DEADLINE_TOO_FAR`. Hai biên đều hợp lệ |
+| ONB-02 | AI còn câu hỏi (`questions` không rỗng) | Nhận mục tiêu | Chưa nhận: `GOAL_NEEDS_ANSWERS`. User được trả lời và gửi lại tối đa `GOAL_CLARIFY_ROUNDS` lần. Nếu AI vẫn hỏi sau lần trả lời cuối (không còn lượt) thì trả `CLARIFY_LIMIT` ngay thay vì hiện câu hỏi không trả lời được; user viết lại mục tiêu |
+| ONB-03 | AI trả mục tiêu hợp lệ (`ONB-01`, `ONB-02`) | Lưu, sửa, xác nhận | AI trả về: lưu ở dạng đề xuất (chưa xác nhận). User được sửa mọi field rồi xác nhận; bản xác nhận phải qua lại `ONB-01`, và `statement`, `metric`, `target` không được rỗng (`GOAL_INCOMPLETE`). Chưa xác nhận thì các bước sau từ chối `GOAL_NOT_CONFIRMED`. Mỗi lần lưu hoặc xác nhận mục tiêu, lộ trình cũ bị xóa |
+| ONB-04 | Hợp đồng nháp | Tính bước hiện tại | Thứ tự `goal` → `sources` → `placement`. Xong `sources` khi: mọi connection playbook cần đã xác minh (playbook có `github_commit` thì phải chọn thêm repo); playbook có task nguồn `user_materials` thì có ít nhất 1 tài liệu đã trích dàn ý; đã có lộ trình. Dựng lộ trình khi còn thiếu nguồn: `SOURCES_INCOMPLETE` |
+| ONB-05 | Mục tiêu đã xác nhận với deadline D | Dựng lộ trình | Số tuần = `ceil((D − hôm nay) / 7)`. AI trả các giai đoạn có số tuần; core chia lại cho tổng đúng bằng số tuần, mỗi giai đoạn ít nhất 1 tuần. Nhiều giai đoạn hơn số tuần, hoặc không có giai đoạn nào: `INVALID_PHASES`. D là hôm nay hoặc đã qua: `DEADLINE_PASSED` |
+| ONB-06 | User khai báo tài khoản LeetCode | Xác minh | Chỉ `verified` khi `aboutMe` của profile chứa mã ngẫu nhiên do server cấp (không phân biệt hoa thường); không thì `CODE_NOT_FOUND`. Khai báo username khác thì mất trạng thái đã xác minh và nhận mã mới |

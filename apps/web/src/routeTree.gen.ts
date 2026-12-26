@@ -13,6 +13,9 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as SetupRouteImport } from './routes/setup'
+import { Route as OnboardingIndexRouteImport } from './routes/onboarding.index'
+import { Route as OnboardingGoalRouteImport } from './routes/onboarding.goal'
+import { Route as OnboardingSourcesRouteImport } from './routes/onboarding.sources'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -34,18 +37,39 @@ const SetupRoute = SetupRouteImport.update({
   path: '/setup',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OnboardingIndexRoute = OnboardingIndexRouteImport.update({
+  id: '/onboarding/',
+  path: '/onboarding/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingGoalRoute = OnboardingGoalRouteImport.update({
+  id: '/onboarding/goal',
+  path: '/onboarding/goal',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingSourcesRoute = OnboardingSourcesRouteImport.update({
+  id: '/onboarding/sources',
+  path: '/onboarding/sources',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/app': typeof AppRoute
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
+  '/onboarding/goal': typeof OnboardingGoalRoute
+  '/onboarding/sources': typeof OnboardingSourcesRoute
+  '/onboarding/': typeof OnboardingIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/app': typeof AppRoute
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
+  '/onboarding/goal': typeof OnboardingGoalRoute
+  '/onboarding/sources': typeof OnboardingSourcesRoute
+  '/onboarding': typeof OnboardingIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -53,13 +77,38 @@ export interface FileRoutesById {
   '/app': typeof AppRoute
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
+  '/onboarding/goal': typeof OnboardingGoalRoute
+  '/onboarding/sources': typeof OnboardingSourcesRoute
+  '/onboarding/': typeof OnboardingIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/app' | '/login' | '/setup'
+  fullPaths:
+    | '/'
+    | '/app'
+    | '/login'
+    | '/setup'
+    | '/onboarding/goal'
+    | '/onboarding/sources'
+    | '/onboarding/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/app' | '/login' | '/setup'
-  id: '__root__' | '/' | '/app' | '/login' | '/setup'
+  to:
+    | '/'
+    | '/app'
+    | '/login'
+    | '/setup'
+    | '/onboarding/goal'
+    | '/onboarding/sources'
+    | '/onboarding'
+  id:
+    | '__root__'
+    | '/'
+    | '/app'
+    | '/login'
+    | '/setup'
+    | '/onboarding/goal'
+    | '/onboarding/sources'
+    | '/onboarding/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -67,6 +116,9 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRoute
   LoginRoute: typeof LoginRoute
   SetupRoute: typeof SetupRoute
+  OnboardingGoalRoute: typeof OnboardingGoalRoute
+  OnboardingSourcesRoute: typeof OnboardingSourcesRoute
+  OnboardingIndexRoute: typeof OnboardingIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -99,6 +151,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SetupRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/onboarding/': {
+      id: '/onboarding/'
+      path: '/onboarding'
+      fullPath: '/onboarding/'
+      preLoaderRoute: typeof OnboardingIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding/goal': {
+      id: '/onboarding/goal'
+      path: '/onboarding/goal'
+      fullPath: '/onboarding/goal'
+      preLoaderRoute: typeof OnboardingGoalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding/sources': {
+      id: '/onboarding/sources'
+      path: '/onboarding/sources'
+      fullPath: '/onboarding/sources'
+      preLoaderRoute: typeof OnboardingSourcesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -107,6 +180,9 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRoute,
   LoginRoute: LoginRoute,
   SetupRoute: SetupRoute,
+  OnboardingGoalRoute: OnboardingGoalRoute,
+  OnboardingSourcesRoute: OnboardingSourcesRoute,
+  OnboardingIndexRoute: OnboardingIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

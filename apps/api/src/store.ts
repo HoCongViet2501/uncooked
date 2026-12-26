@@ -1,6 +1,7 @@
 import type { Profile } from "@repo/core";
 import type { Database } from "@repo/db";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { z } from "zod";
 
 /** Data access for profile routes; faked in unit tests (no network). */
 export type ProfileStore = {
@@ -66,5 +67,138 @@ export function supabaseTokenVerifier(
   return async (token) => {
     const { data, error } = await db.auth.getUser(token);
     return error || data.user === null ? null : data.user.id;
+  };
+}
+
+/**
+ * A goal as stored on the draft contract, with the model and prompt that produced it (rule 5).
+ * `confirmed` is false while it is only the AI's proposal (ONB-03).
+ */
+export type StoredGoal = {
+  statement: string;
+  metric: string;
+  target: string;
+  deadline: string;
+  assumptions: string[];
+  confirmed: boolean;
+  source: { model: string; promptVersion: string };
+};
+
+export type Draft = {
+  id: string;
+  playbookSlug: string;
+  playbookVersion: number;
+  goal: StoredGoal | null;
+};
+
+/** Onboarding data on the user's single draft contract (M6a). */
+export type OnboardingStore = {
+  getDraft(userId: string): Promise<Draft | null>;
+  /** Replaces any existing draft (its onboarding data cascades away). */
+  startDraft(userId: string, playbookSlug: string, playbookVersion: number): Promise<Draft>;
+  /**
+   * Also removes the roadmap, which was built for the old goal (ONB-03). False if no draft row
+   * matched (it was replaced or signed meanwhile).
+   */
+  saveGoal(userId: string, draftId: string, goal: StoredGoal): Promise<boolean>;
+};
+
+const StoredGoalSchema = z.object({
+  statement: z.string(),
+  metric: z.string(),
+  target: z.string(),
+  deadline: z.string(),
+  assumptions: z.array(z.string()),
+  // Goals saved before the review step count as proposals.
+  confirmed: z.boolean().default(false),
+  source: z.object({ model: z.string(), promptVersion: z.string() }),
+});
+
+/** contracts.goal is jsonb; parse it at the boundary (CLAUDE.md: Zod at every boundary). */
+function storedGoal(value: unknown): StoredGoal | null {
+  const parsed = StoredGoalSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
+
+/** Best effort: a leftover private file must not block the user (M15 cleans up by folder). */
+export async function removeFiles(db: ServiceClient, paths: string[]): Promise<void> {
+  if (paths.length === 0) return;
+  const { error } = await db.storage.from("materials").remove(paths);
+  if (error) console.warn("storage cleanup failed", { files: paths.length, reason: error.name });
+}
+
+export function supabaseOnboardingStore(db: ServiceClient): OnboardingStore {
+  return {
+    async getDraft(userId) {
+      const { data, error } = await db
+        .from("contracts")
+        .select("id, playbook_slug, playbook_version, goal")
+        .eq("user_id", userId)
+        .eq("status", "draft")
+        .maybeSingle();
+      if (error) throw error;
+      if (data === null) return null;
+      return {
+        id: data.id,
+        playbookSlug: data.playbook_slug,
+        playbookVersion: data.playbook_version,
+        goal: storedGoal(data.goal),
+      };
+    },
+    async startDraft(userId, playbookSlug, playbookVersion) {
+      const files = await db
+        .from("materials")
+        .select("storage_path, contracts!inner(status)")
+        .eq("user_id", userId)
+        .eq("contracts.status", "draft");
+      if (files.error) throw files.error;
+      const removed = await db
+        .from("contracts")
+        .delete()
+        .eq("user_id", userId)
+        .eq("status", "draft");
+      if (removed.error) throw removed.error;
+      // Rows cascade with the draft, stored files do not.
+      await removeFiles(
+        db,
+        files.data.map((f) => f.storage_path),
+      );
+      const { data, error } = await db
+        .from("contracts")
+        .insert({
+          user_id: userId,
+          playbook_slug: playbookSlug,
+          playbook_version: playbookVersion,
+          status: "draft",
+        })
+        .select("id")
+        .single();
+      if (error) throw error;
+      return { id: data.id, playbookSlug, playbookVersion, goal: null };
+    },
+    async saveGoal(userId, draftId, goal) {
+      // Before and after: a failed delete must not leave the new goal with the old roadmap, and
+      // a roadmap saved in between was built for the old goal.
+      const clearRoadmap = async () => {
+        const { error } = await db
+          .from("roadmap_weeks")
+          .delete()
+          .eq("contract_id", draftId)
+          .eq("user_id", userId);
+        if (error) throw error;
+      };
+      await clearRoadmap();
+      const { data, error } = await db
+        .from("contracts")
+        .update({ goal, deadline: goal.deadline })
+        .eq("id", draftId)
+        .eq("user_id", userId)
+        .eq("status", "draft")
+        .select("id");
+      if (error) throw error;
+      if (data.length === 0) return false;
+      await clearRoadmap();
+      return true;
+    },
   };
 }
