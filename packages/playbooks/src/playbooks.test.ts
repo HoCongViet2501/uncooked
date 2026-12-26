@@ -1,4 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { sourceNeeds } from "./needs";
+import { devAiOss } from "./playbooks/dev-ai-oss";
+import { devLeetcode } from "./playbooks/dev-leetcode";
+import { studentExam } from "./playbooks/student-exam";
 import { definePlaybook, getPlaybook, latestPlaybook, PLAYBOOKS } from "./registry";
 import { isAutomaticVerifier, Playbook, type PlaybookInput } from "./schema";
 
@@ -70,5 +74,21 @@ describe("registry", () => {
   it("definePlaybook fails at import with the slug in the message", () => {
     const broken = { slug: "broken-one", version: 1 } as unknown as PlaybookInput;
     expect(() => definePlaybook(broken)).toThrow(/broken-one/);
+  });
+});
+
+describe("sourceNeeds", () => {
+  it("ONB-04: derives what step 3 must collect from the playbook", () => {
+    expect(sourceNeeds(devLeetcode)).toEqual({
+      connections: ["leetcode"],
+      repo: false,
+      materials: false,
+    });
+    expect(sourceNeeds(devAiOss)).toEqual({
+      connections: ["github"],
+      repo: true,
+      materials: false,
+    });
+    expect(sourceNeeds(studentExam)).toEqual({ connections: [], repo: false, materials: true });
   });
 });

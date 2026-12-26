@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canAskAgain, checkClarifyRound, type Goal, validateGoal } from "./onboarding";
+import { canAskAgain, checkClarifyRound, confirmGoal, type Goal, validateGoal } from "./onboarding";
 
 const goal = (deadline: string, questions: string[] = []): Goal => ({
   statement: "Interview ready",
@@ -52,5 +52,26 @@ describe("onboarding goal", () => {
     expect(canAskAgain(0)).toBe(true);
     expect(canAskAgain(2)).toBe(true);
     expect(canAskAgain(3)).toBe(false);
+  });
+
+  it("ONB-03: a confirmed goal is trimmed, complete and passes ONB-01 again", () => {
+    const { questions: _q, ...edited } = goal("2027-03-15");
+    const r = confirmGoal({ ...edited, target: "  8/10  ", assumptions: [" a ", "  "] }, vn);
+    expect(r).toEqual({ ok: true, value: { ...edited, target: "8/10", assumptions: ["a"] } });
+    for (const field of ["statement", "metric", "target"] as const) {
+      expect(confirmGoal({ ...edited, [field]: "  " }, vn)).toEqual({
+        ok: false,
+        code: "GOAL_INCOMPLETE",
+      });
+    }
+    expect(confirmGoal({ ...edited, deadline: "2026-12-26" }, vn)).toEqual({
+      ok: false,
+      code: "DEADLINE_TOO_SOON",
+    });
+    expect(confirmGoal({ ...edited, deadline: "2026-12-31" }, ny).ok).toBe(true);
+    expect(confirmGoal({ ...edited, deadline: "2027-02-30" }, vn)).toEqual({
+      ok: false,
+      code: "INVALID_DEADLINE",
+    });
   });
 });

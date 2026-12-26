@@ -1,9 +1,11 @@
 // Public API of @repo/playbooks: playbook schema, the MVP playbooks and the registry.
+export { sourceNeeds } from "./needs";
 export { devAiOss } from "./playbooks/dev-ai-oss";
 export { devLeetcode } from "./playbooks/dev-leetcode";
 export { studentExam } from "./playbooks/student-exam";
 export { definePlaybook, getPlaybook, latestPlaybook, PLAYBOOKS } from "./registry";
 export {
+  Hostname,
   isAutomaticVerifier,
   LocalizedText,
   Playbook,

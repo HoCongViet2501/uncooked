@@ -4,6 +4,7 @@ import { z } from "zod";
 const RUBRIC_TOTAL_WEIGHT = 100;
 const HOSTNAME =
   /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
+export const Hostname = z.string().regex(HOSTNAME, "must be a lowercase hostname");
 /** Ids that LLM output (GeneratedTask.taskType) and the DB refer to. */
 const SNAKE_ID = z.string().regex(/^[a-z][a-z0-9_]*$/, "must be snake_case");
 
@@ -94,7 +95,7 @@ export const TaskType = z.strictObject({
       message: `timeboxMin must be [a, b] with ${TASK_LIMITS.TIMEBOX_MIN} ≤ a ≤ b ≤ ${TASK_LIMITS.TIMEBOX_MAX}`,
     }),
   /** Domains open during a work session (ENF-16). */
-  allowedDomains: z.array(z.string().regex(HOSTNAME, "must be a lowercase hostname")),
+  allowedDomains: z.array(Hostname),
 });
 export type TaskType = z.output<typeof TaskType>;
 

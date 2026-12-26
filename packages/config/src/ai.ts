@@ -21,5 +21,9 @@ export const AI_CALL_TIMEOUT_MS = 45_000;
 /** Calls a user waits on (onboarding): a shorter limit and no 503 retries, so Flash-Lite answers fast. */
 export const AI_INTERACTIVE_TIMEOUT_MS = 20_000;
 
+/** Reading an uploaded document takes longer than a short answer, but the user still waits. */
+export const AI_DOCUMENT_TIMEOUT_MS = 30_000;
+export const AI_DOCUMENT_BUDGET_MS = 60_000;
+
 /** Total time a user waits on one interactive AI step, across the whole fallback chain. */
 export const AI_INTERACTIVE_BUDGET_MS = 30_000;

@@ -1,4 +1,4 @@
-// Public API of @repo/core: pure rule functions (rules-spec v3.2). No I/O, no clock.
+// Public API of @repo/core: pure rule functions (rules-spec v3.5). No I/O, no clock.
 export { type AlertInput, windowAlerts } from "./alerts";
 export {
   type AppealContext,
@@ -60,7 +60,14 @@ export {
   type FeasibilityInput,
 } from "./feasibility";
 export { activeLockdown, cancelLockdown, startLockdown } from "./lockdown";
-export { canAskAgain, checkClarifyRound, type Goal, validateGoal } from "./onboarding";
+export {
+  type ConfirmedGoal,
+  canAskAgain,
+  checkClarifyRound,
+  confirmGoal,
+  type Goal,
+  validateGoal,
+} from "./onboarding";
 export {
   buildDaySnapshot,
   type ContractSetup,
@@ -112,6 +119,18 @@ export {
   type WorkState,
 } from "./session";
 export { canSettle, type SettleInput, settleDay } from "./settle";
+export {
+  type ConnectionProvider,
+  layoutRoadmap,
+  type MissingSource,
+  missingSources,
+  type OnboardingStep,
+  onboardingStep,
+  ownershipProven,
+  roadmapWeekCount,
+  type SourceNeeds,
+  type SourceState,
+} from "./sources";
 export { emergencyInDay, nextStreak, type StreakInput, streakOnEmergencyGranted } from "./streak";
 export { isValidDate, localDate, settlementInstant } from "./time";
 export { checkTimezoneMismatch, requestTimezoneChange, timezoneAt } from "./timezone";

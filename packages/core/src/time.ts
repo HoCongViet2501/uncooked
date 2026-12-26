@@ -44,6 +44,11 @@ export function addDays(date: LocalDate, n: number): LocalDate {
   return fromDate(date, "utc").plus({ days: n }).toISODate() as LocalDate;
 }
 
+/** Calendar days from `from` to `to` (negative if `to` is earlier); no DST effect. */
+export function daysBetween(from: LocalDate, to: LocalDate): number {
+  return fromDate(to, "utc").diff(fromDate(from, "utc"), "days").days;
+}
+
 /** 00:00 of `date` in `tz`; an ambiguous midnight takes the earlier occurrence (QUOTA-14). */
 export function localMidnight(date: LocalDate, tz: string): Instant {
   return toInstant(earliestOccurrence(fromDate(date, tz).startOf("day")));
