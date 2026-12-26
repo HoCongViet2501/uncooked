@@ -14,9 +14,11 @@ import { Route as AppRouteImport } from './routes/app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as OnboardingIndexRouteImport } from './routes/onboarding.index'
+import { Route as OnboardingBlockingRouteImport } from './routes/onboarding.blocking'
 import { Route as OnboardingGoalRouteImport } from './routes/onboarding.goal'
 import { Route as OnboardingPlacementRouteImport } from './routes/onboarding.placement'
 import { Route as OnboardingScheduleRouteImport } from './routes/onboarding.schedule'
+import { Route as OnboardingSignRouteImport } from './routes/onboarding.sign'
 import { Route as OnboardingSourcesRouteImport } from './routes/onboarding.sources'
 
 const IndexRoute = IndexRouteImport.update({
@@ -44,6 +46,11 @@ const OnboardingIndexRoute = OnboardingIndexRouteImport.update({
   path: '/onboarding/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OnboardingBlockingRoute = OnboardingBlockingRouteImport.update({
+  id: '/onboarding/blocking',
+  path: '/onboarding/blocking',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OnboardingGoalRoute = OnboardingGoalRouteImport.update({
   id: '/onboarding/goal',
   path: '/onboarding/goal',
@@ -59,6 +66,11 @@ const OnboardingScheduleRoute = OnboardingScheduleRouteImport.update({
   path: '/onboarding/schedule',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OnboardingSignRoute = OnboardingSignRouteImport.update({
+  id: '/onboarding/sign',
+  path: '/onboarding/sign',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OnboardingSourcesRoute = OnboardingSourcesRouteImport.update({
   id: '/onboarding/sources',
   path: '/onboarding/sources',
@@ -70,9 +82,11 @@ export interface FileRoutesByFullPath {
   '/app': typeof AppRoute
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
+  '/onboarding/blocking': typeof OnboardingBlockingRoute
   '/onboarding/goal': typeof OnboardingGoalRoute
   '/onboarding/placement': typeof OnboardingPlacementRoute
   '/onboarding/schedule': typeof OnboardingScheduleRoute
+  '/onboarding/sign': typeof OnboardingSignRoute
   '/onboarding/sources': typeof OnboardingSourcesRoute
   '/onboarding/': typeof OnboardingIndexRoute
 }
@@ -81,9 +95,11 @@ export interface FileRoutesByTo {
   '/app': typeof AppRoute
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
+  '/onboarding/blocking': typeof OnboardingBlockingRoute
   '/onboarding/goal': typeof OnboardingGoalRoute
   '/onboarding/placement': typeof OnboardingPlacementRoute
   '/onboarding/schedule': typeof OnboardingScheduleRoute
+  '/onboarding/sign': typeof OnboardingSignRoute
   '/onboarding/sources': typeof OnboardingSourcesRoute
   '/onboarding': typeof OnboardingIndexRoute
 }
@@ -93,9 +109,11 @@ export interface FileRoutesById {
   '/app': typeof AppRoute
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
+  '/onboarding/blocking': typeof OnboardingBlockingRoute
   '/onboarding/goal': typeof OnboardingGoalRoute
   '/onboarding/placement': typeof OnboardingPlacementRoute
   '/onboarding/schedule': typeof OnboardingScheduleRoute
+  '/onboarding/sign': typeof OnboardingSignRoute
   '/onboarding/sources': typeof OnboardingSourcesRoute
   '/onboarding/': typeof OnboardingIndexRoute
 }
@@ -106,9 +124,11 @@ export interface FileRouteTypes {
     | '/app'
     | '/login'
     | '/setup'
+    | '/onboarding/blocking'
     | '/onboarding/goal'
     | '/onboarding/placement'
     | '/onboarding/schedule'
+    | '/onboarding/sign'
     | '/onboarding/sources'
     | '/onboarding/'
   fileRoutesByTo: FileRoutesByTo
@@ -117,9 +137,11 @@ export interface FileRouteTypes {
     | '/app'
     | '/login'
     | '/setup'
+    | '/onboarding/blocking'
     | '/onboarding/goal'
     | '/onboarding/placement'
     | '/onboarding/schedule'
+    | '/onboarding/sign'
     | '/onboarding/sources'
     | '/onboarding'
   id:
@@ -128,9 +150,11 @@ export interface FileRouteTypes {
     | '/app'
     | '/login'
     | '/setup'
+    | '/onboarding/blocking'
     | '/onboarding/goal'
     | '/onboarding/placement'
     | '/onboarding/schedule'
+    | '/onboarding/sign'
     | '/onboarding/sources'
     | '/onboarding/'
   fileRoutesById: FileRoutesById
@@ -140,9 +164,11 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRoute
   LoginRoute: typeof LoginRoute
   SetupRoute: typeof SetupRoute
+  OnboardingBlockingRoute: typeof OnboardingBlockingRoute
   OnboardingGoalRoute: typeof OnboardingGoalRoute
   OnboardingPlacementRoute: typeof OnboardingPlacementRoute
   OnboardingScheduleRoute: typeof OnboardingScheduleRoute
+  OnboardingSignRoute: typeof OnboardingSignRoute
   OnboardingSourcesRoute: typeof OnboardingSourcesRoute
   OnboardingIndexRoute: typeof OnboardingIndexRoute
 }
@@ -184,6 +210,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OnboardingIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/onboarding/blocking': {
+      id: '/onboarding/blocking'
+      path: '/onboarding/blocking'
+      fullPath: '/onboarding/blocking'
+      preLoaderRoute: typeof OnboardingBlockingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/onboarding/goal': {
       id: '/onboarding/goal'
       path: '/onboarding/goal'
@@ -205,6 +238,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OnboardingScheduleRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/onboarding/sign': {
+      id: '/onboarding/sign'
+      path: '/onboarding/sign'
+      fullPath: '/onboarding/sign'
+      preLoaderRoute: typeof OnboardingSignRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/onboarding/sources': {
       id: '/onboarding/sources'
       path: '/onboarding/sources'
@@ -220,9 +260,11 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRoute,
   LoginRoute: LoginRoute,
   SetupRoute: SetupRoute,
+  OnboardingBlockingRoute: OnboardingBlockingRoute,
   OnboardingGoalRoute: OnboardingGoalRoute,
   OnboardingPlacementRoute: OnboardingPlacementRoute,
   OnboardingScheduleRoute: OnboardingScheduleRoute,
+  OnboardingSignRoute: OnboardingSignRoute,
   OnboardingSourcesRoute: OnboardingSourcesRoute,
   OnboardingIndexRoute: OnboardingIndexRoute,
 }

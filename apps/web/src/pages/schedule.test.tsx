@@ -254,7 +254,7 @@ describe("schedule page", () => {
 describe("resuming onboarding", () => {
   it("ONB-04: every step leads to its page, and finished pages stay open", () => {
     expect(stepPath("schedule")).toBe("/onboarding/schedule");
-    expect(stepPath("blocking")).toBe("/onboarding/schedule");
+    expect(stepPath("blocking")).toBe("/onboarding/blocking");
     expect(pageOpen("schedule", "/onboarding/placement")).toBe(true);
     expect(pageOpen("blocking", "/onboarding/schedule")).toBe(true);
     expect(pageOpen("placement", "/onboarding/placement")).toBe(true);

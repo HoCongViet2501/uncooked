@@ -32,6 +32,7 @@ export {
   type EmergencyState,
   expireUnlocks,
   requestEmergency,
+  sameSentence,
 } from "./emergency";
 export {
   type BlockContract,
