@@ -101,8 +101,7 @@ beforeEach(() => {
   contract = { ...VIEW };
   after = {};
   refuse = null;
-  // Whatever zone the machine that runs the tests is in.
-  profileZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  profileZone = TZ;
   calls = [];
   syncs = 0;
   localStorage.clear();

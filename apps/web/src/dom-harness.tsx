@@ -10,6 +10,10 @@ import { createApiClient } from "./lib/api";
 import type { Extension } from "./lib/extension";
 import { routeTree } from "./routeTree.gen";
 
+// The pages compare the zone of the device with the profile (TZ-03), so every machine that runs the
+// tests has to be in the same one.
+vi.stubEnv("TZ", "Asia/Ho_Chi_Minh");
+
 /** For jsdom tests: the real router, guard and pages against a small fake API. */
 type Api = (url: string, init?: RequestInit) => Promise<Response>;
 
