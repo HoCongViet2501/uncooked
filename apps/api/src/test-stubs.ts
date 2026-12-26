@@ -41,6 +41,7 @@ const signing: SigningStore = {
 const work: WorkStore = {
   loadWork: async () => null,
   saveWork: unused,
+  offTaskOf: unused,
   loadSubmission: unused,
   claimTask: unused,
   claimSubmission: unused,

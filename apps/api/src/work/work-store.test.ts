@@ -106,3 +106,17 @@ describe("evidence", () => {
     });
   });
 });
+
+describe("off-task visits", () => {
+  it("SIG-04: those of one session, of this user only", async () => {
+    answer = [{ id: "v1", domain: "youtube.com", at: "2026-12-07T13:00:00+00:00" }];
+    expect(await store.offTaskOf("u1", "s1")).toEqual([
+      { id: "v1", domain: "youtube.com", at: NOW },
+    ]);
+    expect(calls[0]).toMatchObject({
+      method: "GET",
+      path: "/rest/v1/violations",
+      query: { user_id: "eq.u1", session_id: "eq.s1", kind: "eq.off_task" },
+    });
+  });
+});
