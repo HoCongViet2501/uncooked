@@ -68,7 +68,7 @@ async function blocked(host: string): Promise<boolean> {
 async function catchUp() {
   for (let i = 0; i < 20; i++) {
     await runCron("tick");
-    // Planning is spread over the half hour after a day is settled (PLAN-06); that time passes too.
+    // Planning is spread over the half hour after a day is settled (PLAN_SPREAD_MIN); that time passes too.
     sql(
       `update public.day_plans set plan_after = now() where user_id = '${userId}' and plan_after > now()`,
     );
@@ -280,8 +280,7 @@ test("the contract page changes what is blocked, and a day off can be asked for"
   await button("Request the day").click();
   await expect(button("Cancel")).toBeVisible();
 
-  await page.fill("#hours", "1");
-  await button("Lock").click();
+  await page.getByRole("button", { name: "Lock", exact: true }).click();
   await button("Lock for 1 hours, no way back").click();
   await see("Locked until");
   // Only the allowlist opens in a lockdown, and it is empty.
