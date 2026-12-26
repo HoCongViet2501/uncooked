@@ -389,6 +389,27 @@ describe("POST /onboarding/roadmap", () => {
     expect(calls).toEqual([]);
   });
 
+  it("ONB-05: refuses once the deadline has come, without calling the AI", async () => {
+    state.materials = [outlined()];
+    deps.now = () => "2027-01-23T02:00:00.000Z";
+    expect(await request("POST", "/roadmap")).toEqual({
+      status: 422,
+      body: { error: "DEADLINE_PASSED" },
+    });
+    expect(calls).toEqual([]);
+  });
+
+  it("removes the roadmap again when the goal changes while it is being saved", async () => {
+    state.materials = [outlined()];
+    const save = deps.sources.saveRoadmap;
+    deps.sources.saveRoadmap = async (...args) => {
+      await save(...args);
+      if (draft) draft = { ...draft, goal: { ...GOAL, target: "9/10" } };
+    };
+    expect((await request("POST", "/roadmap")).body).toEqual({ error: "DRAFT_CHANGED" });
+    expect(state.roadmap).toEqual([]);
+  });
+
   it("does not save a roadmap for a goal or materials that changed meanwhile", async () => {
     state.materials = [outlined()];
     const plan = deps.planRoadmap;

@@ -57,6 +57,11 @@ describe("outline prompt", () => {
     expect(prompt.endsWith("Viết mọi trường bằng tiếng Việt có dấu đầy đủ.")).toBe(true);
   });
 
+  it("does not ask for English when the document is in another language", () => {
+    const { prompt } = buildOutlinePrompt({ title: "Analyse", text: "Chapitre 1", locale: "en" });
+    expect(prompt.endsWith("Write every field in the document's own language.")).toBe(true);
+  });
+
   it("detects Vietnamese documents, also when they contain English terms", () => {
     expect(documentLocale("Chương 1: Cây nhị phân tìm kiếm (binary search tree) và ứng dụng")).toBe(
       "vi",

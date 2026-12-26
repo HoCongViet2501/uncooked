@@ -26,6 +26,7 @@ export {
   toOutline,
 } from "./prompts/outline";
 export {
+  aliasChapters,
   buildRoadmapPrompt,
   ROADMAP_PROMPT_VERSION,
   type Roadmap,

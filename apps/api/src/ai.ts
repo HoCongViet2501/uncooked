@@ -1,4 +1,5 @@
 import {
+  aliasChapters,
   buildGoalPrompt,
   buildOutlinePrompt,
   buildRoadmapPrompt,
@@ -48,18 +49,21 @@ export function createAi(env: Pick<Env, "GEMINI_API_KEY" | "OPENROUTER_API_KEY">
         timeoutMs: AI_DOCUMENT_TIMEOUT_MS,
         budgetMs: AI_DOCUMENT_BUDGET_MS,
       }),
-    planRoadmap: (input: RoadmapPromptInput) =>
-      call({
-        ...buildRoadmapPrompt(input),
+    planRoadmap: async (input: RoadmapPromptInput) => {
+      const { chapters, restore } = aliasChapters(input.chapters);
+      const result = await call({
+        ...buildRoadmapPrompt({ ...input, chapters }),
         schema: roadmapSchema(
           input.totalWeeks,
-          input.chapters.map((c) => c.id),
+          chapters.map((c) => c.id),
         ),
         locale: input.locale,
         vietnameseShare: LIST_VIETNAMESE_SHARE,
         promptVersion: ROADMAP_PROMPT_VERSION,
         timeoutMs: AI_DOCUMENT_TIMEOUT_MS,
         budgetMs: AI_DOCUMENT_BUDGET_MS,
-      }),
+      });
+      return { ...result, value: restore(result.value) };
+    },
   };
 }

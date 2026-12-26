@@ -46,10 +46,13 @@ export function onboardingStep(progress: {
 
 const DAYS_PER_WEEK = 7;
 
-/** ONB-05: weeks from today's local date to the deadline, rounded up, at least one. */
-export function roadmapWeekCount(deadline: LocalDate, ctx: { now: Instant; tz: string }): number {
+/** ONB-05: weeks from today's local date to the deadline, rounded up. */
+export function roadmapWeekCount(
+  deadline: LocalDate,
+  ctx: { now: Instant; tz: string },
+): Result<number, "DEADLINE_PASSED"> {
   const days = daysBetween(localDate(ctx.now, ctx.tz), deadline);
-  return Math.max(1, Math.ceil(days / DAYS_PER_WEEK));
+  return days > 0 ? ok(Math.ceil(days / DAYS_PER_WEEK)) : err("DEADLINE_PASSED");
 }
 
 /**
@@ -60,7 +63,8 @@ export function layoutRoadmap<T extends { weeks: number }>(
   phases: T[],
   totalWeeks: number,
 ): Result<T[], "INVALID_PHASES"> {
-  if (phases.length === 0 || phases.length > totalWeeks) return err("INVALID_PHASES");
+  if (phases.length === 0 || phases.length > totalWeeks || phases.some((p) => p.weeks <= 0))
+    return err("INVALID_PHASES");
   const sum = phases.reduce((n, p) => n + p.weeks, 0);
   const parts = phases.map((phase) => {
     const exact = (phase.weeks * totalWeeks) / sum;

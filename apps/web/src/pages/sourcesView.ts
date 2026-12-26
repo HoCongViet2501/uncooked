@@ -24,7 +24,8 @@ export function splitDomains(text: string): string[] {
       s
         .toLowerCase()
         .replace(/^https?:\/\//, "")
-        .replace(/[/?#].*$/, ""),
+        .replace(/[:/?#].*$/, "")
+        .replace(/\.$/, ""),
     )
     .filter((s) => s !== "");
   return [...new Set(hosts)];

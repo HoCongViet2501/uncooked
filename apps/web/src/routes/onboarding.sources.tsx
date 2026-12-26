@@ -54,7 +54,8 @@ function Sources() {
 
   if (!draft) return <Navigate to="/onboarding" replace />;
   if (!draft.goalConfirmed) return <Navigate to="/onboarding/goal" replace />;
-  if (sources.isError)
+  // A failed background refetch keeps the page (and a chosen file); only a first load can fail.
+  if (view === undefined && sources.isError)
     return (
       <ErrorScreen
         onRetry={async () => {
@@ -95,7 +96,12 @@ function Sources() {
           });
           const { error } = await supabase.storage
             .from("materials")
-            .uploadToSignedUrl(upload.path, upload.token, file, { contentType: "application/pdf" });
+            // storage-js sends the blob's own type, which some systems leave empty for PDFs.
+            .uploadToSignedUrl(
+              upload.path,
+              upload.token,
+              new Blob([file], { type: "application/pdf" }),
+            );
           if (error) {
             await api.removeMaterial(materialId).catch(() => undefined);
             throw error;

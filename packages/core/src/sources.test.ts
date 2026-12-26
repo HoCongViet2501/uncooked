@@ -49,12 +49,26 @@ describe("onboarding sources", () => {
   it("ONB-05: weeks are counted from the local date and rounded up", () => {
     // 02:00Z is 25/12 in Vietnam and still 24/12 in New York.
     const now = "2026-12-25T02:00:00.000Z";
-    expect(roadmapWeekCount("2027-01-01", { now, tz: "Asia/Ho_Chi_Minh" })).toBe(1);
-    expect(roadmapWeekCount("2027-01-01", { now, tz: "America/New_York" })).toBe(2);
+    expect(roadmapWeekCount("2027-01-01", { now, tz: "Asia/Ho_Chi_Minh" })).toEqual({
+      ok: true,
+      value: 1,
+    });
+    expect(roadmapWeekCount("2027-01-01", { now, tz: "America/New_York" })).toEqual({
+      ok: true,
+      value: 2,
+    });
     // Across the New York DST change (14/03/2027): 86 days.
-    expect(roadmapWeekCount("2027-03-20", { now, tz: "America/New_York" })).toBe(13);
-    // A deadline that has already passed still plans one week.
-    expect(roadmapWeekCount("2026-12-01", { now, tz: "Asia/Ho_Chi_Minh" })).toBe(1);
+    expect(roadmapWeekCount("2027-03-20", { now, tz: "America/New_York" })).toEqual({
+      ok: true,
+      value: 13,
+    });
+  });
+
+  it("ONB-05: a deadline that has come or passed cannot be planned", () => {
+    const now = "2026-12-25T02:00:00.000Z";
+    const passed = { ok: false, code: "DEADLINE_PASSED" };
+    expect(roadmapWeekCount("2026-12-25", { now, tz: "Asia/Ho_Chi_Minh" })).toEqual(passed);
+    expect(roadmapWeekCount("2026-12-25", { now, tz: "America/New_York" }).ok).toBe(true);
   });
 
   it("ONB-05: phases are laid out to exactly the number of weeks", () => {
@@ -74,6 +88,8 @@ describe("onboarding sources", () => {
     expect(names(abc(100, 1, 1), 4)).toBe("aabc");
     expect(names(abc(1, 1, 1), 2)).toBe("INVALID_PHASES");
     expect(names([], 2)).toBe("INVALID_PHASES");
+    expect(names(abc(0, 0, 0), 4)).toBe("INVALID_PHASES");
+    expect(names(abc(3, -1, 1), 4)).toBe("INVALID_PHASES");
   });
 
   it("ONB-05: any phase lengths give the exact total with every phase present, in order", () => {

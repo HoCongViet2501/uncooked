@@ -97,9 +97,6 @@ const MaterialBody = z.strictObject({
   domains: z.array(z.string().trim().toLowerCase().pipe(Hostname)).max(MATERIAL_LIMITS.MAX_DOMAINS),
 });
 
-/** Fewer letters than this in the whole file means a scan without a text layer. */
-const MIN_TEXT_LETTERS = 50;
-
 /** Plan §7 step 3. Handlers parse, call core, packages/ai or packages/verifiers, write (rule 2). */
 export function sourcesRoutes(deps: SourcesDeps) {
   type C = Context<{ Variables: Variables }>;
@@ -251,7 +248,8 @@ export function sourcesRoutes(deps: SourcesDeps) {
       if (!pdf.ok) return c.json({ error: pdf.code }, 422);
       const text = condensePages(pdf.pages, MATERIAL_LIMITS.PROMPT_CHARS);
       const letters = pdf.pages.join("").match(/\p{L}/gu)?.length ?? 0;
-      if (letters < MIN_TEXT_LETTERS) return c.json({ error: "MATERIAL_NO_TEXT" }, 422);
+      if (letters < MATERIAL_LIMITS.MIN_TEXT_LETTERS)
+        return c.json({ error: "MATERIAL_NO_TEXT" }, 422);
       let result: StructuredResult<RawOutline>;
       try {
         result = await deps.outlineMaterial({
@@ -292,6 +290,7 @@ export function sourcesRoutes(deps: SourcesDeps) {
       const { confirmed: _confirmed, source: _source, ...goal } = draft.goal;
       const chapters = outlined(before.materials).flatMap((m) => m.outline?.chapters ?? []);
       const totalWeeks = roadmapWeekCount(goal.deadline, { now, tz });
+      if (!totalWeeks.ok) return c.json({ error: totalWeeks.code }, 422);
       let result: StructuredResult<Roadmap>;
       try {
         result = await deps.planRoadmap({
@@ -302,24 +301,26 @@ export function sourcesRoutes(deps: SourcesDeps) {
             taskTypes: playbook.taskTypes.map((t) => t.description),
           },
           chapters,
-          totalWeeks,
+          totalWeeks: totalWeeks.value,
           today: localDate(now, tz),
           locale,
         });
       } catch (error) {
         return c.json(outsideFailure(error), 503);
       }
-      const weeks = layoutRoadmap(result.value.phases, totalWeeks);
+      const weeks = layoutRoadmap(result.value.phases, totalWeeks.value);
       if (!weeks.ok) return c.json({ error: weeks.code }, 422);
       // The AI took seconds: the goal, the playbook or the materials may have changed meanwhile.
-      const [current, after] = await Promise.all([deps.onboarding.getDraft(userId), load(c)]);
       const ids = (s: Sources) => outlined(s.materials).map((m) => m.id);
-      if (
-        current?.id !== draft.id ||
-        JSON.stringify(current.goal) !== JSON.stringify(draft.goal) ||
-        JSON.stringify(ids(after)) !== JSON.stringify(ids(before))
-      )
-        return c.json({ error: "DRAFT_CHANGED" }, 409);
+      const changed = async () => {
+        const [current, after] = await Promise.all([deps.onboarding.getDraft(userId), load(c)]);
+        return (
+          current?.id !== draft.id ||
+          JSON.stringify(current.goal) !== JSON.stringify(draft.goal) ||
+          JSON.stringify(ids(after)) !== JSON.stringify(ids(before))
+        );
+      };
+      if (await changed()) return c.json({ error: "DRAFT_CHANGED" }, 409);
       await deps.sources.saveRoadmap(
         userId,
         draft.id,
@@ -331,6 +332,11 @@ export function sourcesRoutes(deps: SourcesDeps) {
         })),
         { model: result.model, promptVersion: result.promptVersion },
       );
+      // A change that landed between the check and the save cleared nothing, so undo the save.
+      if (await changed()) {
+        await deps.sources.clearRoadmap(userId, draft.id);
+        return c.json({ error: "DRAFT_CHANGED" }, 409);
+      }
       return view(c);
     });
 }

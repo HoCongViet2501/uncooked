@@ -177,6 +177,17 @@ export function supabaseOnboardingStore(db: ServiceClient): OnboardingStore {
       return { id: data.id, playbookSlug, playbookVersion, goal: null };
     },
     async saveGoal(userId, draftId, goal) {
+      // Before and after: a failed delete must not leave the new goal with the old roadmap, and
+      // a roadmap saved in between was built for the old goal.
+      const clearRoadmap = async () => {
+        const { error } = await db
+          .from("roadmap_weeks")
+          .delete()
+          .eq("contract_id", draftId)
+          .eq("user_id", userId);
+        if (error) throw error;
+      };
+      await clearRoadmap();
       const { data, error } = await db
         .from("contracts")
         .update({ goal, deadline: goal.deadline })
@@ -186,8 +197,7 @@ export function supabaseOnboardingStore(db: ServiceClient): OnboardingStore {
         .select("id");
       if (error) throw error;
       if (data.length === 0) return false;
-      const roadmap = await db.from("roadmap_weeks").delete().eq("contract_id", draftId);
-      if (roadmap.error) throw roadmap.error;
+      await clearRoadmap();
       return true;
     },
   };

@@ -72,7 +72,8 @@ export const en: Record<UiKey, string> = {
   "onboarding.goal.field.metric": "Measured by",
   "onboarding.goal.field.target": "Target",
   "onboarding.goal.field.deadline": "Deadline",
-  "onboarding.goal.field.assumptions": "Assumptions (one per line)",
+  "onboarding.goal.field.assumptions": "Assumptions (one per line, at most {count})",
+  "onboarding.goal.assumptionsLimit": "At most {count} lines of {chars} characters.",
   "onboarding.goal.confirm": "Confirm the goal",
   "onboarding.goal.rewrite": "Start over",
   "onboarding.goal.keep": "Keep it, go to sources",
@@ -147,6 +148,8 @@ export const en: Record<UiKey, string> = {
   "onboarding.sources.error.MATERIAL_NO_TEXT":
     "The file has images but no text. A PDF with text is needed.",
   "onboarding.sources.error.SOURCES_INCOMPLETE": "A source is still missing.",
+  "onboarding.sources.error.DEADLINE_PASSED":
+    "The goal's deadline has passed. Edit the goal first.",
   "onboarding.sources.error.DRAFT_CHANGED": "The goal or the material just changed. Build again.",
   "onboarding.sources.error.AI_UNAVAILABLE": "The AI is overloaded. Try again in a few minutes.",
   "onboarding.sources.error.UNKNOWN": "Something went wrong. Try again.",

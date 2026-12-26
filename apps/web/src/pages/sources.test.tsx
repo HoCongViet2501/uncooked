@@ -147,6 +147,10 @@ describe("sources view helpers", () => {
       "toanmath.com",
       "khanacademy.org",
     ]);
+    expect(splitDomains("https://example.com:8080/x example.org.")).toEqual([
+      "example.com",
+      "example.org",
+    ]);
     expect(splitDomains("")).toEqual([]);
   });
 

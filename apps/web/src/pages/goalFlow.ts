@@ -1,3 +1,5 @@
+import { GOAL_LIMITS } from "@repo/config";
+
 export type QA = { question: string; answer: string };
 
 /**
@@ -20,4 +22,16 @@ export function nextGoalRequest(input: {
     answers: [...input.history, ...current],
     round: input.round + (input.questions.length > 0 ? 1 : 0),
   };
+}
+
+/** Assumptions typed one per line, and whether the API accepts them (GOAL_LIMITS). */
+export function assumptionLines(text: string): { lines: string[]; ok: boolean } {
+  const lines = text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line !== "");
+  const ok =
+    lines.length <= GOAL_LIMITS.ASSUMPTIONS &&
+    lines.every((line) => line.length <= GOAL_LIMITS.ASSUMPTION);
+  return { lines, ok };
 }

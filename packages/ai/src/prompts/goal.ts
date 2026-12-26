@@ -1,4 +1,4 @@
-import { APP_NAME, type Locale, RULES } from "@repo/config";
+import { APP_NAME, GOAL_LIMITS, type Locale, RULES } from "@repo/config";
 import { z } from "zod";
 import { data, LANGUAGE, LANGUAGE_REMINDER } from "./shared";
 
@@ -6,11 +6,11 @@ export const GOAL_PROMPT_VERSION = "goal-normalize@3";
 
 /** Output schema (plan §7 step 2); deadline rules are checked by core (ONB-01). */
 export const NormalizedGoal = z.object({
-  statement: z.string().min(1).max(160),
-  metric: z.string().min(1).max(120),
-  target: z.string().min(1).max(160),
+  statement: z.string().min(1).max(GOAL_LIMITS.STATEMENT),
+  metric: z.string().min(1).max(GOAL_LIMITS.METRIC),
+  target: z.string().min(1).max(GOAL_LIMITS.TARGET),
   deadline: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  assumptions: z.array(z.string().max(120)).max(5),
+  assumptions: z.array(z.string().max(GOAL_LIMITS.ASSUMPTION)).max(GOAL_LIMITS.ASSUMPTIONS),
   questions: z.array(z.string().max(160)).max(3),
 });
 export type NormalizedGoal = z.output<typeof NormalizedGoal>;

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { I18nProvider } from "../i18n/I18nProvider";
 import { GoalForm } from "./GoalForm";
 import { GoalReview } from "./GoalReview";
-import { nextGoalRequest } from "./goalFlow";
+import { assumptionLines, nextGoalRequest } from "./goalFlow";
 import { PlaybookPicker } from "./PlaybookPicker";
 
 const render = (node: React.ReactNode, locale: "vi" | "en" = "vi") =>
@@ -89,6 +89,15 @@ describe("onboarding pages", () => {
   it("plan §20: the goal page says the text goes to a free-tier AI provider", () => {
     const html = render(<GoalForm examples={[]} questions={[]} error={null} onSubmit={sent} />);
     expect(html).toContain("free tier");
+  });
+});
+
+describe("assumption lines", () => {
+  it("drops empty lines and reports more or longer lines than the API accepts", () => {
+    expect(assumptionLines("a\n\n b \n")).toEqual({ lines: ["a", "b"], ok: true });
+    expect(assumptionLines("1\n2\n3\n4\n5\n6").ok).toBe(false);
+    expect(assumptionLines("x".repeat(121)).ok).toBe(false);
+    expect(assumptionLines("x".repeat(120)).ok).toBe(true);
   });
 });
 

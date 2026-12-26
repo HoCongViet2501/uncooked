@@ -35,6 +35,29 @@ export function roadmapSchema(totalWeeks: number, chapterIds: string[]): z.ZodTy
     .refine((r) => r.phases.every((p) => p.chapterIds.every((id) => known.has(id))), "unknown id");
 }
 
+type Chapter = { id: string; title: string; topics: string[] };
+
+/**
+ * Short ids (c1, c2, …) for the prompt. Stored ids hold a UUID: a model would have to copy dozens
+ * of them without a typo, and the language check would read their letters as unmarked words.
+ */
+export function aliasChapters(chapters: Chapter[]): {
+  chapters: Chapter[];
+  /** Puts the stored ids back into a roadmap that passed roadmapSchema with the short ids. */
+  restore: (roadmap: Roadmap) => Roadmap;
+} {
+  const original = new Map(chapters.map((c, i) => [`c${i + 1}`, c.id]));
+  return {
+    chapters: chapters.map((c, i) => ({ ...c, id: `c${i + 1}` })),
+    restore: (roadmap) => ({
+      phases: roadmap.phases.map((p) => ({
+        ...p,
+        chapterIds: p.chapterIds.flatMap((id) => original.get(id) ?? []),
+      })),
+    }),
+  };
+}
+
 export type RoadmapPromptInput = {
   goal: {
     statement: string;
@@ -44,7 +67,7 @@ export type RoadmapPromptInput = {
     assumptions: string[];
   };
   playbook: { name: string; effortModel: string; taskTypes: string[] };
-  chapters: { id: string; title: string; topics: string[] }[];
+  chapters: Chapter[];
   totalWeeks: number;
   today: string;
   locale: Locale;

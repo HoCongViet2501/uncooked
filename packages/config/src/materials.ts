@@ -5,6 +5,8 @@ export const MATERIAL_LIMITS = {
   MAX_PER_DRAFT: 5,
   /** Sites the user lists as part of a material; open during its tasks (ENF-16). */
   MAX_DOMAINS: 5,
+  /** Fewer letters than this in a whole file means a scan without a text layer. */
+  MIN_TEXT_LETTERS: 50,
   /** Characters of condensed text sent to the AI. */
   PROMPT_CHARS: 60_000,
 } as const;

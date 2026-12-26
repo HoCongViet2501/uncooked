@@ -1,4 +1,4 @@
-import { RULES } from "@repo/config";
+import { GOAL_LIMITS, RULES } from "@repo/config";
 import { type FormEvent, useState } from "react";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
@@ -7,6 +7,7 @@ import { Label } from "../components/ui/label";
 import { useI18n } from "../i18n/I18nProvider";
 import type { ReviewedGoal } from "../lib/api";
 import type { GoalError } from "./GoalForm";
+import { assumptionLines } from "./goalFlow";
 
 type Props = {
   goal: ReviewedGoal;
@@ -19,9 +20,9 @@ type Props = {
 };
 
 const FIELDS = [
-  { name: "statement", max: 160 },
-  { name: "metric", max: 120 },
-  { name: "target", max: 160 },
+  { name: "statement", max: GOAL_LIMITS.STATEMENT },
+  { name: "metric", max: GOAL_LIMITS.METRIC },
+  { name: "target", max: GOAL_LIMITS.TARGET },
 ] as const;
 
 /** ONB-03: the AI's goal is a proposal; the user corrects it before anything builds on it. */
@@ -30,13 +31,14 @@ export function GoalReview({ goal, confirmed, hasRoadmap, error, onConfirm, onRe
   const [edited, setEdited] = useState(goal);
   const [assumptions, setAssumptions] = useState(goal.assumptions.join("\n"));
   const [busy, setBusy] = useState(false);
+  const parsed = assumptionLines(assumptions);
+  const limits = { count: GOAL_LIMITS.ASSUMPTIONS, chars: GOAL_LIMITS.ASSUMPTION };
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
     try {
-      const lines = assumptions.split("\n").filter((line) => line.trim() !== "");
-      await onConfirm({ ...edited, assumptions: lines });
+      await onConfirm({ ...edited, assumptions: parsed.lines });
     } finally {
       setBusy(false);
     }
@@ -71,13 +73,18 @@ export function GoalReview({ goal, confirmed, hasRoadmap, error, onConfirm, onRe
             />
           </div>
           <div className="flex flex-col gap-1">
-            <Label htmlFor="assumptions">{t("onboarding.goal.field.assumptions")}</Label>
+            <Label htmlFor="assumptions">{t("onboarding.goal.field.assumptions", limits)}</Label>
             <textarea
               id="assumptions"
               className="min-h-20 w-full rounded-md border border-neutral-300 bg-white p-2 text-sm"
               value={assumptions}
               onChange={(e) => setAssumptions(e.target.value)}
             />
+            {!parsed.ok && (
+              <p role="alert" className="text-sm text-red-700">
+                {t("onboarding.goal.assumptionsLimit", limits)}
+              </p>
+            )}
           </div>
           {hasRoadmap && (
             <p className="text-sm text-neutral-600">{t("onboarding.goal.reviewRoadmap")}</p>
@@ -94,7 +101,7 @@ export function GoalReview({ goal, confirmed, hasRoadmap, error, onConfirm, onRe
             <Button type="button" variant="ghost" disabled={busy} onClick={onRewrite}>
               {t("onboarding.goal.rewrite")}
             </Button>
-            <Button type="submit" disabled={busy}>
+            <Button type="submit" disabled={busy || !parsed.ok}>
               {t("onboarding.goal.confirm")}
             </Button>
           </div>

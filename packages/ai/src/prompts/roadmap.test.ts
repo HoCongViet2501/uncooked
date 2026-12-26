@@ -1,7 +1,7 @@
 import { MockLanguageModelV4 } from "ai/test";
 import { describe, expect, it } from "vitest";
 import { generateStructured } from "../generate";
-import { buildRoadmapPrompt, roadmapSchema } from "./roadmap";
+import { aliasChapters, buildRoadmapPrompt, roadmapSchema } from "./roadmap";
 
 const phase = (over: object = {}) => ({
   title: "Arrays",
@@ -56,6 +56,60 @@ describe("roadmap through the chain", () => {
     });
     expect(result.model).toBe("m:1");
     expect(result.value.phases).toEqual([phase({ chapterIds: ["m:1"] })]);
+  });
+});
+
+describe("chapter aliases", () => {
+  const uuid = "0b9d6a3e-beef-4abc-8def-abcdefabcdef";
+  const chapters = Array.from({ length: 40 }, (_, i) => ({
+    id: `${uuid}:${i + 1}`,
+    title: "Giới hạn của dãy số",
+    topics: [],
+  }));
+
+  it("a Vietnamese roadmap that covers many chapters passes the language check", async () => {
+    const aliased = aliasChapters(chapters);
+    const ids = aliased.chapters.map((c) => c.id);
+    const phases = Array.from({ length: 4 }, (_, i) =>
+      phase({
+        title: "Giới hạn và liên tục",
+        objectives: ["Giải 20 bài tập giới hạn"],
+        chapterIds: ids.slice(i * 10, i * 10 + 10),
+      }),
+    );
+    const result = await generateStructured({
+      chain: [
+        {
+          id: "a",
+          retries503: 0,
+          model: new MockLanguageModelV4({
+            doGenerate: async () => ({
+              content: [{ type: "text", text: JSON.stringify({ phases }) }],
+              finishReason: { unified: "stop", raw: "stop" },
+              usage: {
+                inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 },
+                outputTokens: { total: 1, text: 1, reasoning: 0 },
+              },
+              warnings: [],
+            }),
+          }),
+        },
+      ],
+      schema: roadmapSchema(8, ids),
+      system: "s",
+      prompt: "p",
+      locale: "vi",
+      vietnameseShare: 0.5,
+      promptVersion: "roadmap@1",
+    });
+    const restored = aliased.restore(result.value);
+    expect(restored.phases.flatMap((p) => p.chapterIds)).toEqual(chapters.map((c) => c.id));
+  });
+
+  it("the prompt pool holds the short ids only", () => {
+    const { chapters: pool } = aliasChapters(chapters);
+    expect(pool.slice(0, 2).map((c) => c.id)).toEqual(["c1", "c2"]);
+    expect(JSON.stringify(pool)).not.toContain(uuid);
   });
 });
 

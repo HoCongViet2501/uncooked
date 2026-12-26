@@ -1,4 +1,5 @@
 import type { GoalPromptInput, NormalizedGoal, StructuredResult } from "@repo/ai";
+import { GOAL_LIMITS } from "@repo/config";
 import { canAskAgain, checkClarifyRound, confirmGoal, localDate, validateGoal } from "@repo/core";
 import { getPlaybook, latestPlaybook } from "@repo/playbooks";
 import { Hono } from "hono";
@@ -50,11 +51,11 @@ const GoalBody = z.strictObject({
 
 /** The user's reviewed goal; same length limits as the AI output. Core checks the rest (ONB-03). */
 const ConfirmBody = z.strictObject({
-  statement: z.string().max(160),
-  metric: z.string().max(120),
-  target: z.string().max(160),
+  statement: z.string().max(GOAL_LIMITS.STATEMENT),
+  metric: z.string().max(GOAL_LIMITS.METRIC),
+  target: z.string().max(GOAL_LIMITS.TARGET),
   deadline: z.string().max(10),
-  assumptions: z.array(z.string().max(120)).max(5),
+  assumptions: z.array(z.string().max(GOAL_LIMITS.ASSUMPTION)).max(GOAL_LIMITS.ASSUMPTIONS),
 });
 
 /** Plan §7 step 2 (goal) and the playbook choice. Handlers parse, call core or packages/ai, write (rule 2). */

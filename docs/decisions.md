@@ -2,6 +2,16 @@
 
 Short log of decisions: date, decision, reason. Newest first.
 
+## 2026-12-26 — M6b review fixes
+
+| Decision | Reason |
+|---|---|
+| The roadmap prompt uses short chapter ids (`c1`, `c2`…), mapped back to the stored ids in code | Stored ids hold UUIDs: the language check read their letters as unmarked words and refused every Vietnamese roadmap over many chapters |
+| A roadmap can be built until the day before the deadline (`DEADLINE_PASSED`), not only `GOAL_MIN_DAYS` ahead | A goal confirmed exactly 7 days ahead would be blocked the next morning |
+| The draft is compared again after the roadmap is saved, and the save is undone on a mismatch | Closes the gap between the check and the write without a transaction |
+| Goal field lengths live in `GOAL_LIMITS` for the AI schema, the API and the form | A sixth assumption line failed with "Something went wrong" |
+| PDF text extraction stays on the server; the Workers plan is decided at deployment (M15) | 300 simple pages took about 0.3 s in local workerd, which the free plan's CPU limit may not allow |
+
 ## 2026-12-26 — M6b sources and roadmap
 
 | Decision | Reason |
