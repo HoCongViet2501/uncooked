@@ -44,6 +44,9 @@ export const GRADING = {
   COMMITS_MAX: 10,
   /** One run holds a submission or appeal for this long, then another may take it. */
   CLAIM_MIN: 3,
+  /** After a failed AI call: the next cron run, or for an appeal a little later. */
+  RETRY_MIN: 4,
+  APPEAL_RETRY_MIN: 15,
   /** Per cron run; a free Worker may make 50 subrequests in one. */
   SWEEP_BATCH: 2,
   /** The cron leaves fresh submissions to the page that is still open. */

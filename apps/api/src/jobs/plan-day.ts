@@ -18,6 +18,7 @@ import {
   roadmapWeek,
   shuffleOptions,
   studyDomains,
+  type TaskPick,
   targetDifficulty,
   templatePicks,
 } from "@repo/core";
@@ -32,7 +33,7 @@ import {
 } from "@repo/playbooks";
 import { templateTask } from "@repo/voice";
 import { type LoadedPlanning, parseGoal, parseLevel } from "./contract-state";
-import type { NewTask, PoolSource } from "./engine-store";
+import type { EngineStore, NewTask, PoolSource } from "./engine-store";
 import { reasonOf } from "./reason";
 import type { JobDeps } from "./settle-day";
 
@@ -85,8 +86,13 @@ function studyCandidates(planning: LoadedPlanning): Candidate[] {
   }));
 }
 
+/** What choosing candidates needs; the variant of a failed task uses it too (VER-12). */
+export type OfferDeps = Pick<JobDeps, "now" | "log"> & {
+  store: Pick<EngineStore, "loadPlanning" | "readPool">;
+};
+
 async function loadPool(
-  deps: PlanDeps,
+  deps: OfferDeps,
   playbook: Playbook,
   planning: LoadedPlanning,
 ): Promise<Candidate[]> {
@@ -140,19 +146,26 @@ function playbookOf({ slug, version }: { slug: string; version: number }): Playb
   return playbook;
 }
 
-/** Everything both ways of writing a day need: the offers and how a task is built from one. */
-async function prepare(deps: PlanDeps, planning: LoadedPlanning, now: Instant) {
+/** The offers for `count` tasks and how a task is built from one; `only`: a single task type. */
+async function offersFor(
+  deps: OfferDeps,
+  planning: LoadedPlanning,
+  now: Instant,
+  count: number,
+  only?: string,
+) {
   const { day, locale, setup } = planning;
-  const slots = planSlots(day);
   const terms = effectiveTerms(setup.terms.base, setup.terms.changes, now);
   const playbook = playbookOf(terms.playbook);
   const taskTypes = new Map(playbook.taskTypes.map((t) => [t.id, t]));
-  const types: PlannerType[] = playbook.taskTypes.map((t) => ({
-    id: t.id,
-    source: t.source,
-    timeboxMin: t.timeboxMin,
-    recall: isRecallType(t),
-  }));
+  const types: PlannerType[] = playbook.taskTypes
+    .filter((t) => only === undefined || t.id === only)
+    .map((t) => ({
+      id: t.id,
+      source: t.source,
+      timeboxMin: t.timeboxMin,
+      recall: isRecallType(t),
+    }));
   const history: GivenTask[] = planning.history.flatMap((t) =>
     t.candidateId === null
       ? []
@@ -177,7 +190,7 @@ async function prepare(deps: PlanDeps, planning: LoadedPlanning, now: Instant) {
       level,
       seed: setup.userId,
     },
-    slots.length,
+    count,
   );
 
   const domainsOf = (offer: Offer): string[] => {
@@ -197,13 +210,63 @@ async function prepare(deps: PlanDeps, planning: LoadedPlanning, now: Instant) {
     return template;
   };
   /** The parts of a task the model has no say in. */
-  const fixed = (offer: Offer, type: TaskType, slot: number) => ({
-    windowId: slots[slot]?.windowId ?? "",
+  const fixed = (offer: Offer, type: TaskType, windowId: string) => ({
+    windowId,
     taskType: type.id,
     candidateId: offer.id,
     verify: type.verify,
     allowedDomains: [...new Set([...type.allowedDomains, ...domainsOf(offer)])],
   });
+
+  /** A task without AI (PLAN-11). */
+  const fromTemplate = (pick: TaskPick, windowId: string): NewTask => {
+    const [offer, type] = [byId(pick.candidateId, pick.taskType), taskTypes.get(pick.taskType)];
+    if (offer === undefined || type === undefined) throw new Error("pick with an unknown id");
+    return {
+      ...fixed(offer, type, windowId),
+      ...text(offer, type, pick.timeboxMin),
+      timeboxMin: pick.timeboxMin,
+      difficulty: offer.difficulty,
+      model: null,
+      promptVersion: null,
+      quiz: null,
+    };
+  };
+  return {
+    terms,
+    playbook,
+    taskTypes,
+    types,
+    history,
+    level,
+    week,
+    offers,
+    byId,
+    text,
+    fixed,
+    fromTemplate,
+  };
+}
+
+/** Both ways of writing the open day. */
+async function prepare(deps: PlanDeps, planning: LoadedPlanning, now: Instant) {
+  const { day, locale } = planning;
+  const slots = planSlots(day);
+  const windowOf = (slot: number) => slots[slot]?.windowId ?? "";
+  const {
+    terms,
+    playbook,
+    taskTypes,
+    types,
+    history,
+    level,
+    week,
+    offers,
+    byId,
+    text,
+    fixed,
+    fromTemplate,
+  } = await offersFor(deps, planning, now, slots.length);
 
   async function fromAi(): Promise<NewTask[]> {
     const goal = parseGoal(terms.goal);
@@ -233,7 +296,7 @@ async function prepare(deps: PlanDeps, planning: LoadedPlanning, now: Instant) {
       if (offer === undefined || type === undefined) throw new Error("plan with an unknown id");
       const quiz = t.quiz.map((q) => shuffleOptions(q, deps.random));
       return {
-        ...fixed(offer, type, i),
+        ...fixed(offer, type, windowOf(i)),
         ...text(offer, type, t.timeboxMin),
         why: t.why,
         ...(needsSteps(type) ? { instructions: t.instructions, acceptance: t.acceptance } : {}),
@@ -253,23 +316,34 @@ async function prepare(deps: PlanDeps, planning: LoadedPlanning, now: Instant) {
   }
 
   const fromTemplates = (): NewTask[] =>
-    templatePicks(slots.length, offers, types).map((pick, i) => {
-      const [offer, type] = [byId(pick.candidateId, pick.taskType), taskTypes.get(pick.taskType)];
-      if (offer === undefined || type === undefined) throw new Error("pick with an unknown id");
-      return {
-        ...fixed(offer, type, i),
-        ...text(offer, type, pick.timeboxMin),
-        timeboxMin: pick.timeboxMin,
-        difficulty: offer.difficulty,
-        model: null,
-        promptVersion: null,
-        quiz: null,
-      };
-    });
+    templatePicks(slots.length, offers, types).map((pick, i) => fromTemplate(pick, windowOf(i)));
 
   /** A plan never repeats a pair, so with fewer pairs than tasks every model would fail. */
   const enough = offers.reduce((n, o) => n + o.types.length, 0) >= slots.length;
   return { fromAi: enough ? fromAi : null, fromTemplates };
+}
+
+/**
+ * The task that replaces one failed twice (VER-12): the same type with the next candidate, or null
+ * if the playbook has no other one now.
+ */
+export async function nextOfType(
+  deps: OfferDeps,
+  contractId: string,
+  failed: { taskType: string; candidateId: string | null },
+): Promise<NewTask | null> {
+  const planning = await deps.store.loadPlanning(contractId);
+  if (planning === null) return null;
+  const { offers, types, fromTemplate } = await offersFor(
+    deps,
+    planning,
+    deps.now(),
+    1,
+    failed.taskType,
+  );
+  const others = offers.filter((o) => o.id !== failed.candidateId);
+  const [pick] = templatePicks(1, others, types);
+  return pick === undefined ? null : fromTemplate(pick, "");
 }
 
 /**

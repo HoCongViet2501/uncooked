@@ -8,12 +8,14 @@ import { type PlacementDeps, placementRoutes } from "./routes/placement";
 import { type ScheduleDeps, scheduleRoutes } from "./routes/schedule";
 import { blockingRoutes, type SigningDeps, signRoutes } from "./routes/signing";
 import { type SourcesDeps, sourcesRoutes } from "./routes/sources";
+import { type TaskDeps, taskRoutes } from "./routes/tasks";
 
 export type Deps = OnboardingDeps &
   SourcesDeps &
   PlacementDeps &
   ScheduleDeps &
-  SigningDeps & {
+  SigningDeps &
+  TaskDeps & {
     /** The web app origin; the only one allowed by CORS (Review Focus 5). */
     allowedOrigin: string;
     verifyToken: (token: string) => Promise<string | null>;
@@ -43,5 +45,7 @@ export function createApp(deps: Deps) {
   app.route("/onboarding/sign", signRoutes(deps));
   // After the goal routes: these require a confirmed goal (ONB-03).
   app.route("/onboarding", sourcesRoutes(deps));
+  app.use("/tasks/*", requireUser(deps.verifyToken), requireReady(deps.store));
+  app.route("/tasks", taskRoutes(deps));
   return app;
 }

@@ -23,6 +23,11 @@ describe("VER-06: quiz clock", () => {
     expect(quizTurn(opened, at(148)).question).toEqual({ index: 0, secondsLeft: 0 });
   });
 
+  it("VER-06: looking again changes nothing", () => {
+    const opened = quizTurn(run(), T0).run;
+    expect(quizTurn(opened, at(10)).run).toBe(opened);
+  });
+
   it("VER-06: an answer in time counts and closes the question", () => {
     const opened = quizTurn(run(), T0).run;
     const answered = answerQuiz(opened, { question: 0, option: 2 }, at(49));

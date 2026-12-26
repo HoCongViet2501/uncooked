@@ -1,4 +1,6 @@
+import type { CoreEvent } from "@repo/core";
 import {
+  fetchCommits,
   fetchLeetcodeProfile,
   fetchLeetcodeStats,
   fetchModels,
@@ -10,7 +12,7 @@ import {
 import { createAi } from "./ai";
 import { createApp } from "./app";
 import { newOwnershipCode, randomUnit } from "./code";
-import { fakeExtension, parseEnv } from "./env";
+import { type Env, fakeExtension, parseEnv } from "./env";
 import { supabaseEngineStore } from "./jobs/engine-store";
 import { refreshPools } from "./jobs/refresh-pools";
 import { runTick } from "./jobs/run";
@@ -20,25 +22,52 @@ import { supabaseScheduleStore } from "./schedule-store";
 import { supabaseSigningStore } from "./signing-store";
 import { supabaseGithubUsername, supabaseSourcesStore } from "./sources-store";
 import {
+  type ServiceClient,
   serviceClient,
   supabaseOnboardingStore,
   supabaseProfileStore,
   supabaseTokenVerifier,
 } from "./store";
+import type { WorkDeps } from "./work/deps";
+import { sweepGrading } from "./work/sweep";
+import { supabaseWorkStore } from "./work/work-store";
 
-/** The once-a-day cron of wrangler.toml; every other cron is the five-minute one. */
+/** The crons of wrangler.toml besides the five-minute planner. */
 const DAILY_CRON = "15 19 * * *";
+const GRADING_CRON = "2-57/5 * * * *";
 const now = () => new Date().toISOString();
+// Ids and counts only: no user text and no secrets in the logs.
+const log = (message: string, info: Record<string, unknown>) => console.info(message, info);
+const emit = (contractId: string, events: CoreEvent[]) =>
+  log("events", { contractId, types: events.map((e) => e.type) });
+
+function workDeps(env: Env, db: ServiceClient): WorkDeps {
+  const { gradeText, gradeImage, writeTaskQuiz } = createAi(env);
+  return {
+    work: supabaseWorkStore(db),
+    engine: supabaseEngineStore(db),
+    recentAccepted: (username) => fetchRecentAccepted(username),
+    commits: (query) => fetchCommits({ ...query, token: env.GITHUB_TOKEN }),
+    gradeText,
+    gradeImage,
+    writeTaskQuiz,
+    random: randomUnit,
+    now,
+    emit,
+    log,
+  };
+}
 
 // Cloudflare Workers requires the handlers as the default export.
 export default {
   async scheduled(controller: ScheduledController, bindings: unknown): Promise<void> {
     const env = parseEnv(bindings);
-    const store = supabaseEngineStore(
-      serviceClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY),
-    );
-    // Ids and counts only: no user text and no secrets in the logs.
-    const log = (message: string, info: Record<string, unknown>) => console.info(message, info);
+    const db = serviceClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY);
+    if (controller.cron === GRADING_CRON) {
+      await sweepGrading(workDeps(env, db));
+      return;
+    }
+    const store = supabaseEngineStore(db);
     if (controller.cron === DAILY_CRON) {
       await refreshPools({
         savePool: store.savePool,
@@ -55,7 +84,7 @@ export default {
       writePlan: createAi(env).writePlan,
       random: randomUnit,
       now,
-      emit: (contractId, events) => log("events", { contractId, types: events.map((e) => e.type) }),
+      emit,
       log,
     });
   },
@@ -83,6 +112,7 @@ export default {
       schedules: supabaseScheduleStore(db),
       signing: supabaseSigningStore(db, { fakeExtension: fakeExtension(env) }),
       ...createAi(env),
+      tasks: workDeps(env, db),
       leetcodeProfile: (username) => fetchLeetcodeProfile(username),
       leetcodeStats: (username) => fetchLeetcodeStats(username),
       recentAccepted: (username) => fetchRecentAccepted(username),

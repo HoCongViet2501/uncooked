@@ -52,7 +52,7 @@ export function quizTurn(
   const until = Math.min(toMillis(startedAt) + run.seconds * MS, toMillis(run.endsAt));
   const secondsLeft = Math.max(0, Math.ceil((until - toMillis(now)) / MS));
   return {
-    run: { ...run, questionStartedAt: startedAt },
+    run: run.questionStartedAt === null ? { ...run, questionStartedAt: startedAt } : run,
     question: { index: run.responses.length, secondsLeft },
   };
 }
