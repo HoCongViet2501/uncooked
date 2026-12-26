@@ -166,6 +166,7 @@ export {
   validateSchedule,
 } from "./quota";
 export { countQuotaMet } from "./quota-met";
+export { type Forecast, type WeekInput, type WeekReport, weeklyReport } from "./report";
 export {
   cancelRestDay,
   isRestDay,

@@ -18,6 +18,7 @@ export { DEFAULT_LOCALE, LOCALES, type Locale } from "./i18n";
 export { EXTERNAL_API_TIMEOUT_MS, MATERIAL_LIMITS } from "./materials";
 export { LEETCODE_LEVELS, PLACEMENT } from "./placement";
 export { PLANNER, POOL_FILTERS } from "./planner";
+export { REPORT } from "./report";
 export { type LocalTime, RULES, type Rules } from "./rules";
 export { SCHEDULE_LIMITS } from "./schedule";
 export { BOARD, TASK_LIMITS } from "./tasks";
