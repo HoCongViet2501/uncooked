@@ -19,7 +19,7 @@ const ProfileResponse = z.object({
 export type LeetcodeProfile = { username: string; aboutMe: string | null };
 
 /** One GraphQL call; values travel as variables, never inside the query text. */
-async function graphql<T>(
+export async function leetcodeGraphql<T>(
   query: string,
   variables: Record<string, unknown>,
   schema: z.ZodType<T>,
@@ -45,7 +45,7 @@ export async function fetchLeetcodeProfile(
   username: string,
   fetchFn: typeof fetch = fetch,
 ): Promise<LeetcodeProfile | null> {
-  const body = await graphql(PROFILE_QUERY, { username }, ProfileResponse, fetchFn);
+  const body = await leetcodeGraphql(PROFILE_QUERY, { username }, ProfileResponse, fetchFn);
   const user = body?.data.matchedUser ?? null;
   return user === null ? null : { username: user.username, aboutMe: user.profile.aboutMe };
 }
@@ -95,7 +95,7 @@ export async function fetchLeetcodeStats(
   username: string,
   fetchFn: typeof fetch = fetch,
 ): Promise<LeetcodeStats | null> {
-  const body = await graphql(STATS_QUERY, { username }, StatsResponse, fetchFn);
+  const body = await leetcodeGraphql(STATS_QUERY, { username }, StatsResponse, fetchFn);
   const user = body?.data.matchedUser ?? null;
   if (user === null) return null;
   const solved = user.submitStatsGlobal.acSubmissionNum;
@@ -132,7 +132,7 @@ export async function fetchRecentAccepted(
   fetchFn: typeof fetch = fetch,
 ): Promise<AcceptedSubmission[]> {
   const variables = { username, limit: RECENT_LIMIT };
-  const body = await graphql(RECENT_AC_QUERY, variables, RecentAcResponse, fetchFn);
+  const body = await leetcodeGraphql(RECENT_AC_QUERY, variables, RecentAcResponse, fetchFn);
   return (body?.data.recentAcSubmissionList ?? []).map((s) => ({
     slug: s.titleSlug,
     at: new Date(s.timestamp * 1000).toISOString(),

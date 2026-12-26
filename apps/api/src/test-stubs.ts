@@ -1,7 +1,10 @@
+import type { BoardStore } from "./board/board-store";
 import type { PlacementStore } from "./placement-store";
 import type { ScheduleStore } from "./schedule-store";
 import type { SigningStore } from "./signing-store";
 import type { SourcesStore } from "./sources-store";
+import type { WorkDeps } from "./work/deps";
+import type { WorkStore } from "./work/work-store";
 
 const unused = async () => {
   throw new Error("unused");
@@ -35,8 +38,48 @@ const signing: SigningStore = {
   getDevices: async () => [],
   sign: unused,
 };
+const work: WorkStore = {
+  loadWork: async () => null,
+  saveWork: unused,
+  loadSubmission: unused,
+  claimTask: unused,
+  claimSubmission: unused,
+  releaseSubmission: unused,
+  claimAppeal: unused,
+  retryAppeal: unused,
+  hasQuiz: unused,
+  askedQuestions: unused,
+  addQuiz: unused,
+  saveQuiz: unused,
+  connection: unused,
+  usedCommits: unused,
+  countImages: unused,
+  createUpload: unused,
+  readImage: unused,
+  dueGrading: unused,
+};
+const tasks: WorkDeps = {
+  work,
+  engine: { loadPlanning: async () => null, readPool: async () => [] },
+  recentAccepted: unused,
+  commits: unused,
+  gradeText: unused,
+  gradeImage: unused,
+  writeTaskQuiz: unused,
+  random: () => 0,
+  now: () => "2026-12-07T13:00:00.000Z",
+  emit: () => {},
+  log: () => {},
+};
+const board: BoardStore = {
+  taskTexts: async () => [],
+  streak: async () => ({ current: 0, best: 0 }),
+  record: unused,
+};
 /** Step 3 to 8 dependencies for tests that do not reach them (sources, placement and schedule tests cover them). */
 export const step3 = {
+  tasks,
+  board,
   sources,
   placements,
   schedules,

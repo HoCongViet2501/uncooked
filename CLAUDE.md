@@ -105,6 +105,7 @@ SUPABASE_SERVICE_ROLE_KEY=
 GEMINI_API_KEY=
 OPENROUTER_API_KEY=
 EMAIL_API_KEY=
+GITHUB_TOKEN=            # tùy chọn, token không có quyền gì, chỉ để đọc commit public
 
 # apps/web, apps/extension (public)
 VITE_SUPABASE_URL=

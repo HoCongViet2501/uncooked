@@ -4,16 +4,16 @@ import type { z } from "zod";
 /** An outside API did not answer, refused, or changed its schema; the user can retry later. */
 export class ExternalApiError extends Error {
   constructor(
-    readonly service: "leetcode" | "github",
+    readonly service: "leetcode" | "github" | "huggingface",
     readonly reason: string,
   ) {
     super(`${service}: ${reason}`);
   }
 }
 
-type Request = { url: string; init: RequestInit; notFound?: number };
+type Request = { url: string; init: RequestInit; notFound?: number | number[] };
 
-/** Fetch JSON and parse it with Zod; null only for the caller's "not found" status. */
+/** Fetch JSON and parse it with Zod; null only for a status the caller takes as "not found". */
 export async function fetchJson<T>(
   service: ExternalApiError["service"],
   { url, init, notFound }: Request,
@@ -25,7 +25,7 @@ export async function fetchJson<T>(
       ...init,
       signal: AbortSignal.timeout(EXTERNAL_API_TIMEOUT_MS),
     });
-    if (res.status === notFound) return null;
+    if ([notFound].flat().includes(res.status)) return null;
     if (!res.ok) throw new ExternalApiError(service, `HTTP ${res.status}`);
     const json: unknown = await res.json();
     const parsed = schema.safeParse(json);

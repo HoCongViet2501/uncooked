@@ -2,18 +2,21 @@ import { APP_NAME } from "@repo/config";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { requireReady, requireUser } from "./auth";
+import { boardRoutes } from "./routes/board";
 import { meRoutes } from "./routes/me";
 import { type OnboardingDeps, onboardingRoutes } from "./routes/onboarding";
 import { type PlacementDeps, placementRoutes } from "./routes/placement";
 import { type ScheduleDeps, scheduleRoutes } from "./routes/schedule";
 import { blockingRoutes, type SigningDeps, signRoutes } from "./routes/signing";
 import { type SourcesDeps, sourcesRoutes } from "./routes/sources";
+import { type TaskDeps, taskRoutes } from "./routes/tasks";
 
 export type Deps = OnboardingDeps &
   SourcesDeps &
   PlacementDeps &
   ScheduleDeps &
-  SigningDeps & {
+  SigningDeps &
+  TaskDeps & {
     /** The web app origin; the only one allowed by CORS (Review Focus 5). */
     allowedOrigin: string;
     verifyToken: (token: string) => Promise<string | null>;
@@ -34,6 +37,7 @@ export function createApp(deps: Deps) {
   app.use("/me/*", requireUser(deps.verifyToken));
   app.use("/me", requireUser(deps.verifyToken));
   app.route("/me", meRoutes(deps));
+  app.route("/me", boardRoutes(deps));
   app.use("/onboarding/*", requireUser(deps.verifyToken), requireReady(deps.store));
   app.route("/onboarding", onboardingRoutes(deps));
   // Before the step 3 routes, whose middleware covers every later /onboarding path.
@@ -43,5 +47,7 @@ export function createApp(deps: Deps) {
   app.route("/onboarding/sign", signRoutes(deps));
   // After the goal routes: these require a confirmed goal (ONB-03).
   app.route("/onboarding", sourcesRoutes(deps));
+  app.use("/tasks/*", requireUser(deps.verifyToken), requireReady(deps.store));
+  app.route("/tasks", taskRoutes(deps));
   return app;
 }
