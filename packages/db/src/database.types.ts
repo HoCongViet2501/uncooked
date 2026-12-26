@@ -525,13 +525,13 @@ isOneToOne: false
 { Args: { "p_contract_id": string,"p_deadline": string,"p_old_deadline": string,"p_user_id": string,"p_weeks": Json }; Returns: boolean
                            },
 "save_blocklist":
- { Args: { "p_block_mode": Database["public"]["Enums"]["block_mode"],"p_contract_id": string,"p_custom": string[],"p_presets": string[],"p_user_id": string,"p_whitelist": string[] }; Returns: boolean
+{ Args: { "p_block_mode": Database["public"]['Enums']["block_mode"],"p_contract_id": string,"p_custom": (string)[],"p_presets": (string)[],"p_user_id": string,"p_whitelist": (string)[] }; Returns: boolean
                            },
 "save_schedule":
 { Args: { "p_blocks": Json,"p_contract_id": string,"p_user_id": string,"p_windows": Json }; Returns: boolean
                            },
 "sign_contract":
- { Args: { "p_contract_id": string,"p_day": Json,"p_read": Json,"p_terms": Json,"p_user_id": string,"p_weeks": Json }; Returns: boolean
+{ Args: { "p_contract_id": string,"p_day": Json,"p_read": Json,"p_terms": Json,"p_user_id": string,"p_weeks": Json }; Returns: boolean
                            }
           }
           Enums: {
