@@ -1,7 +1,8 @@
-import { bankruptcyThreshold, dayBoard, openDebts, openSession } from "@repo/core";
+import { bankruptcyThreshold, dayBoard, dayPhase, openDebts, openSession } from "@repo/core";
 import { Hono } from "hono";
 import type { AuthVariables } from "../auth";
 import type { BoardStore } from "../board/board-store";
+import { appealContext } from "../work/context";
 import type { WorkDeps } from "../work/deps";
 import { findTask } from "../work/state";
 
@@ -29,9 +30,10 @@ export function boardRoutes({ tasks: { work, now }, board }: BoardDeps) {
           loaded.state,
           day,
           (id) => text.get(id)?.windowId ?? null,
+          appealContext(loaded, at),
           at,
         );
-        const { date, tz, startsAt, endsAt, windows, quota, plannedAt } = day;
+        const { date, tz, startsAt, endsAt, windows, quota } = day;
         return c.json({
           board: {
             ...rest,
@@ -47,7 +49,7 @@ export function boardRoutes({ tasks: { work, now }, board }: BoardDeps) {
               endsAt,
             })),
             quota,
-            planned: plannedAt !== null,
+            phase: dayPhase(day, at),
             threshold: bankruptcyThreshold(day.quotaRef),
             streak,
             inSession: openSession(loaded.state, at)?.taskId ?? null,

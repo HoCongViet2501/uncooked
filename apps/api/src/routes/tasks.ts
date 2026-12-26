@@ -1,5 +1,13 @@
 import { GRADING } from "@repo/config";
-import { canAppeal, type Instant, openSession, sessionLapsesAt, startBlock } from "@repo/core";
+import {
+  canAppeal,
+  type Instant,
+  leftUnsubmitted,
+  openSession,
+  sessionLapsesAt,
+  sessionLimitMin,
+  startBlock,
+} from "@repo/core";
 import { candidateUrl, getTaskType } from "@repo/playbooks";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -97,6 +105,7 @@ export function taskRoutes({ tasks: deps, board }: TaskDeps) {
     if (work === null || task === null) return null;
     const now = deps.now();
     const open = openSession(work.state, now);
+    const context = appealContext(work, now);
     const [item, [text]] = await Promise.all([
       task.attempts === 0 ? null : deps.work.loadSubmission(userId, taskId, task.attempts),
       board.taskTexts(userId, [taskId]),
@@ -116,8 +125,11 @@ export function taskRoutes({ tasks: deps, board }: TaskDeps) {
       acceptance,
       verify,
       timeboxMin: task.timeboxMin,
-      blocked: startBlock(work.state, taskId, now),
-      canAppeal: canAppeal(work.state, taskId, appealContext(work, now), now),
+      limitMin: sessionLimitMin(task),
+      blocked: startBlock(work.state, taskId, context, now),
+      // The last session closed and nothing was handed in (BOARD-07).
+      lapsed: leftUnsubmitted(work.state, taskId, now),
+      canAppeal: canAppeal(work.state, taskId, context, now),
       // The task that took the place of a failed one (VER-12).
       replacedBy:
         work.state.tasks.find((t) => t.originTaskId === taskId && t.status !== "cancelled")?.id ??

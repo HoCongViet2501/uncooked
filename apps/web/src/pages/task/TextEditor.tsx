@@ -1,6 +1,6 @@
 import { GRADING } from "@repo/config";
 import { countWords } from "@repo/core";
-import { type DragEvent, useRef, useState } from "react";
+import { type DragEvent, useEffect, useRef, useState } from "react";
 import { Label } from "../../components/ui/label";
 import { useI18n } from "../../i18n/I18nProvider";
 import type { Draft } from "./draft";
@@ -21,6 +21,10 @@ export function TextEditor({ draft, rule, disabled, onChange }: Props) {
   const [blocked, setBlocked] = useState<number | null>(null);
   // The browser changes the text after the paste event, so the count waits here for onChange.
   const pasted = useRef(draft.pasted);
+  // Another tab may have written it.
+  useEffect(() => {
+    pasted.current = draft.pasted;
+  }, [draft.pasted]);
 
   const selected = () => {
     const { value = "", selectionStart = 0, selectionEnd = 0 } = field.current ?? {};

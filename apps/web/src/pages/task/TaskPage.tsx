@@ -1,6 +1,6 @@
 import { RULES } from "@repo/config";
 import type { VerifyMethod } from "@repo/playbooks";
-import type { ReactNode } from "react";
+import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { Button } from "../../components/ui/button";
 import { Card } from "../../components/ui/card";
 import { useI18n } from "../../i18n/I18nProvider";
@@ -74,7 +74,7 @@ function Brief({ task }: { task: TaskView }) {
   return (
     <Card className="flex flex-col gap-4">
       <p className="text-neutral-600 text-sm">
-        {t("task.timebox", { count: timeboxMin, limit: timeboxMin * RULES.OVERTIME_FACTOR })}
+        {t("task.timebox", { count: timeboxMin, limit: task.limitMin })}
       </p>
       {why !== null && <p className="text-sm">{t("task.why", { why })}</p>}
       {link !== null && (
@@ -92,14 +92,20 @@ function Brief({ task }: { task: TaskView }) {
   );
 }
 
+type VerdictProps = {
+  task: TaskView;
+  submission: SubmissionView;
+  heading: RefObject<HTMLHeadingElement | null>;
+};
+
 /** The latest submission once it has a verdict. */
-function Verdict({ task, submission }: { task: TaskView; submission: SubmissionView }) {
+function Verdict({ task, submission, heading }: VerdictProps) {
   const { t } = useI18n();
   const { verdict, verifier, score, feedback, reason, quizScore, appeal, attemptNo } = submission;
   const left = RULES.ATTEMPTS_PER_TASK - task.attempts;
   return (
     <div className="flex flex-col gap-2 text-sm">
-      <h2 className="font-semibold text-base">
+      <h2 ref={heading} tabIndex={-1} className="font-semibold text-base outline-none">
         {t(verdict === "pass" ? "task.result.pass" : "task.result.fail")}{" "}
         <span className="font-normal text-neutral-600 text-sm">
           {t("task.result.attempt", { number: attemptNo })}
@@ -143,11 +149,9 @@ function Start({ task, onStart }: { task: TaskView; onStart: () => Promise<void>
   const block = task.blocked === null ? null : blockedText(task.blocked);
   const problem = error === null ? null : errorText(error);
   const again = task.status === "active";
-  // An active task without a session and without a failed attempt was left until the clock ran out.
-  const lapsed = again && (task.submission === null || task.submission.appeal === "won");
   return (
     <div className="flex flex-col gap-3 text-sm">
-      {lapsed && <p>{t("task.lapsed")}</p>}
+      {task.lapsed && <p>{t("task.lapsed")}</p>}
       {block !== null && <p>{t(block.key, block.params)}</p>}
       {problem !== null && problem.key !== block?.key && (
         <p role="alert" className="text-red-700">
@@ -168,26 +172,32 @@ function Start({ task, onStart }: { task: TaskView; onStart: () => Promise<void>
   );
 }
 
-function Appeal({ onAppeal }: { onAppeal: () => Promise<void> }) {
+/** The button while there may be an appeal (BOARD-04), and why the last one was refused. */
+function Appeal({ allowed, onAppeal }: { allowed: boolean; onAppeal: () => Promise<void> }) {
   const { t } = useI18n();
   const { busy, error, run } = useAction();
   const problem = error === null ? null : errorText(error);
+  if (!allowed && problem === null) return null;
   return (
     <div className="flex flex-col gap-2 border-neutral-200 border-t pt-4 text-sm">
-      <p className="text-neutral-600">{t("task.appeal.hint", { count: RULES.APPEALS_PER_7D })}</p>
+      {allowed && (
+        <p className="text-neutral-600">{t("task.appeal.hint", { count: RULES.APPEALS_PER_7D })}</p>
+      )}
       {problem !== null && (
         <p role="alert" className="text-red-700">
           {t(problem.key, problem.params)}
         </p>
       )}
-      <Button
-        variant="outline"
-        className="self-end"
-        disabled={busy}
-        onClick={() => void run(onAppeal)}
-      >
-        {t(busy ? "task.appeal.pending" : "task.appeal.button")}
-      </Button>
+      {allowed && (
+        <Button
+          variant="outline"
+          className="self-end"
+          disabled={busy}
+          onClick={() => void run(onAppeal)}
+        >
+          {t(busy ? "task.appeal.pending" : "task.appeal.button")}
+        </Button>
+      )}
     </div>
   );
 }
@@ -204,12 +214,24 @@ export function TaskPage(props: Props) {
   const canQuiz = submission?.quiz === "open" || submission?.quiz === "running";
   const closed = status === "passed" || status === "failed" || status === "cancelled";
 
+  // What the user pressed is gone after each step, so the focus goes to what is new.
+  const statusLine = useRef<HTMLParagraphElement>(null);
+  const result = useRef<HTMLHeadingElement>(null);
+  const step = [status, session?.startedAt, submission?.attemptNo, submission?.verdict].join(" ");
+  const shown = useRef({ step, verdict });
+  useEffect(() => {
+    const before = shown.current;
+    if (before.step === step) return;
+    shown.current = { step, verdict };
+    (verdict && !before.verdict ? result : statusLine).current?.focus();
+  }, [step, verdict]);
+
   return (
     <main className="flex flex-col gap-4">
       <header className="flex flex-col gap-1">
         {boardLink("text-neutral-600 text-sm underline", t("task.back"))}
         <h1 className="break-words font-semibold text-xl">{task.title}</h1>
-        <p className="text-neutral-600 text-sm">
+        <p ref={statusLine} tabIndex={-1} className="text-neutral-600 text-sm outline-none">
           {[
             ...(task.isDebt ? [t("task.isDebt")] : []),
             t(session !== null ? "task.inSession" : `task.status.${status}`),
@@ -218,8 +240,8 @@ export function TaskPage(props: Props) {
       </header>
       {verdict && (
         <Card className="flex flex-col gap-4">
-          <Verdict task={task} submission={submission} />
-          {task.canAppeal && <Appeal onAppeal={props.onAppeal} />}
+          <Verdict task={task} submission={submission} heading={result} />
+          <Appeal allowed={task.canAppeal} onAppeal={props.onAppeal} />
           {closed && (
             <div className="flex flex-col gap-2">
               {task.replacedBy !== null &&

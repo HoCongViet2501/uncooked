@@ -195,18 +195,16 @@ const TaskStatus = z.enum(["scheduled", "active", "submitted", "passed", "failed
 export type TaskStatus = z.output<typeof TaskStatus>;
 const Streak = z.object({ current: z.number(), best: z.number() });
 const Board = z.object({
-  /** The server's time: the clock of the user may be wrong. */
-  now: z.string(),
   date: z.string(),
   tz: z.string(),
-  startsAt: z.string(),
+  /** What stands before the first task (BOARD-06). */
+  phase: z.enum(["not_started", "planning", "unplanned", "open", "ended"]),
   windows: z.array(z.object({ start: z.string(), end: z.string() })),
   quota: z.number(),
   done: z.number(),
   debts: z.number(),
   threshold: z.number(),
   streak: Streak,
-  planned: z.boolean(),
   /** The task to work on. */
   next: z.string().nullable(),
   inSession: z.string().nullable(),
@@ -278,6 +276,10 @@ const Task = z.object({
   acceptance: z.array(z.string()),
   verify: z.array(VerifyMethod),
   timeboxMin: z.number(),
+  /** The session closes after this many minutes (SESS-12). */
+  limitMin: z.number(),
+  /** The last session closed with nothing handed in (BOARD-07). */
+  lapsed: z.boolean(),
   blocked: z.string().nullable(),
   canAppeal: z.boolean(),
   replacedBy: z.string().nullable(),
@@ -307,6 +309,8 @@ export type GoalResponse = z.output<typeof GoalResponse>;
 export type MeResponse = z.output<typeof MeResponse>;
 export type ProfileBody = Partial<z.output<typeof Profile>>;
 
+/** A quiz answer that hangs must fail in time to be sent again (VER-06). */
+const QUIZ_TIMEOUT_MS = 8000;
 const ErrorBody = z.object({ error: z.string() });
 
 export class ApiError extends Error {
@@ -367,7 +371,11 @@ export function createApiClient(
       ),
     /** Answers the open question, if there is an answer, and returns the next one. */
     takeQuiz: (id: string, answer: QuizAnswer | null) =>
-      send("POST", `/tasks/${encodeURIComponent(id)}/quiz`, Quiz, { answer }),
+      call(`/tasks/${encodeURIComponent(id)}/quiz`, Quiz, {
+        method: "POST",
+        body: JSON.stringify({ answer }),
+        signal: AbortSignal.timeout(QUIZ_TIMEOUT_MS),
+      }),
     getMe: () => call("/me", MeResponse),
     saveProfile: (body: ProfileBody) =>
       call("/me/profile", ProfileResponse, { method: "PUT", body: JSON.stringify(body) }),

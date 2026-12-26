@@ -335,6 +335,9 @@ export const en: Record<UiKey, string> = {
   "board.windows": "Working hours: {windows}",
   "board.notStarted": "The first shift starts on {date}.",
   "board.planning": "Orders for today are being written. A few more minutes.",
+  "board.unplanned": "No orders came in time today. Today adds no debt.",
+  "board.ended": "This day is over. The count follows in a few minutes.",
+  "board.allDone": "Nothing is left for today.",
   "board.empty": "No orders.",
   "board.section.debts": "Debt, paid first",
   "board.section.today": "Today's orders",
@@ -379,8 +382,8 @@ export const en: Record<UiKey, string> = {
   "task.start": "Start",
   "task.restart": "Start again",
   "task.starting": "Preparing. This can take half a minute.",
-  "task.lapsed": "The last session closed without a submission. Start again to hand in.",
-  "task.attemptsLeft": "Attempts left: {count}.",
+  "task.lapsed":
+    "The last session closed without a submission. That cost no attempt. Start again to hand in.",
   "task.clock": "The session closes in",
   "task.overtime":
     "Past the {count} minutes of the order. Submissions are open until the session closes.",
@@ -407,6 +410,7 @@ export const en: Record<UiKey, string> = {
   "task.photo.preview": "The photo to hand in",
   "task.photo.hint":
     "Show the whole page clearly. The photo is made smaller and loses its location data before it is sent.",
+  "task.photo.preparing": "Preparing the photo.",
   "task.photo.unreadable": "This photo cannot be opened. Take it again or choose a JPEG or PNG.",
   "task.checking.title": "Being checked",
   "task.checking.grading":
@@ -425,7 +429,6 @@ export const en: Record<UiKey, string> = {
   "task.quiz.answer": "Answer",
   "task.quiz.timeUp": "Time is up for this question.",
   "task.quiz.finished": "{correct} of {total} correct.",
-  "task.result.title": "Result",
   "task.result.pass": "Cooked.",
   "task.result.fail": "Raw.",
   "task.result.attempt": "Attempt {number}",

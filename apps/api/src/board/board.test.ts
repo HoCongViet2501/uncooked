@@ -169,7 +169,7 @@ describe("GET /me/state", () => {
       done: 0,
       debts: 0,
       threshold: 6,
-      planned: true,
+      phase: "open",
       inSession: null,
       next: T2,
       streak: { current: 3, best: 8 },
@@ -206,9 +206,11 @@ describe("GET /me/state", () => {
     ]);
   });
 
-  it("BOARD-06: a day without a plan says so", async () => {
+  it("BOARD-06: a day without a plan says whether one is still coming", async () => {
     setup([], [{ ...DAY, plannedAt: null }]);
-    expect((await call("/me/state")).json.board).toMatchObject({ planned: false, tasks: [] });
+    expect((await call("/me/state")).json.board).toMatchObject({ phase: "planning", tasks: [] });
+    now = "2026-12-07T15:15:01.000Z";
+    expect((await call("/me/state")).json.board.phase).toBe("unplanned");
   });
 
   it("the open day, not a settled one", async () => {
@@ -271,6 +273,24 @@ describe("GET /tasks/:id", () => {
       canAppeal: false,
       replacedBy: null,
     });
+  });
+
+  it("BOARD-07: says that the last session closed with nothing handed in", async () => {
+    setup([row(T1, { status: "active" })]);
+    const sessionAt = (startedAt: string) => {
+      memory.db.sessions.push({
+        id: startedAt,
+        taskId: T1,
+        startedAt,
+        endedAt: null,
+        violationCount: 0,
+        overtimeAt: null,
+      });
+    };
+    sessionAt("2026-12-07T13:05:00+00:00");
+    expect((await call(`/tasks/${T1}`)).json.task).toMatchObject({ lapsed: false, limitMin: 60 });
+    now = "2026-12-07T14:05:00.000Z";
+    expect((await call(`/tasks/${T1}`)).json.task).toMatchObject({ lapsed: true, session: null });
   });
 
   it("no link for an id that is not one", async () => {

@@ -73,7 +73,10 @@ function OneTask({ taskId }: { taskId: string }) {
     api
       .gradeTask(taskId)
       .catch(() => undefined)
-      .finally(() => queryClient.invalidateQueries());
+      .finally(() => {
+        for (const queryKey of [["task", taskId], ["board"], ["record"]])
+          void queryClient.invalidateQueries({ queryKey });
+      });
   }, [toGrade, taskId, api, queryClient]);
 
   const done = task !== undefined && closed(task);
@@ -103,15 +106,16 @@ function OneTask({ taskId }: { taskId: string }) {
       {children}
     </Link>
   );
+  // Also when it was there a moment ago: the contract may have ended.
+  if (query.error instanceof ApiError && query.error.status === 404)
+    return (
+      <main className="flex flex-col gap-2">
+        <p>{t("task.notFound")}</p>
+        {boardLink("text-sm underline", t("task.back"))}
+      </main>
+    );
   if (task === undefined) {
     if (!query.isError) return <p className="text-neutral-500">{t("common.loading")}</p>;
-    if (query.error instanceof ApiError && query.error.status === 404)
-      return (
-        <main className="flex flex-col gap-2">
-          <p>{t("task.notFound")}</p>
-          {boardLink("text-sm underline", t("task.back"))}
-        </main>
-      );
     return (
       <ErrorScreen
         onRetry={async () => {

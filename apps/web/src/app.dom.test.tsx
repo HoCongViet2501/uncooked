@@ -4,8 +4,10 @@ import { browser, button, json, see, settle, text, type } from "./dom-harness";
 import type { TaskView } from "./lib/api";
 
 vi.mock("./pages/task/photo", () => ({
-  preparePhoto: async (file: File) =>
-    file.name === "broken.heic" ? null : new Blob(["small"], { type: "image/jpeg" }),
+  preparePhoto: async (file: File) => {
+    if (file.name === "slow.jpg") await new Promise((r) => setTimeout(r, 150));
+    return file.name === "broken.heic" ? null : new Blob([file.name], { type: "image/jpeg" });
+  },
 }));
 
 const QUIZ = { type: "quiz", questions: 2, minCorrect: 1, secondsPerQuestion: 45 } as const;
@@ -45,6 +47,8 @@ const newTask = (over: Partial<TaskView> = {}): TaskView => ({
   acceptance: ["One example."],
   verify: [TEXT, QUIZ],
   timeboxMin: 30,
+  limitMin: 60,
+  lapsed: false,
   blocked: null,
   canAppeal: false,
   replacedBy: null,
@@ -165,14 +169,13 @@ beforeEach(() => {
     now: "2026-12-07T13:10:00.000Z",
     date: "2026-12-07",
     tz: "Asia/Ho_Chi_Minh",
-    startsAt: "2026-12-06T17:00:00.000Z",
     windows: [{ start: "20:00", end: "22:00" }],
     quota: 2,
     done: 0,
     debts: 0,
     threshold: 6,
     streak: { current: 3, best: 8 },
-    planned: true,
+    phase: "open",
     next: "t1",
     inSession: null,
     tasks: [item()],
@@ -210,17 +213,27 @@ describe("the board", () => {
     expect(links).toEqual(["Next", "Open", "Open", "Open"]);
   });
 
-  it("BOARD-06: planning is not the same as nothing to do", async () => {
-    board = { ...board, planned: false, next: null, tasks: [] };
+  it("BOARD-06: an empty list never stands there without the right reason", async () => {
+    board = { ...board, phase: "planning", next: null, tasks: [] };
     page.open("/app");
     await see("Orders for today are being written");
-    board = { ...board, planned: true };
-    await page.queries.invalidateQueries({ queryKey: ["board"] });
-    await see("No orders.");
+    const show = async (over: object, expected: string) => {
+      board = { ...board, ...over };
+      await page.queries.invalidateQueries({ queryKey: ["board"] });
+      await see(expected);
+    };
+    await show({ phase: "unplanned" }, "No orders came in time today. Today adds no debt.");
+    await show({ phase: "ended" }, "This day is over.");
+    await show({ phase: "open" }, "No orders.");
+    const done = item({ status: "passed", closed: true });
+    await show({ tasks: [done] }, "Nothing is left for today.");
+    await show({ tasks: [done, item({ id: "d1", title: "Old debt", isDebt: true })] }, "Old debt");
+    expect(text()).not.toContain("Nothing is left");
+    expect(text()).not.toContain("No orders.");
   });
 
   it("BOARD-06: says when the first day starts, also when its tasks are ready", async () => {
-    board = { ...board, now: "2026-12-06T10:00:00.000Z" };
+    board = { ...board, phase: "not_started" };
     page.open("/app");
     await see("The first shift starts on Monday, 12/7/2026.");
     expect(text()).toContain("Explain limits");
@@ -285,6 +298,8 @@ describe("working on a task", () => {
       { answer: { question: 1, option: 0 } },
     ]);
     expect(count("POST /tasks/t1/grade")).toBe(1);
+    // Nothing about the account changed, so it is not asked for again.
+    expect(count("GET /me")).toBe(1);
     // The draft is of no more use.
     expect(localStorage.getItem("draft:t1")).toBeNull();
   });
@@ -393,14 +408,17 @@ describe("working on a task", () => {
     pick("broken.heic");
     await see("This photo cannot be opened.");
     expect(button("Hand in").disabled).toBe(true);
+    pick("slow.jpg");
+    await see("Preparing the photo.");
     pick("page.jpg");
     await enabled("Hand in");
+    await settle(); // The first one is ready now, and must not take the place of the second.
     for (const times of [1, 2]) {
       button("Hand in").click();
       await vi.waitFor(() => expect(count("POST /tasks/t1/submit")).toBe(times));
       await enabled("Hand in");
     }
-    expect(uploads).toHaveLength(1);
+    expect(uploads.map((b) => b.size)).toEqual(["page.jpg".length]);
     expect(bodies("POST /tasks/t1/upload")).toEqual([{ type: "image/jpeg" }]);
     expect(bodies("POST /tasks/t1/submit")[1]).toEqual({ imagePath: "u/t1/1.jpg" });
   });
@@ -420,6 +438,108 @@ describe("working on a task", () => {
     page.open("/app/tasks/t1");
     await see("There is debt.");
     expect(() => button("Start")).toThrow();
+  });
+
+  it("BOARD-07: a session that closed says so, also on the second attempt", async () => {
+    task = newTask({
+      status: "active",
+      attempts: 1,
+      lapsed: true,
+      submission: { ...SUBMISSION, verdict: "fail", grading: [], quiz: "none" },
+    });
+    page.open("/app/tasks/t1");
+    await see("The last session closed without a submission. That cost no attempt.");
+    change({ lapsed: false });
+    await page.queries.invalidateQueries({ queryKey: ["task", "t1"] });
+    await vi.waitFor(() => expect(text()).not.toContain("closed without a submission"));
+  });
+
+  it("a failed refresh does not take the page and its text away", async () => {
+    task = newTask({ status: "active", session: SESSION });
+    page.open("/app/tasks/t1");
+    await see("The session closes in");
+    type("work-text", "still here");
+    answers["GET /me"] = () => json({ error: "X" }, 400);
+    answers["GET /tasks/t1"] = () => json({ error: "X" }, 400);
+    await page.queries.invalidateQueries();
+    await settle();
+    expect(editor().value).toBe("still here");
+  });
+
+  it("a task that is gone meanwhile leads back to the board", async () => {
+    page.open("/app/tasks/t1");
+    await see("The quiz showed a gap.");
+    answers["GET /tasks/t1"] = () => json({ error: "NOT_FOUND" }, 404);
+    answers["POST /tasks/t1/start"] = () => json({ error: "NOT_FOUND" }, 404);
+    button("Start").click();
+    await see("There is no such order.");
+  });
+
+  it("VER-10: the explanation is still there after a reload", async () => {
+    localStorage.setItem("draft:t1", JSON.stringify({ text: "two pointers", pasted: 0 }));
+    task = newTask({ status: "active", session: SESSION, verify: [{ type: "leetcode_ac" }, QUIZ] });
+    page.open("/app/tasks/t1");
+    await see("Come back to hand in");
+    expect(editor().value).toBe("two pointers");
+  });
+
+  it("follows the text written in another tab, with what was pasted there", async () => {
+    task = newTask({ status: "active", session: SESSION });
+    page.open("/app/tasks/t1");
+    await see("The session closes in");
+    const written = (key: string, value: object) => {
+      localStorage.setItem(key, JSON.stringify(value));
+      window.dispatchEvent(new StorageEvent("storage", { key }));
+    };
+    written("draft:t2", { text: "of another task", pasted: 0 });
+    written("draft:t1", { text: "from the other tab", pasted: 8 });
+    await vi.waitFor(() => expect(editor().value).toBe("from the other tab"));
+    paste("abc");
+    await see("A paste of 3 characters was blocked.");
+  });
+
+  it("signing out leaves no text behind; other settings stay", async () => {
+    task = newTask({ status: "active", session: SESSION });
+    localStorage.setItem("draft:t9", JSON.stringify({ text: "x", pasted: 0 }));
+    localStorage.setItem("other", "1");
+    page.open("/app/tasks/t1");
+    await see("The session closes in");
+    type("work-text", "private words");
+    await vi.waitFor(() => expect(localStorage.getItem("draft:t1")).toContain("private"));
+    button("Sign out").click();
+    await vi.waitFor(() => expect(localStorage.getItem("draft:t1")).toBeNull());
+    expect(localStorage.getItem("draft:t9")).toBeNull();
+    expect(localStorage.getItem("other")).toBe("1");
+  });
+
+  it("moves the focus to what is new, and leaves it alone otherwise", async () => {
+    page.open("/app/tasks/t1");
+    await see("The quiz showed a gap.");
+    expect(document.activeElement).toBe(document.body);
+    const focused = (part: string) =>
+      vi.waitFor(() => {
+        expect(document.activeElement).not.toBe(document.body);
+        expect(document.activeElement?.textContent).toContain(part);
+      });
+    button("Start").focus();
+    button("Start").click();
+    await focused("On the stove");
+    editor().focus();
+    await page.queries.invalidateQueries({ queryKey: ["task", "t1"] });
+    await settle();
+    expect(document.activeElement).toBe(editor());
+    type("work-text", "limits are values");
+    button("Hand in").click();
+    await focused("Being checked");
+    answers["POST /tasks/t1/quiz"] = () => question(0);
+    button("Start the quiz").click();
+    await focused("Question number 0?");
+    change({
+      status: "active",
+      submission: { ...SUBMISSION, verdict: "fail", grading: [], quiz: "none" },
+    });
+    await page.queries.invalidateQueries({ queryKey: ["task", "t1"] });
+    await focused("Raw.");
   });
 
   it("a task that is not there leads back to the board", async () => {
@@ -456,8 +576,60 @@ describe("the quiz", () => {
     expect(bodies("POST /tasks/t1/quiz")[1]).toEqual({ answer: { question: 0, option: 3 } });
   });
 
+  it("VER-06: an answer chosen in time is sent again until the grace is over", async () => {
+    hurry(2000);
+    let tries = 0;
+    answers["POST /tasks/t1/quiz"] = (body) => {
+      if ((body as { answer: unknown }).answer === null) return question(0, 1);
+      return ++tries < 3 ? json({ error: "X" }, 500) : question(1);
+    };
+    page.open("/app/tasks/t1");
+    await see("Question number 0?");
+    choose(3);
+    await see("Question number 1?", 4000);
+    const chosen = { answer: { question: 0, option: 3 } };
+    expect(bodies("POST /tasks/t1/quiz")).toEqual([{ answer: null }, chosen, chosen, chosen]);
+  });
+
+  it("VER-06: after the grace it moves on, whatever was chosen", async () => {
+    hurry(2000);
+    let over = false;
+    answers["POST /tasks/t1/quiz"] = (body) => {
+      if ((body as { answer: unknown }).answer === null)
+        return question(over ? 1 : 0, over ? 45 : 1);
+      over = true;
+      return json({ error: "X" }, 500);
+    };
+    page.open("/app/tasks/t1");
+    await see("Question number 0?");
+    choose(3);
+    await see("Question number 1?", 4000);
+  });
+
+  it("VER-06: a clock that is set back during the question does not stop it", async () => {
+    const [wall, steady] = [Date.now(), performance.now()];
+    vi.spyOn(Date, "now").mockImplementation(() => wall - (performance.now() - steady));
+    answers["POST /tasks/t1/quiz"] = () => question(0, 1);
+    page.open("/app/tasks/t1");
+    await see("Question number 0?");
+    await see("Time is up for this question.", 4000);
+  });
+
+  it("a quiz that ended elsewhere shows the result instead of an error", async () => {
+    answers["POST /tasks/t1/quiz"] = () => {
+      change({
+        status: "passed",
+        submission: { ...SUBMISSION, verdict: "pass", grading: [], quiz: "none" },
+      });
+      return json({ error: "NO_QUIZ" }, 409);
+    };
+    page.open("/app/tasks/t1");
+    await see("Cooked.");
+    expect(text()).not.toContain("Something went wrong");
+  });
+
   it("VER-06: an unanswered question gives way to the next one", async () => {
-    hurry(6000);
+    hurry(2000);
     let asked = 0;
     // The first look after the time is up may still come too early for the server.
     answers["POST /tasks/t1/quiz"] = () => (++asked < 3 ? question(0, 0) : question(1));
@@ -527,17 +699,37 @@ describe("the verdict", () => {
       replacedBy: "t9",
       submission: { ...failed, quiz: "none" },
     });
-    answers["POST /tasks/t1/appeal"] = () => json({ error: "APPEAL_LIMIT" }, 409);
+    answers["POST /tasks/t1/appeal"] = () => json({ error: "TRY_AGAIN" }, 503);
     page.open("/app/tasks/t1");
     await see("No attempts left.");
     expect(document.querySelector('a[href="/app/tasks/t9"]')).not.toBeNull();
     button("Appeal").click();
-    await see("The appeals of these 7 days are used up.");
+    await see("Something changed at the same time.");
     answers["POST /tasks/t1/appeal"] = () =>
       change({ canAppeal: false, submission: { ...failed, quiz: "none", appeal: "lost" } });
     await enabled("Appeal");
     button("Appeal").click();
     await see("The appeal was lost.");
+  });
+
+  it("APL-02: the reason stays when the refusal also takes the button away", async () => {
+    task = newTask({
+      status: "failed",
+      attempts: 2,
+      canAppeal: true,
+      submission: { ...failed, quiz: "none" },
+    });
+    answers["POST /tasks/t1/appeal"] = () => {
+      change({ canAppeal: false });
+      return json({ error: "APPEAL_LIMIT" }, 409);
+    };
+    page.open("/app/tasks/t1");
+    await see("No attempts left.");
+    button("Appeal").click();
+    await see("The appeals of these 7 days are used up.");
+    await settle();
+    expect(() => button("Appeal")).toThrow();
+    expect(text()).toContain("The appeals of these 7 days are used up.");
   });
 
   it("APL-08: a pending appeal is graded when the page opens", async () => {

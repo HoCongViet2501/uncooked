@@ -54,7 +54,7 @@ async function api(url: string, init?: RequestInit): Promise<Response> {
         debts: 0,
         threshold: 6,
         streak: { current: 0, best: 0 },
-        planned: false,
+        phase: "not_started",
         next: null,
         inSession: null,
         tasks: [],

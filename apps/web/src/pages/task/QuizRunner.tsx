@@ -2,15 +2,18 @@ import { GRADING } from "@repo/config";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button } from "../../components/ui/button";
 import { useI18n } from "../../i18n/I18nProvider";
-import type { QuizAnswer, QuizView } from "../../lib/api";
+import { ApiError, type QuizAnswer, type QuizView } from "../../lib/api";
 import { errorText } from "../codes";
 import { formatClock } from "../placementView";
 import { useAction } from "../useAction";
 import { useSecondsLeft } from "../useSecondsLeft";
 
 type Turn = Extract<QuizView, { finished: false }> & { receivedAt: number };
-/** The server closes a question this long after its time; then the next one can be asked for. */
-const AFTER_GRACE_MS = (GRADING.QUIZ_GRACE_SECONDS + 1) * 1000;
+const RETRY_MS = 2000;
+/** The server closes a question this many tries after its time; then the next one can be asked for. */
+const TRIES_IN_GRACE = Math.ceil((GRADING.QUIZ_GRACE_SECONDS + 1) / (RETRY_MS / 1000));
+/** The quiz ended elsewhere, or the contract did: the task says how it stands. */
+const OVER = ["NO_QUIZ", "NOT_FOUND", "NO_CONTRACT"];
 
 type QuestionProps = {
   turn: Turn;
@@ -26,18 +29,25 @@ function Question({ turn, busy, now, onAnswer }: QuestionProps) {
   const [choice, setChoice] = useState<number | null>(null);
   const left = useSecondsLeft(turn.secondsLeft, turn.receivedAt, now);
 
-  const timeUp = useEffectEvent(() => {
-    if (choice !== null && !busy) onAnswer(choice);
-  });
-  const moveOn = useEffectEvent(() => {
-    if (!busy) onAnswer(null);
+  const heading = useRef<HTMLLegendElement>(null);
+  // The question before it, and the button that was pressed, are gone.
+  useEffect(() => heading.current?.focus(), []);
+
+  // The choice made in time is sent until it gets through or the grace is over.
+  const timeUp = useEffectEvent((tries: number) => {
+    if (busy) return;
+    if (tries >= TRIES_IN_GRACE) onAnswer(null);
+    else if (choice !== null) onAnswer(choice);
   });
   const over = left === 0;
   useEffect(() => {
     if (!over) return;
-    timeUp();
-    // Also when the answer above did not get through.
-    const timer = setInterval(() => moveOn(), AFTER_GRACE_MS);
+    let tries = 0;
+    timeUp(tries);
+    const timer = setInterval(() => {
+      tries += 1;
+      timeUp(tries);
+    }, RETRY_MS);
     return () => clearInterval(timer);
   }, [over]);
 
@@ -59,7 +69,9 @@ function Question({ turn, busy, now, onAnswer }: QuestionProps) {
         </span>
       </p>
       <fieldset className="flex flex-col gap-2" disabled={busy || over}>
-        <legend className="mb-2 font-medium">{turn.question}</legend>
+        <legend ref={heading} tabIndex={-1} className="mb-2 font-medium outline-none">
+          {turn.question}
+        </legend>
         {turn.options.map((option, i) => (
           <label key={option} className="flex items-start gap-2 py-1">
             <input
@@ -97,7 +109,13 @@ export function QuizRunner({ rule, running, now, onQuiz, onFinished }: Props) {
   const [finished, setFinished] = useState<{ correct: number; total: number } | null>(null);
 
   async function step(answer: QuizAnswer | null): Promise<void> {
-    const view = await onQuiz(answer);
+    let view: QuizView;
+    try {
+      view = await onQuiz(answer);
+    } catch (e) {
+      if (e instanceof ApiError && OVER.includes(e.code)) return onFinished();
+      throw e;
+    }
     if (view.finished) {
       setFinished(view);
       setTurn(null);
@@ -120,10 +138,17 @@ export function QuizRunner({ rule, running, now, onQuiz, onFinished }: Props) {
     if (error === "QUESTION_CLOSED") refresh();
   }, [error]);
 
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (finished !== null) title.current?.focus();
+  }, [finished]);
+
   const problem = error === null || error === "QUESTION_CLOSED" ? null : errorText(error);
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="font-semibold">{t("task.quiz.title")}</h2>
+      <h2 ref={title} tabIndex={-1} className="font-semibold outline-none">
+        {t("task.quiz.title")}
+      </h2>
       {finished !== null && <p>{t("task.quiz.finished", finished)}</p>}
       {finished === null && turn === null && (
         <>

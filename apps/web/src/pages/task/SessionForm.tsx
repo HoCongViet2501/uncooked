@@ -1,5 +1,5 @@
 import { SOLUTION_EXPLANATION, type VerifyMethod } from "@repo/playbooks";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "../../components/ui/button";
 import { useI18n } from "../../i18n/I18nProvider";
 import type { TaskView } from "../../lib/api";
@@ -8,7 +8,7 @@ import { errorText } from "../codes";
 import { formatClock } from "../placementView";
 import { useAction } from "../useAction";
 import { useSecondsLeft } from "../useSecondsLeft";
-import { loadDraft, saveDraft } from "./draft";
+import { draftKey, loadDraft, saveDraft } from "./draft";
 import { PhotoPicker } from "./PhotoPicker";
 import { TextEditor } from "./TextEditor";
 
@@ -51,8 +51,18 @@ export function SessionForm({ task, session, receivedAt, now, onSubmit }: Props)
   const { busy, error, run } = useAction();
   const [draft, setDraft] = useState(() => loadDraft(browserStorage(), task.id));
   const [photo, setPhoto] = useState<Blob | null>(null);
-  // Once LeetCode was down the text stays, also if the next try fails for another reason (VER-10).
-  const [explain, setExplain] = useState(false);
+  // Once LeetCode was down the text stays, also if the next try fails for another reason, and one
+  // that was begun before a reload is still there (VER-10).
+  const [down, setDown] = useState(false);
+  const [begun] = useState(draft.text !== "");
+  const explain = down || begun;
+  useEffect(() => {
+    const follow = (e: StorageEvent) => {
+      if (e.key === draftKey(task.id)) setDraft(loadDraft(browserStorage(), task.id));
+    };
+    window.addEventListener("storage", follow);
+    return () => window.removeEventListener("storage", follow);
+  }, [task.id]);
 
   const { verify } = task;
   const text = find(verify, "ai_text") ?? (explain ? SOLUTION_EXPLANATION.method : undefined);
@@ -68,7 +78,7 @@ export function SessionForm({ task, session, receivedAt, now, onSubmit }: Props)
         ...(image === undefined || photo === null ? {} : { photo }),
       });
     } catch (e) {
-      if (e instanceof Error && "code" in e && e.code === "LEETCODE_DOWN") setExplain(true);
+      if (e instanceof Error && "code" in e && e.code === "LEETCODE_DOWN") setDown(true);
       throw e;
     }
   }
@@ -84,7 +94,7 @@ export function SessionForm({ task, session, receivedAt, now, onSubmit }: Props)
     >
       <Clock task={task} session={session} receivedAt={receivedAt} now={now} />
       {find(verify, "leetcode_ac") && (
-        <p className="text-sm">{t(explain ? "task.leetcode.down" : "task.leetcode.hint")}</p>
+        <p className="text-sm">{t(down ? "task.leetcode.down" : "task.leetcode.hint")}</p>
       )}
       {find(verify, "github_commit") && <p className="text-sm">{t("task.github.hint")}</p>}
       {text !== undefined && (

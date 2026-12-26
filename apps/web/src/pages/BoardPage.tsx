@@ -77,10 +77,14 @@ export function BoardPage({ board, taskLink }: Props) {
   const props = { board, taskLink };
   const waiting = open.filter((i) => !i.isDebt);
   // BOARD-06: an empty list never stands there without a reason.
+  const { phase } = board;
   let notice: string | null = null;
-  if (Date.parse(board.now) < Date.parse(board.startsAt))
+  if (phase === "not_started")
     notice = t("board.notStarted", { date: formatDate(locale, board.date) });
-  else if (waiting.length === 0) notice = t(board.planned ? "board.empty" : "board.planning");
+  else if (phase === "ended") notice = t("board.ended");
+  else if (phase !== "open") notice = waiting.length === 0 ? t(`board.${phase}`) : null;
+  else if (open.length === 0)
+    notice = t(board.tasks.length === 0 ? "board.empty" : "board.allDone");
   return (
     <main className="flex flex-col gap-4">
       <header className="flex flex-col gap-1">
