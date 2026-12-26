@@ -20,4 +20,5 @@ export { PLANNER, POOL_FILTERS } from "./planner";
 export { type LocalTime, RULES, type Rules } from "./rules";
 export { SCHEDULE_LIMITS } from "./schedule";
 export { BOARD, TASK_LIMITS } from "./tasks";
+export { TERMS } from "./terms";
 export { APPEALABLE_VERIFIERS, AUTOMATIC_VERIFIERS, GRADING, VERIFIER_DEFAULTS } from "./verifiers";

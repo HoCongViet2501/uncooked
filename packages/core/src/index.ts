@@ -233,6 +233,7 @@ export {
   type SourceState,
 } from "./sources";
 export { emergencyInDay, nextStreak, type StreakInput, streakOnEmergencyGranted } from "./streak";
+export { editTerms, projectedTerms, type TermsEdit } from "./terms";
 export {
   addDays,
   addHours,

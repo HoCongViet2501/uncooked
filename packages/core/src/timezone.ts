@@ -1,7 +1,7 @@
 import { RULES } from "@repo/config";
 import { IANAZone } from "luxon";
 import { err, type Output, ok, type Result } from "./result";
-import { isBefore, localDate, toMillis } from "./time";
+import { addHours, isBefore, localDate, toMillis } from "./time";
 import type { CoreEvent, DaySnapshot, Instant, TimezoneChange } from "./types";
 
 /** The profile zone in force at `at`: the latest change with effective_at ≤ at, else the base. */
@@ -45,7 +45,23 @@ export function requestTimezoneChange(
   });
 }
 
+const MONTH_H = 30 * 24;
+const CHECKED_MONTHS = 12;
+
+/** Whether two zones show the same time now and through the year; names have aliases. */
+function sameTime(a: string, b: string, now: Instant): boolean {
+  const zones = [IANAZone.create(a), IANAZone.create(b)] as const;
+  return Array.from({ length: CHECKED_MONTHS + 1 }, (_, i) =>
+    toMillis(addHours(now, i * MONTH_H)),
+  ).every((at) => zones[0].offset(at) === zones[1].offset(at));
+}
+
 /** TZ-03: the device zone differs from the profile; ask the user, never change it automatically. */
-export function checkTimezoneMismatch(profileTz: string, deviceTz: string): CoreEvent[] {
-  return profileTz === deviceTz ? [] : [{ type: "TZ_MISMATCH", profileTz, deviceTz }];
+export function checkTimezoneMismatch(
+  profileTz: string,
+  deviceTz: string,
+  now: Instant,
+): CoreEvent[] {
+  if (!IANAZone.isValidZone(deviceTz) || sameTime(profileTz, deviceTz, now)) return [];
+  return [{ type: "TZ_MISMATCH", profileTz, deviceTz }];
 }
