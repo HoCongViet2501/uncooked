@@ -30,6 +30,10 @@ function normalizeSentence(s: string): string {
   return s.normalize("NFC").trim().replace(/\s+/g, " ");
 }
 
+/** EMG-04, ONB-17: the typed commitment sentence matches the expected one. */
+export const sameSentence = (typed: string, expected: string): boolean =>
+  normalizeSentence(typed) === normalizeSentence(expected);
+
 /** EMG-05..09, BANK-04: request an emergency unlock; it becomes confirmable after the wait. */
 export function requestEmergency(
   state: EmergencyState,
@@ -73,7 +77,7 @@ export function confirmEmergency(
   if (activeLockdown(state.lockdowns, now) !== null) return err("LOCKDOWN_ACTIVE");
   if (isBefore(now, unlock.eligibleAt)) return err("NOT_YET_ELIGIBLE");
   if (!isBefore(now, confirmDeadline(unlock))) return err("REQUEST_EXPIRED");
-  if (normalizeSentence(typed) !== normalizeSentence(expected)) return err("SENTENCE_MISMATCH");
+  if (!sameSentence(typed, expected)) return err("SENTENCE_MISMATCH");
 
   const expiresAt = addMinutes(now, RULES.EMERGENCY_OPEN_MIN);
   const streak = streakOnEmergencyGranted(state.streak);

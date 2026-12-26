@@ -8,6 +8,10 @@ export type AuthState = {
 
 export type Redirect = "/login" | "/setup" | "/app" | "/onboarding";
 
+/** Where an onboarding page without a draft leads; after signing "/onboarding" would loop with the guard. */
+export const withoutDraft = (me: { hasActiveContract?: boolean | undefined } | undefined) =>
+  me?.hasActiveContract ? ("/app" as const) : ("/onboarding" as const);
+
 const under = (path: string, root: string) => path === root || path.startsWith(`${root}/`);
 const isApp = (path: string) => under(path, "/app");
 const isOnboarding = (path: string) => under(path, "/onboarding");

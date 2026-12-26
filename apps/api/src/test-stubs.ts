@@ -1,5 +1,6 @@
 import type { PlacementStore } from "./placement-store";
 import type { ScheduleStore } from "./schedule-store";
+import type { SigningStore } from "./signing-store";
 import type { SourcesStore } from "./sources-store";
 
 const unused = async () => {
@@ -28,11 +29,18 @@ const schedules: ScheduleStore = {
   saveEstimate: unused,
   extendDeadline: unused,
 };
-/** Step 3 to 6 dependencies for tests that do not reach them (sources, placement and schedule tests cover them). */
+const signing: SigningStore = {
+  getBlocklist: async () => null,
+  saveBlocklist: unused,
+  getDevices: async () => [],
+  sign: unused,
+};
+/** Step 3 to 8 dependencies for tests that do not reach them (sources, placement and schedule tests cover them). */
 export const step3 = {
   sources,
   placements,
   schedules,
+  signing,
   estimateHours: unused,
   random: () => 0,
   writePlacement: unused,

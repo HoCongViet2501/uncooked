@@ -97,6 +97,10 @@ function matchesDomain(hostname: string, domain: string): boolean {
   return host === d || host.endsWith(`.${d}`);
 }
 
+/** The same domain, or one is a subdomain of the other. */
+export const overlaps = (a: string, b: string): boolean =>
+  matchesDomain(a, b) || matchesDomain(b, a);
+
 /** Same decision the extension's DNR rules make, for tabs and checks outside DNR. */
 export function isDomainBlocked(policy: BlockPolicy, hostname: string): boolean {
   if (policy.kind === "none") return false;
@@ -112,8 +116,8 @@ export function validateBlocklist(
   if (input.blacklist.length === 0) return err("BLACKLIST_REQUIRED");
   if (input.blockMode === "whitelist" && input.whitelist.length === 0)
     return err("WHITELIST_REQUIRED");
-  const black = new Set(input.blacklist.map((d) => d.toLowerCase()));
-  if (input.whitelist.some((d) => black.has(d.toLowerCase()))) return err("DOMAIN_CONFLICT");
+  if (input.whitelist.some((w) => input.blacklist.some((b) => overlaps(w, b))))
+    return err("DOMAIN_CONFLICT");
   return ok(true);
 }
 

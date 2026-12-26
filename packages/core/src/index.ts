@@ -32,6 +32,7 @@ export {
   type EmergencyState,
   expireUnlocks,
   requestEmergency,
+  sameSentence,
 } from "./emergency";
 export {
   type BlockContract,
@@ -40,6 +41,7 @@ export {
   computeEnforcement,
   type EnforcementInput,
   isDomainBlocked,
+  overlaps,
   tickBudget,
   validateBlocklist,
 } from "./enforcement";
@@ -143,6 +145,14 @@ export {
 } from "./session";
 export { canSettle, type SettleInput, settleDay } from "./settle";
 export {
+  buildBlocklist,
+  checkBlockingStep,
+  checkExtension,
+  type SignInput,
+  signContract,
+  studyDomains,
+} from "./signing";
+export {
   type ConnectionProvider,
   layoutRoadmap,
   type MissingSource,
@@ -155,6 +165,6 @@ export {
   type SourceState,
 } from "./sources";
 export { emergencyInDay, nextStreak, type StreakInput, streakOnEmergencyGranted } from "./streak";
-export { isValidDate, localDate, nominalMinutes, settlementInstant } from "./time";
+export { addDays, isValidDate, localDate, nominalMinutes, settlementInstant } from "./time";
 export { checkTimezoneMismatch, requestTimezoneChange, timezoneAt } from "./timezone";
 export type * from "./types";

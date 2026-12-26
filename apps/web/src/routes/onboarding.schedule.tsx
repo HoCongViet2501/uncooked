@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useServices } from "../app/services";
 import { useAuth } from "../auth/AuthProvider";
+import { withoutDraft } from "../auth/routing";
 import { useI18n } from "../i18n/I18nProvider";
 import { ApiError, type ScheduleView } from "../lib/api";
 import { ErrorScreen } from "../pages/ErrorScreen";
@@ -37,7 +38,7 @@ function Schedule() {
     }
   }
 
-  if (!draft) return <Navigate to="/onboarding" replace />;
+  if (!draft) return <Navigate to={withoutDraft(me)} replace />;
   if (!ready) return <Navigate to={stepPath(draft.step)} replace />;
   const view = schedule.data;
   if (view === undefined && schedule.isError)

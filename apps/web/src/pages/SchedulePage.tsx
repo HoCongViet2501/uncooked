@@ -237,7 +237,11 @@ function Feasibility({
           {t("onboarding.schedule.extend")}
         </Button>
       </form>
-      {!rejected && <p className="text-neutral-500">{t("onboarding.schedule.next")}</p>}
+      {!rejected && (
+        <a className="self-end font-medium underline" href="/onboarding/blocking">
+          {t("onboarding.schedule.next")}
+        </a>
+      )}
     </Card>
   );
 }

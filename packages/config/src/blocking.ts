@@ -1,0 +1,91 @@
+/** Block presets of onboarding step 7 (ONB-14). Subdomains are included (ENF-19). */
+export const BLOCK_PRESETS = {
+  social: [
+    // Named hosts, so developers.facebook.com stays open; the bare domain redirects to www.
+    "www.facebook.com",
+    "m.facebook.com",
+    "web.facebook.com",
+    "messenger.com",
+    "instagram.com",
+    "threads.net",
+    "threads.com",
+    "tiktok.com",
+    "twitter.com",
+    "x.com",
+    "reddit.com",
+    "pinterest.com",
+    "tumblr.com",
+    "snapchat.com",
+    "zingme.vn",
+    "discord.com",
+    "9gag.com",
+    "voz.vn",
+  ],
+  video: [
+    "youtube.com",
+    "youtu.be",
+    "netflix.com",
+    "twitch.tv",
+    "kick.com",
+    "dailymotion.com",
+    "bilibili.com",
+    "bilibili.tv",
+    "iq.com",
+    "wetv.vip",
+    "fptplay.vn",
+    "vieon.vn",
+    "primevideo.com",
+    "disneyplus.com",
+  ],
+  games: [
+    "steampowered.com",
+    "steamcommunity.com",
+    "epicgames.com",
+    "roblox.com",
+    "poki.com",
+    "crazygames.com",
+    "y8.com",
+    "gamevui.vn",
+    "chess.com",
+    "lichess.org",
+    "itch.io",
+  ],
+  shopping: [
+    "shopee.vn",
+    "lazada.vn",
+    "tiki.vn",
+    "sendo.vn",
+    // Not docs.aws.amazon.com; the bare domain redirects to www.
+    "www.amazon.com",
+    "ebay.com",
+    "aliexpress.com",
+    "temu.com",
+    "shein.com",
+    "taobao.com",
+  ],
+  news: [
+    "vnexpress.net",
+    "tuoitre.vn",
+    "thanhnien.vn",
+    "dantri.com.vn",
+    "kenh14.vn",
+    "zingnews.vn",
+    "znews.vn",
+    "vietnamnet.vn",
+    "24h.com.vn",
+    "cafef.vn",
+    "cnn.com",
+    "bbc.com",
+    "nytimes.com",
+  ],
+} as const satisfies Record<string, readonly string[]>;
+export type BlockPreset = keyof typeof BLOCK_PRESETS;
+
+/** Suffixes shared by unrelated sites: listing one would block or open a whole country (ONB-14). */
+export const PUBLIC_SUFFIXES: readonly string[] = [
+  ...["com.vn", "net.vn", "org.vn", "edu.vn", "gov.vn", "ac.vn", "info.vn", "name.vn"],
+  ...["co.uk", "org.uk", "ac.uk", "com.au", "net.au", "edu.au", "co.jp", "ac.jp", "co.kr"],
+  ...["com.cn", "com.tw", "com.hk", "com.sg", "com.my", "co.th", "co.id", "co.in", "com.br"],
+];
+
+export const BLOCKLIST_LIMITS = { MAX_CUSTOM: 100, MAX_WHITELIST: 100 } as const;

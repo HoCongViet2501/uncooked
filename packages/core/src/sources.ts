@@ -19,7 +19,7 @@ export type SourceState = {
 };
 
 export type MissingSource = ConnectionProvider | "repo" | "materials";
-export type OnboardingStep = "goal" | "sources" | "placement" | "schedule" | "blocking";
+export type OnboardingStep = "goal" | "sources" | "placement" | "schedule" | "blocking" | "sign";
 
 /** ONB-04: what is still missing before a roadmap can be built. */
 export function missingSources(needs: SourceNeeds, state: SourceState): MissingSource[] {
@@ -34,7 +34,7 @@ export function missingSources(needs: SourceNeeds, state: SourceState): MissingS
   return missing;
 }
 
-/** ONB-04: goal, sources (with a roadmap), placement, a feasible schedule, then blocking. */
+/** ONB-04: goal, sources (with a roadmap), placement, a feasible schedule, blocking, then signing. */
 export function onboardingStep(progress: {
   goalConfirmed: boolean;
   missing: MissingSource[];
@@ -42,11 +42,14 @@ export function onboardingStep(progress: {
   placementDone: boolean;
   /** Saved and not rejected by the feasibility check (ONB-12). */
   scheduleAccepted: boolean;
+  /** Blocklist saved and extension ready (ONB-14, ONB-16). */
+  blockingDone: boolean;
 }): OnboardingStep {
   if (!progress.goalConfirmed) return "goal";
   if (progress.missing.length > 0 || progress.roadmapWeeks === 0) return "sources";
   if (!progress.placementDone) return "placement";
-  return progress.scheduleAccepted ? "blocking" : "schedule";
+  if (!progress.scheduleAccepted) return "schedule";
+  return progress.blockingDone ? "sign" : "blocking";
 }
 
 const DAYS_PER_WEEK = 7;

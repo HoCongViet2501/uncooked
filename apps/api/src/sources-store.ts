@@ -1,6 +1,7 @@
 import type { Outline } from "@repo/ai";
 import type { ConnectionProvider } from "@repo/core";
 import { z } from "zod";
+import { clearDerived } from "./placement-store";
 import { removeFiles, type ServiceClient } from "./store";
 
 export type Connection = {
@@ -55,12 +56,14 @@ export type SourcesStore = {
     saved: { outline: Outline; pageCount: number; source: Provenance },
   ): Promise<boolean>;
   removeMaterial(userId: string, material: Material): Promise<void>;
+  /** Replaces the whole roadmap; false if the draft is gone or signed. */
   saveRoadmap(
     userId: string,
     draftId: string,
     weeks: RoadmapWeek[],
     source: Provenance,
-  ): Promise<void>;
+  ): Promise<boolean>;
+  /** Together with the placement test (ONB-07). */
   clearRoadmap(userId: string, draftId: string): Promise<void>;
 };
 
@@ -202,35 +205,17 @@ export function supabaseSourcesStore(db: ServiceClient): SourcesStore {
       await removeFiles(db, [material.path]);
     },
     async saveRoadmap(userId, draftId, weeks, source) {
-      // Upsert, then trim: two rebuilds at once cannot collide or leave the draft without weeks.
-      const { error } = await db.from("roadmap_weeks").upsert(
-        weeks.map(({ weekIndex, ...objectives }) => ({
-          contract_id: draftId,
-          user_id: userId,
-          week_index: weekIndex,
-          objectives,
-          model: source.model,
-          prompt_version: source.promptVersion,
-        })),
-        { onConflict: "contract_id,week_index" },
-      );
+      const { data, error } = await db.rpc("save_roadmap", {
+        p_user_id: userId,
+        p_contract_id: draftId,
+        p_weeks: weeks.map(({ weekIndex: _weekIndex, ...objectives }) => objectives),
+        p_model: source.model,
+        p_prompt: source.promptVersion,
+      });
       if (error) throw error;
-      const trimmed = await db
-        .from("roadmap_weeks")
-        .delete()
-        .eq("contract_id", draftId)
-        .eq("user_id", userId)
-        .gte("week_index", weeks.length);
-      if (trimmed.error) throw trimmed.error;
+      return data;
     },
-    async clearRoadmap(userId, draftId) {
-      const { error } = await db
-        .from("roadmap_weeks")
-        .delete()
-        .eq("contract_id", draftId)
-        .eq("user_id", userId);
-      if (error) throw error;
-    },
+    clearRoadmap: (userId, draftId) => clearDerived(db, userId, draftId, true),
   };
 }
 

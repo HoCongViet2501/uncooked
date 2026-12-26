@@ -7,10 +7,11 @@ import {
 import { createAi } from "./ai";
 import { createApp } from "./app";
 import { newOwnershipCode, randomUnit } from "./code";
-import { parseEnv } from "./env";
+import { fakeExtension, parseEnv } from "./env";
 import { readPdf } from "./pdf";
 import { supabasePlacementStore } from "./placement-store";
 import { supabaseScheduleStore } from "./schedule-store";
+import { supabaseSigningStore } from "./signing-store";
 import { supabaseGithubUsername, supabaseSourcesStore } from "./sources-store";
 import {
   serviceClient,
@@ -43,6 +44,7 @@ export default {
       sources: supabaseSourcesStore(db),
       placements: supabasePlacementStore(db),
       schedules: supabaseScheduleStore(db),
+      signing: supabaseSigningStore(db, { fakeExtension: fakeExtension(env) }),
       ...createAi(env),
       leetcodeProfile: (username) => fetchLeetcodeProfile(username),
       leetcodeStats: (username) => fetchLeetcodeStats(username),

@@ -152,6 +152,40 @@ const Schedule = z.object({
 });
 /** State of onboarding steps 5 and 6 (ONB-11 to ONB-13). */
 export type ScheduleView = z.output<typeof Schedule>;
+const BlocklistFields = z.object({
+  blockMode: z.enum(["blacklist", "whitelist"]),
+  presets: z.array(z.string()),
+  custom: z.array(z.string()),
+  whitelist: z.array(z.string()),
+});
+export type BlockingInput = z.output<typeof BlocklistFields>;
+const Blocking = BlocklistFields.extend({
+  step: z.string(),
+  saved: z.boolean(),
+  blockedStudyDomains: z.array(z.string()),
+  extension: z.enum(["ready", "EXTENSION_REQUIRED", "INCOGNITO_REQUIRED"]),
+});
+/** State of onboarding step 7 (ONB-14 to ONB-16). */
+export type BlockingView = z.output<typeof Blocking>;
+const Summary = z.object({
+  goal: ReviewedGoal,
+  level: z.string(),
+  phases: z.array(z.string()),
+  timezone: z.string(),
+  firstDay: z.string(),
+  windows: z.array(Range),
+  protectedBlocks: z.array(LabeledRange),
+  tasksPerWeek: z.number(),
+  verdict: z.enum(["ok", "ok_with_warning", "reject"]),
+  budgetMin: z.number(),
+  blocklist: BlocklistFields,
+  blockedStudyDomains: z.array(z.string()),
+  sentence: z.string(),
+  /** Sent back when signing, so changed terms are never signed unread. */
+  version: z.string(),
+});
+/** Contract summary of onboarding step 8 (ONB-17). */
+export type SignView = z.output<typeof Summary>;
 const UploadResponse = z.object({
   materialId: z.string(),
   upload: z.object({ path: z.string(), token: z.string() }),
@@ -238,6 +272,11 @@ export function createApiClient(
     estimateHours: () => send("POST", "/onboarding/schedule/estimate", Schedule),
     extendDeadline: (deadline: string) =>
       send("PUT", "/onboarding/schedule/deadline", Schedule, { deadline }),
+    getBlocking: () => call("/onboarding/blocking", Blocking),
+    saveBlocking: (body: BlockingInput) => send("PUT", "/onboarding/blocking", Blocking, body),
+    getSummary: () => call("/onboarding/sign", Summary),
+    sign: (version: string, sentence: string) =>
+      send("POST", "/onboarding/sign", z.object({ contractId: z.string() }), { version, sentence }),
   };
 }
 export type ApiClient = ReturnType<typeof createApiClient>;

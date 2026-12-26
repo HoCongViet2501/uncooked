@@ -199,12 +199,16 @@ Chia làm **M7a** (bước 5 và 6) và **M7b** (bước 7 và 8), mỗi phần 
 
 - [x] Bước 5: UI khung giờ theo tuần và các giờ không được đụng tới; validate theo `QUOTA-03`, `QUOTA-10` đến `QUOTA-13`, `FEAS-04`, `FEAS-05`, `FEAS-08`
 - [x] Bước 6: kiểm tra khả thi (AI ước tính + `FEAS-*`)
-- [ ] Bước 7: preset chặn, chế độ danh sách đen/trắng; kiểm tra đã cài extension và bật incognito (tạm dùng cờ giả lập cho đến M11)
-- [ ] Bước 8: tóm tắt, gõ câu cam kết, ký hợp đồng
+- [x] Bước 7: preset chặn, chế độ danh sách đen/trắng; kiểm tra đã cài extension và bật incognito (tạm dùng cờ giả lập cho đến M11)
+- [x] Bước 8: tóm tắt, gõ câu cam kết, ký hợp đồng
 
 **Ghi chú (kết quả M7a):** trang `/onboarding/schedule` lưu lịch, ước tính giờ cần và cho lùi hạn (`ONB-11` đến `ONB-13`). Migration chạy qua pgTAP trên CI; trang được thử trong jsdom. **Chưa chạy tay trên trình duyệt với DB local**, vì Docker trên máy dev bị treo; cần làm trước khi merge.
 
-- M7b: khi ký phải kiểm tra khả thi lại (giờ cam kết giảm dần theo ngày) và chia lại lộ trình theo số tuần còn lại.
+
+**Ghi chú (kết quả M7b):** trang `/onboarding/blocking` và `/onboarding/sign` (`ONB-14` đến `ONB-17`). Ký xong có hợp đồng `active` và dòng `day_plans` của ngày mai. Test trong jsdom chạy router và trang thật. **Chưa chạy tay trên trình duyệt với DB local** (Docker treo); cần làm trước khi merge. Cờ `DEV_FAKE_EXTENSION=true` trong `apps/api/.dev.vars` giả lập extension.
+
+- M8: domain của tài liệu phải qua `studyDomains` trước khi ghép vào `allowedDomains` (`ONB-15`). Trang `/app` chưa có nội dung cho hợp đồng đang chạy.
+- M11: extension ghi `devices` (gồm quyền chạy ẩn danh), rồi bỏ cờ giả lập. `ALWAYS_ALLOW` phải gồm domain đăng nhập, vì user có thể chặn `google.com` hoặc `github.com`. Preset lớn thêm có thể trùng danh sách trắng của hợp đồng đang chạy: cần quy tắc ưu tiên.
 
 ---
 

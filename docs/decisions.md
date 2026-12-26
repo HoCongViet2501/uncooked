@@ -2,6 +2,22 @@
 
 Short log of decisions: date, decision, reason. Newest first.
 
+## 2026-12-27 — M7b blocking and signing
+
+| Decision | Reason |
+|---|---|
+| Presets are domain lists in `packages/config`; a contract stores the preset names and the expanded blacklist is built in core | One place for the lists. A preset that grows later also covers old contracts, which only tightens them |
+| `ENF-19` counts subdomains as conflicts | DNR and `isDomainBlocked` match subdomains, so blocking a site and allowing part of it has no clear meaning for the user |
+| Study domains on the blacklist are dropped by a core helper, not deleted from the material | The user may change the blocklist again before signing. M8 must use the helper when it sets `allowedDomains` |
+| The extension check reads `devices`. Until M11 there is no extension to report in, so `DEV_FAKE_EXTENSION=true` in the API's local variables counts as one | The rule is real now, and only a developer can skip it: the variable is absent in production |
+| Entertainment budget stays at `BUDGET_DEFAULT_MIN` and `tasksPerHour` at the playbook default; the summary shows the budget and the tasks per week | No step of plan §7 asks for them; they can be changed later through `CHG` |
+| The client sends back the version (a hash) of the summary it showed | Another tab may have changed the goal or the schedule; nobody signs terms they did not read |
+| The commitment sentence is fixed per language in `packages/voice` and stored on the contract | The emergency unlock compares against it (`EMG-01`), so it must not change when the text is edited later |
+| `jsdom` is a dev dependency of `apps/web`, for one test file that mounts the real router and pages | Both reviews of M7 found a critical bug (no verdict after a save, a redirect loop after signing) that string rendering cannot show |
+| Presets name hosts of Amazon and Facebook (`www.amazon.com`) instead of the whole domain | AWS and Meta documentation live on subdomains, and `ENF-19` would refuse to allow them again. The bare domains redirect to the blocked hosts |
+| Clearing or saving a roadmap goes through SQL functions that lock the draft | An AI request can end after another tab signed; it must not empty the contract's roadmap |
+| Signing is one SQL function; it checks nothing but the draft status and stores what core computed | The contract, the roadmap and the first day plan must appear together |
+
 ## 2026-12-26 — M7a schedule and feasibility
 
 | Decision | Reason |

@@ -221,7 +221,7 @@ Hàm `computeEnforcement(state, now)` trả về trạng thái đầu tiên kh�
 - **Danh sách đen:** mọi hợp đồng bắt buộc có (ít nhất 1 mục), kể cả khi dùng chế độ danh sách trắng.
 - **Chế độ danh sách trắng:** chỉ áp dụng ở `WINDOW_LOCK` và `LOCKDOWN_WHITELIST`. Trong khung giờ có quota, còn nợ vẫn là `WINDOW_LOCK` nên danh sách trắng vẫn áp dụng. `DEBT_LOCK` (nợ, ngoài khung giờ) và `LOCKDOWN_BANKRUPT` chỉ chặn danh sách đen, nên còn nợ thì user vẫn dùng được các trang bình thường ngoài khung giờ.
 - **Luôn cho phép, ở mọi trạng thái:** origin của web app, API, trang của extension và domain đăng nhập OAuth (`ALWAYS_ALLOW`).
-- **Trong phiên làm:** `allowedDomains` của task đang làm luôn được mở, kể cả khi nằm trong danh sách đen.
+- **Trong phiên làm:** `allowedDomains` của task đang làm luôn được mở, kể cả khi nằm trong danh sách đen. Domain user tự khai cho tài liệu thì không: danh sách chặn thắng (`ONB-15`).
 
 ### Vòng đời của task
 
@@ -329,7 +329,7 @@ export const devLeetcode: Playbook = {
 - `source` thuộc tập cố định: `leetcode_pool`, `review_queue`, `hf_models`, `github_repos`, `user_materials`.
 - Giá trị mặc định của verifier nằm trong `packages/config` (`VERIFIER_DEFAULTS`).
 - Kiểm tra thêm khi parse: `timeboxMin` là `[a, b]` với `5 ≤ a ≤ b ≤ 90`; `passRatio ∈ (0, 1]`; trọng số rubric cộng đúng 100; `passScore ∈ [0, 100]`; id và tên tiêu chí không trùng; `rubricId` phải tồn tại; `allowedDomains` là hostname chữ thường; `tasksPerHour > 0`; `leetcode_ac` cần connection `leetcode`, `github_commit` cần `github`.
-- Playbook MVP không dùng verifier Phase 2 (`codeforces_ac`, `ai_audio`). `allowedDomains` của `student-exam` để rỗng; domain user khai báo khi upload tài liệu được ghép thêm lúc chạy.
+- Playbook MVP không dùng verifier Phase 2 (`codeforces_ac`, `ai_audio`). `allowedDomains` của `student-exam` để rỗng; domain user khai báo khi upload tài liệu được ghép thêm lúc chạy, trừ domain nằm trong danh sách chặn (`ONB-15`).
 - Quiz dùng `minCorrect` (số câu đúng tối thiểu, nguyên, `1 ≤ minCorrect ≤ questions`) thay cho `passRatio`, để tránh lỗi làm tròn (0,67 × 3 thành 3/3).
 - Task có `leetcode_ac` phải có `quiz` (§12). Task dùng nguồn `user_materials` cần `acceptsMaterials`; placement `api_stats` cần ít nhất một connection.
 - Mã phiên của `ai_image` là cổng bắt buộc kiểm tra trước khi chấm rubric (`requireSessionCode`), không phải một tiêu chí có trọng số.

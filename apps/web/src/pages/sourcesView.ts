@@ -40,13 +40,14 @@ export function titleForFile(title: string, previous: string | null, next: strin
   return untouched ? fileTitle(next) : title;
 }
 
-/** The page of each step in order (ONB-04). Blocking gets its own page in M7b. */
+/** The page of each step in order (ONB-04). */
 const PAGES = [
   ["goal", "/onboarding/goal"],
   ["sources", "/onboarding/sources"],
   ["placement", "/onboarding/placement"],
   ["schedule", "/onboarding/schedule"],
-  ["blocking", "/onboarding/schedule"],
+  ["blocking", "/onboarding/blocking"],
+  ["sign", "/onboarding/sign"],
 ] as const;
 type StepPage = (typeof PAGES)[number][1];
 
