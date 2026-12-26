@@ -40,7 +40,10 @@ export function titleForFile(title: string, previous: string | null, next: strin
   return untouched ? fileTitle(next) : title;
 }
 
-/** Where a draft continues (ONB-04). Placement gets its own page in M6c. */
-export function stepPath(step: string): "/onboarding/goal" | "/onboarding/sources" {
+/** Where a draft continues (ONB-04). The schedule gets its own page in M7. */
+export function stepPath(
+  step: string,
+): "/onboarding/goal" | "/onboarding/sources" | "/onboarding/placement" {
+  if (step === "placement" || step === "schedule") return "/onboarding/placement";
   return step === "goal" ? "/onboarding/goal" : "/onboarding/sources";
 }

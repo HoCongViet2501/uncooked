@@ -83,6 +83,45 @@ const Sources = z.object({
 });
 /** State of onboarding step 3 (ONB-04). */
 export type SourcesView = z.output<typeof Sources>;
+const Outcome = z.object({
+  level: z.enum(["beginner", "intermediate", "advanced"]),
+  weakAreas: z.array(z.string()),
+});
+const Placement = z.object({
+  step: z.string(),
+  kind: z.enum(["quiz", "leetcode"]),
+  minutes: z.number(),
+  questions: z.number(),
+  /** The running test; the server never sends answers (CLAUDE.md rule 6). */
+  test: z
+    .union([
+      z.object({
+        id: z.string(),
+        secondsLeft: z.number(),
+        questions: z.array(z.object({ question: z.string(), options: z.array(z.string()) })),
+      }),
+      z.object({
+        id: z.string(),
+        secondsLeft: z.number(),
+        problem: z.object({ slug: z.string(), title: z.string() }),
+      }),
+    ])
+    .nullable(),
+  result: z
+    .union([
+      Outcome.extend({ correct: z.number(), total: z.number() }),
+      Outcome.extend({
+        solvedInTime: z.boolean(),
+        solved: z.object({ easy: z.number(), medium: z.number(), hard: z.number() }),
+      }),
+    ])
+    .nullable(),
+});
+/** State of onboarding step 4 (ONB-07 to ONB-10). */
+export type PlacementView = z.output<typeof Placement>;
+export type PlacementSubmit =
+  | { placementId: string; answers: (number | null)[] }
+  | { placementId: string; giveUp: boolean };
 const UploadResponse = z.object({
   materialId: z.string(),
   upload: z.object({ path: z.string(), token: z.string() }),
@@ -160,6 +199,10 @@ export function createApiClient(
     removeMaterial: (id: string) =>
       send("DELETE", `/onboarding/materials/${encodeURIComponent(id)}`, Sources),
     buildRoadmap: () => send("POST", "/onboarding/roadmap", Sources),
+    getPlacement: () => call("/onboarding/placement", Placement),
+    startPlacement: () => send("POST", "/onboarding/placement", Placement),
+    submitPlacement: (body: PlacementSubmit) =>
+      send("POST", "/onboarding/placement/submit", Placement, body),
   };
 }
 export type ApiClient = ReturnType<typeof createApiClient>;

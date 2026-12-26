@@ -61,7 +61,8 @@ export const vi = {
   "onboarding.goal.reviewTitle": "Xem lại mục tiêu",
   "onboarding.goal.reviewHint":
     "AI có thể hiểu sai. Lộ trình và task đều dựa vào đây. Sai thì sửa.",
-  "onboarding.goal.reviewRoadmap": "Lưu lại thì lộ trình hiện tại bị xóa, phải dựng lại.",
+  "onboarding.goal.reviewRoadmap":
+    "Lưu lại thì lộ trình và bài kiểm tra đầu vào bị xóa, phải làm lại.",
   "onboarding.goal.field.statement": "Mục tiêu",
   "onboarding.goal.field.metric": "Đo bằng",
   "onboarding.goal.field.target": "Phải đạt",
@@ -113,7 +114,8 @@ export const vi = {
   "onboarding.sources.roadmap.busy": "Đang dựng. Có thể mất tới một phút.",
   "onboarding.sources.roadmap.week": "Tuần {from}",
   "onboarding.sources.roadmap.weeks": "Tuần {from}–{to}",
-  "onboarding.sources.next": "Bước tiếp theo (bài kiểm tra đầu vào) đang được làm.",
+  "onboarding.sources.next": "Làm bài kiểm tra đầu vào",
+  "onboarding.sources.result": "Xem kết quả bài kiểm tra đầu vào",
   "onboarding.sources.need.leetcode": "tài khoản LeetCode",
   "onboarding.sources.need.github": "tài khoản GitHub",
   "onboarding.sources.need.codeforces": "tài khoản Codeforces",
@@ -141,6 +143,47 @@ export const vi = {
   "onboarding.sources.error.DRAFT_CHANGED": "Mục tiêu hoặc tài liệu vừa đổi. Dựng lại.",
   "onboarding.sources.error.AI_UNAVAILABLE": "AI đang quá tải. Vài phút nữa thử lại.",
   "onboarding.sources.error.UNKNOWN": "Có lỗi. Thử lại.",
+  "onboarding.placement.title": "Kiểm tra đầu vào",
+  "onboarding.placement.back": "Về nguồn và lộ trình",
+  "onboarding.placement.quizIntro":
+    "{questions} câu trắc nghiệm, {minutes} phút cho cả bài. Đồng hồ chạy từ lúc đề hiện ra. Hết giờ tự nộp.",
+  "onboarding.placement.leetcodeIntro":
+    "Một bài easy trên LeetCode, {minutes} phút. Đồng hồ chạy từ lúc đề hiện ra. Số bài đã giải của tài khoản cũng được tính.",
+  "onboarding.placement.honest":
+    "Không biết thì bỏ trống. Đoán bừa chỉ làm task sau này sai độ khó.",
+  "onboarding.placement.start": "Bắt đầu",
+  "onboarding.placement.busy": "Đang ra đề. Có thể mất tới một phút.",
+  "onboarding.placement.left": "Còn lại",
+  "onboarding.placement.timeUp": "Hết giờ.",
+  "onboarding.placement.blank": "{count} câu còn trống",
+  "onboarding.placement.submit": "Nộp bài",
+  "onboarding.placement.problemHint":
+    "Nộp bài trên LeetCode bằng tài khoản đã xác minh. Phải Accepted trước khi hết giờ.",
+  "onboarding.placement.giveUp": "Không giải được",
+  "onboarding.placement.check": "Đã Accepted, kiểm tra",
+  "onboarding.placement.finish": "Chốt kết quả",
+  "onboarding.placement.level": "Trình độ: {level}",
+  "onboarding.placement.level.beginner": "Cơ bản",
+  "onboarding.placement.level.intermediate": "Trung cấp",
+  "onboarding.placement.level.advanced": "Nâng cao",
+  "onboarding.placement.score": "Đúng {correct}/{total} câu.",
+  "onboarding.placement.solved": "Đã giải: {easy} easy, {medium} medium, {hard} hard.",
+  "onboarding.placement.inTime": "Bài kiểm tra: giải kịp giờ.",
+  "onboarding.placement.notInTime": "Bài kiểm tra: không giải kịp giờ, hạ một bậc.",
+  "onboarding.placement.weak": "Phần còn yếu:",
+  "onboarding.placement.next": "Bước tiếp theo (khung giờ) đang được làm.",
+  "onboarding.placement.error.PLACEMENT_EXPIRED":
+    "Quá giờ, bài không được nhận. Làm lại với đề mới.",
+  "onboarding.placement.error.PLACEMENT_CHANGED": "Đề này đã bị thay. Làm đề đang hiện.",
+  "onboarding.placement.error.NOT_SOLVED_YET":
+    "Chưa thấy Accepted cho bài này. Vừa nộp thì chờ một phút rồi kiểm tra lại.",
+  "onboarding.placement.error.DRAFT_CHANGED": "Mục tiêu hoặc nguồn vừa đổi. Bắt đầu lại.",
+  "onboarding.placement.error.LEETCODE_USER_NOT_FOUND":
+    "Không còn thấy tài khoản này trên LeetCode.",
+  "onboarding.placement.error.LEETCODE_UNAVAILABLE":
+    "LeetCode không trả lời. Vài phút nữa thử lại.",
+  "onboarding.placement.error.AI_UNAVAILABLE": "AI đang quá tải. Vài phút nữa thử lại.",
+  "onboarding.placement.error.UNKNOWN": "Có lỗi. Thử lại.",
 } as const;
 
 export type UiKey = keyof typeof vi;

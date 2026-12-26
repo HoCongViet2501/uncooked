@@ -79,10 +79,10 @@ describe("onboarding pages", () => {
     expect(html).toContain('value="2027-03-15"');
     expect(html).toContain("Chốt mục tiêu");
     expect(html).not.toContain("Giữ nguyên");
-    expect(html).not.toContain("lộ trình hiện tại bị xóa");
+    expect(html).not.toContain("lộ trình và bài kiểm tra đầu vào bị xóa");
     const again = review({ confirmed: true, hasRoadmap: true, error: "GOAL_INCOMPLETE" });
     expect(again).toContain("Giữ nguyên");
-    expect(again).toContain("lộ trình hiện tại bị xóa");
+    expect(again).toContain("lộ trình và bài kiểm tra đầu vào bị xóa");
     expect(again).toContain("không được để trống");
   });
 

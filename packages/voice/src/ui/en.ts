@@ -67,7 +67,8 @@ export const en: Record<UiKey, string> = {
   "onboarding.goal.reviewTitle": "Review the goal",
   "onboarding.goal.reviewHint":
     "The AI can misread. The roadmap and every task build on this. Fix what is wrong.",
-  "onboarding.goal.reviewRoadmap": "Saving removes the current roadmap. It has to be built again.",
+  "onboarding.goal.reviewRoadmap":
+    "Saving removes the roadmap and the placement test. Both have to be done again.",
   "onboarding.goal.field.statement": "Goal",
   "onboarding.goal.field.metric": "Measured by",
   "onboarding.goal.field.target": "Target",
@@ -119,7 +120,8 @@ export const en: Record<UiKey, string> = {
   "onboarding.sources.roadmap.busy": "Building. This can take up to a minute.",
   "onboarding.sources.roadmap.week": "Week {from}",
   "onboarding.sources.roadmap.weeks": "Weeks {from}–{to}",
-  "onboarding.sources.next": "The next step (placement test) is being built.",
+  "onboarding.sources.next": "Take the placement test",
+  "onboarding.sources.result": "See the placement result",
   "onboarding.sources.need.leetcode": "LeetCode account",
   "onboarding.sources.need.github": "GitHub account",
   "onboarding.sources.need.codeforces": "Codeforces account",
@@ -153,4 +155,44 @@ export const en: Record<UiKey, string> = {
   "onboarding.sources.error.DRAFT_CHANGED": "The goal or the material just changed. Build again.",
   "onboarding.sources.error.AI_UNAVAILABLE": "The AI is overloaded. Try again in a few minutes.",
   "onboarding.sources.error.UNKNOWN": "Something went wrong. Try again.",
+  "onboarding.placement.title": "Placement test",
+  "onboarding.placement.back": "Back to sources and roadmap",
+  "onboarding.placement.quizIntro":
+    "{questions} multiple-choice questions, {minutes} minutes in total. The clock starts when the questions appear. Time up means handed in.",
+  "onboarding.placement.leetcodeIntro":
+    "One easy LeetCode problem, {minutes} minutes. The clock starts when the problem appears. The solved problems of the account count too.",
+  "onboarding.placement.honest":
+    "Leave blank what you do not know. Guessing only makes later tasks the wrong difficulty.",
+  "onboarding.placement.start": "Start",
+  "onboarding.placement.busy": "Writing the questions. This can take up to a minute.",
+  "onboarding.placement.left": "Time left",
+  "onboarding.placement.timeUp": "Time is up.",
+  "onboarding.placement.blank": "{count} questions still blank",
+  "onboarding.placement.submit": "Hand in",
+  "onboarding.placement.problemHint":
+    "Submit on LeetCode with the verified account. It has to be Accepted before time runs out.",
+  "onboarding.placement.giveUp": "I cannot solve it",
+  "onboarding.placement.check": "Accepted, check it",
+  "onboarding.placement.finish": "Close the test",
+  "onboarding.placement.level": "Level: {level}",
+  "onboarding.placement.level.beginner": "Beginner",
+  "onboarding.placement.level.intermediate": "Intermediate",
+  "onboarding.placement.level.advanced": "Advanced",
+  "onboarding.placement.score": "{correct}/{total} correct.",
+  "onboarding.placement.solved": "Solved: {easy} easy, {medium} medium, {hard} hard.",
+  "onboarding.placement.inTime": "Test problem: solved in time.",
+  "onboarding.placement.notInTime": "Test problem: not solved in time, one level down.",
+  "onboarding.placement.weak": "Weak areas:",
+  "onboarding.placement.next": "The next step (time windows) is being built.",
+  "onboarding.placement.error.PLACEMENT_EXPIRED":
+    "Too late, the test was not accepted. Start again with new questions.",
+  "onboarding.placement.error.PLACEMENT_CHANGED": "This test was replaced. Take the one shown now.",
+  "onboarding.placement.error.NOT_SOLVED_YET":
+    "No Accepted submission for this problem yet. If you just submitted, wait a minute and check again.",
+  "onboarding.placement.error.DRAFT_CHANGED": "The goal or a source just changed. Start again.",
+  "onboarding.placement.error.LEETCODE_USER_NOT_FOUND": "LeetCode no longer has this account.",
+  "onboarding.placement.error.LEETCODE_UNAVAILABLE":
+    "LeetCode does not answer. Try again in a few minutes.",
+  "onboarding.placement.error.AI_UNAVAILABLE": "The AI is overloaded. Try again in a few minutes.",
+  "onboarding.placement.error.UNKNOWN": "Something went wrong. Try again.",
 };
