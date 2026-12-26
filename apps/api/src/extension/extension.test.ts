@@ -393,10 +393,8 @@ describe("POST /ext/sync: signals", () => {
     at: `2026-12-07T${at}:00.000Z`,
   });
   /** A session since 13:00; now is 13:10. */
-  function working(over: object = {}) {
-    const memory = setup(contract(), [
-      task({ status: "active", startedAt: "2026-12-07T13:00:00Z" }),
-    ]);
+  function working(over: object = {}, json = contract()) {
+    const memory = setup(json, [task({ status: "active", startedAt: "2026-12-07T13:00:00Z" })]);
     memory.db.sessions.push({
       id: S1,
       taskId: T1,
@@ -474,6 +472,19 @@ describe("POST /ext/sync: signals", () => {
     const { token } = await connect();
     await sync(token, { offTask: [visit(1, "13:05", "example.com")] });
     expect(db.violations).toEqual([]);
+    const added = {
+      id: "x1",
+      group: "blocking",
+      kind: "tighten",
+      ops: [{ op: "addDomain", list: "blacklist", domain: "new.com" }],
+      requestedAt: "2026-12-07T10:00:00+00:00",
+      effectiveAt: "2026-12-07T10:00:00+00:00",
+      appliedAt: null,
+      cancelledAt: null,
+    };
+    const later = working({}, contract({ changes: [added] })).db;
+    await sync(token, { offTask: [visit(2, "13:05", "new.com")] });
+    expect(later.violations).toHaveLength(1);
   });
 
   it("SIG-04: refuses what is no report, and too many", async () => {
@@ -520,7 +531,8 @@ describe("POST /ext/sync: signals", () => {
     });
     const { token } = await connect();
     expect((await sync(token)).json.snapshot.settled).toBeNull();
-    setup(contract({ days: [settled, day()] }));
+    const before = { ...settled, date: "2026-12-05", settledAt: "2026-12-05T17:05:00+00:00" };
+    setup(contract({ days: [before, settled, day()] }));
     expect((await sync(token)).json.snapshot.settled).toEqual({
       date: "2026-12-06",
       at: "2026-12-06T17:05:00.000Z",

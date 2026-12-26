@@ -137,8 +137,8 @@ export function createEngine(platform: Platform, alwaysAllow: string[]) {
     for (const host of hosts) {
       const hit = offTask(snapshot, alwaysAllow, host, at);
       if (hit === null) continue;
-      const same = [...s.offTask, ...found].filter((v) => v.sessionId === hit.sessionId);
-      if (!isRepeat(same, { domain: hit.domain, at })) found.push({ ...hit, at });
+      // Every sync drops the visits of a session that is over, so these are all of this one.
+      if (!isRepeat([...s.offTask, ...found], { ...hit, at })) found.push({ ...hit, at });
     }
     return found;
   }

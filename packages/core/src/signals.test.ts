@@ -196,6 +196,8 @@ describe("notices", () => {
 
   it("SIG-07: nothing to start: a session runs, no work is left, an emergency", () => {
     expect(kinds(snapshot(), at(1))).toEqual([]);
+    // The clock of the browser is behind by as long as the answer took.
+    expect(kinds(snapshot({ sessions: [session({ startedAt: at(2) })] }), at(1))).toEqual([]);
     expect(kinds(waiting({ sessions: [session({ endedAt: at(5) })] }), at(6))).toEqual([]);
     expect(kinds(waiting({ tasks: [] }), at(1))).toEqual([]);
     for (const min of [1, 14]) expect(kinds(waiting({ unlocks: [unlock] }), at(min))).toEqual([]);
@@ -230,7 +232,12 @@ describe("notices", () => {
     });
     const s = snapshot({
       sessions: [],
-      tasks: [won, failed, makeTask({ id: "c", isDebt: true, date: "2026-12-05" })],
+      tasks: [
+        won,
+        failed,
+        makeTask({ id: "c", isDebt: true, date: "2026-12-05" }),
+        makeTask({ id: "tomorrow", date: "2026-12-08" }),
+      ],
     });
     expect(notices(s, at(-1))).toEqual([
       { kind: "verdict", key: "verdict:a:1:pass", verdict: "pass", left: 2 },
