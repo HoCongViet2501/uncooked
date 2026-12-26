@@ -307,7 +307,9 @@ test("ending the contract opens everything at once and keeps the record", async 
   await page.fill("#phrase", "end contract");
   await button("End the contract").click();
   await page.waitForURL(`${APP}/app/record`);
-  await see("Contract abandoned");
+  // EXIT-01: ending it openly is no entry in the discipline record; the debts stay in the log.
+  await see("Unfinished when the shift ended");
+  await see("Nothing yet.");
   expect(sql(`select status from public.contracts where user_id = '${userId}'`)).toBe("terminated");
   expect(await blocked("listed.test")).toBe(false);
 });
@@ -348,7 +350,7 @@ test("removing the extension opens the last warning and ends the contract", asyn
   await see("Extension removed");
   await see("2 orders cooked");
   expect(page.url()).toBe(`${APP}/exit`);
-  expect(sql(`select status from public.contracts where user_id = '${userId}'`)).toBe("terminated");
+  expect(sql(`select status from public.contracts where user_id = '${userId}'`)).toBe("abandoned");
   // Two mails would mean that leaving is followed by more of them.
   await runCron("hourly");
   expect(outside.mails).toHaveLength(1);
