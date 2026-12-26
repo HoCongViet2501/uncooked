@@ -172,10 +172,18 @@ Chia làm **M6a** (`packages/ai`, hợp đồng nháp, chọn playbook, bước 
 
 - [x] Bước 1: cổng vào, nói rõ app căng (làm ở M5: `/` và `/setup`)
 - [x] Bước 2: chuẩn hóa mục tiêu qua `packages/ai` (Zod), hỏi lại khi mơ hồ (M6a)
-- [ ] Bước 3: kết nối LeetCode (xác minh qua `aboutMe` theo kết quả S1), GitHub; upload PDF → trích dàn ý; dựng lộ trình theo tuần (M6b)
+- [x] Bước 3: kết nối LeetCode (xác minh qua `aboutMe` theo kết quả S1), GitHub; upload PDF → trích dàn ý; dựng lộ trình theo tuần (M6b)
 - [ ] Bước 4: bài kiểm tra đầu vào theo `placement` của playbook, lưu thành `assessment` (M6c)
 
 **Ghi chú (kết quả M6a):** `packages/ai` có chuỗi dự phòng với timeout và chế độ `interactive`; hợp đồng nháp; `/onboarding` (chọn playbook) và `/onboarding/goal`; `ONB-01/02` trong core. Chạy tay với Gemini thật: Flash đang quá tải (121 giây hoặc 503), chế độ `interactive` chuyển sang Flash-Lite sau 20 giây. Flash-Lite đôi khi hiểu sai ý (ví dụ "8/10 điểm" thành "8/10 chương"); cân nhắc đưa Flash-Lite lên đầu cho bước tương tác hoặc thêm bước user xác nhận/sửa mục tiêu ở M6b.
+
+**Ghi chú (kết quả M6b):** user xem và sửa mục tiêu trước khi chốt (`ONB-03`); trang `/onboarding/sources` với LeetCode (mã trong `aboutMe`), GitHub, PDF và lộ trình theo tuần (`ONB-04` đến `ONB-06`). Đã chạy tay với Gemini, LeetCode và Supabase local: PDF hỏng, PDF 60 trang (26 giây), lộ trình 4 tuần (26 giây), đổi hướng thì file cũ bị xóa, username LeetCode không tồn tại, mã chưa có trong hồ sơ. **Chưa chạy tay:** liên kết GitHub (chưa có OAuth app) và xác minh LeetCode thành công (cần dán mã vào một tài khoản thật).
+
+**Chuyển sang sau:**
+
+- M7: quyết định user có được khai báo site đang bị chặn làm domain tài liệu hay không.
+- M9: API công khai của GitHub giới hạn 60 lượt/giờ theo IP, mà IP của Workers dùng chung; cân nhắc token phía server.
+- M15: đọc PDF có thể vượt giới hạn CPU của Workers gói free, chọn gói khi triển khai; dọn file mồ côi khi upload xong sau lúc bản nháp đã đổi.
 
 ---
 

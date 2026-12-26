@@ -31,6 +31,15 @@ export function splitDomains(text: string): string[] {
   return [...new Set(hosts)];
 }
 
+const MAX_TITLE = 120;
+const fileTitle = (name: string) => name.replace(/\.pdf$/i, "").slice(0, MAX_TITLE);
+
+/** Title after choosing a file: follows the file name unless the user typed their own. */
+export function titleForFile(title: string, previous: string | null, next: string): string {
+  const untouched = title === "" || (previous !== null && title === fileTitle(previous));
+  return untouched ? fileTitle(next) : title;
+}
+
 /** Where a draft continues (ONB-04). Placement gets its own page in M6c. */
 export function stepPath(step: string): "/onboarding/goal" | "/onboarding/sources" {
   return step === "goal" ? "/onboarding/goal" : "/onboarding/sources";

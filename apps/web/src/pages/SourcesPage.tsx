@@ -6,7 +6,7 @@ import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
 import { useI18n } from "../i18n/I18nProvider";
 import type { SourcesView } from "../lib/api";
-import { groupWeeks, splitDomains } from "./sourcesView";
+import { groupWeeks, splitDomains, titleForFile } from "./sourcesView";
 import { useAction } from "./useAction";
 
 export type UploadInput = { file: File; title: string; domains: string[] };
@@ -319,7 +319,7 @@ function MaterialsCard({
             onChange={(e) => {
               const next = e.target.files?.[0] ?? null;
               setFile(next);
-              if (next && title === "") setTitle(next.name.replace(/\.pdf$/i, "").slice(0, 120));
+              if (next) setTitle(titleForFile(title, file?.name ?? null, next.name));
             }}
           />
           <p className="text-neutral-500 text-xs">

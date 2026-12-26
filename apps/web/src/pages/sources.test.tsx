@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { I18nProvider } from "../i18n/I18nProvider";
 import type { SourcesView } from "../lib/api";
 import { SourcesPage } from "./SourcesPage";
-import { groupWeeks, splitDomains, stepPath } from "./sourcesView";
+import { groupWeeks, splitDomains, stepPath, titleForFile } from "./sourcesView";
 
 const noop = async () => {};
 const handlers = {
@@ -152,6 +152,13 @@ describe("sources view helpers", () => {
       "example.org",
     ]);
     expect(splitDomains("")).toEqual([]);
+  });
+
+  it("names the material after the chosen file until the user types a title", () => {
+    expect(titleForFile("", null, "Algebra.PDF")).toBe("Algebra");
+    expect(titleForFile("broken", "broken.pdf", "Algebra.pdf")).toBe("Algebra");
+    expect(titleForFile("My notes", "broken.pdf", "Algebra.pdf")).toBe("My notes");
+    expect(titleForFile("", null, `${"a".repeat(200)}.pdf`)).toHaveLength(120);
   });
 
   it("ONB-03, ONB-04: resumes at the page of the current step", () => {
