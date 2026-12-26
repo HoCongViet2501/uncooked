@@ -1,12 +1,16 @@
 # Uncooked — Rules spec
 
-> Nguồn sự thật cho `packages/core`. Phiên bản: **v3.12** · 27/12/2026
+> Nguồn sự thật cho `packages/core`. Phiên bản: **v3.13** · 27/12/2026
 
 **Cách dùng**
 
 - Mỗi luật có một ID (ví dụ `SETTLE-02`). **Mỗi ID phải có ít nhất một test, và tên test bắt đầu bằng ID đó.**
 - Khi code và spec lệch nhau: sửa spec trước (và ghi lý do vào `docs/decisions.md`), rồi mới sửa code.
 - Ví dụ trong file dùng múi giờ `Asia/Ho_Chi_Minh` (UTC+7, không có giờ mùa hè), trừ khi ghi khác.
+
+### Thay đổi ở v3.13
+
+- Mục 23 (`SIG-01` đến `SIG-10`): tab lạc đề trong phiên, heartbeat, thông báo trên máy, link khi gỡ extension.
 
 ### Thay đổi ở v3.12
 
@@ -724,3 +728,24 @@ Extension không có luật riêng: nó đưa bản chụp từ server vào `com
 | EXT-08 | Trạng thái chặn đổi, tab đang mở nằm trên domain vừa bị chặn | Áp dụng | Tab đó chuyển sang trang chặn |
 | EXT-09 | Một trang bị chặn | Hiện trang chặn | Trang chỉ biết domain, không biết URL (luật 9). Cho thấy lý do khóa, giờ hết khóa nếu có (còn nợ thì không có), số nợ, việc nên làm tiếp, phút giải trí đã dùng, và đường tới trang mở khẩn cấp |
 | EXT-10 | Tin nhắn gửi tới extension từ bên ngoài | Nhận | Chỉ nhận từ đúng origin của web app. Server từ chối mã thiết bị thì extension bỏ kết nối và gỡ rule |
+
+---
+
+## 23. Tín hiệu từ trình duyệt (`SIG`)
+
+Extension quan sát, core quyết định, server ghi. Không gửi tên trang hay domain lạ cho ai, kể cả LLM (luật 9, luật 11).
+
+Hằng số ở `EXTENSION`: `OFFTASK_REPEAT_MIN` = 5, `OFFTASK_BATCH` = 20, `NOTICE_FRESH_MIN` = 30, `DAY_NOTICE_HOURS` = 12.
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| SIG-01 | Đang trong phiên | Mở một domain | Lạc đề khi domain khớp một mục trong danh sách đen, không nằm trong `allowedDomains` của task, không phải domain luôn được mở, và không đang mở khẩn cấp. Domain lạ không bao giờ là lạc đề, kể cả ở chế độ danh sách trắng (bị chặn nhưng không tính). Chỉ ghi mục trong danh sách (`youtube.com`), không ghi domain thật (`m.youtube.com`) |
+| SIG-02 | Như trên | — | "Mở" là: tab chuyển tới domain đó, kể cả khi bị rule chặn đưa sang trang chặn; chuyển sang tab đang mở domain đó; hoặc vẫn đang xem nó khi hết mỗi phút. Tab do chính extension chuyển sang trang chặn, và trang chặn được tải lại, thì không tính |
+| SIG-03 | Một mục vừa bị tính | Mở lại trong vòng `OFFTASK_REPEAT_MIN` phút, cùng phiên | Không tính thêm, kể cả ở trình duyệt khác |
+| SIG-04 | Có lần lạc đề chưa gửi | Đồng bộ | Gửi kèm `/ext/sync`, mỗi lần có `id` riêng; mất mạng thì giữ lại, tối đa `OFFTASK_BATCH`. Server chỉ nhận khi phiên đó còn mở, `startedAt ≤ at`, và domain có trong danh sách đen của hợp đồng. Gửi lại cùng `id` không tính hai lần. `at` ở tương lai thì tính là lúc nhận |
+| SIG-05 | Vừa ghi một lần lạc đề | — | Đồng bộ ngay. Lần thứ `OFFTASK_VOID_THRESHOLD` hủy phiên (`SESS-05`), và xóa `started_at`, mã phiên của task |
+| SIG-06 | Extension đồng bộ | Server nhận | Đó là một heartbeat. Heartbeat trước đó là lần muộn nhất trong mọi trình duyệt của user, đọc trước khi ghi lần này; mất quá lâu thì ghi vi phạm theo `HB-05`. Chỉ xét ngày đã có kế hoạch |
+| SIG-07 | Có bản chụp của hợp đồng `active` | Mỗi phút và sau mỗi lần đồng bộ | Hiện các thông báo tới hạn, mỗi `key` một lần trên mỗi trình duyệt: vào khung giờ mà chưa có phiên (trước mốc nhắc của `SESS-02`), `REMIND_START`, `late_start`, `IDLE_REMIND`, lạc đề lần n, phiên bị hủy, nghiệm thu, hết ngày, phá sản. Không có task phải làm hoặc đang mở khẩn cấp thì không nhắc bắt đầu |
+| SIG-08 | Sự việc đã qua (trình duyệt vừa mở lại) | Như trên | Nghiệm thu và phiên bị hủy chỉ báo trong `NOTICE_FRESH_MIN` phút; hết ngày và phá sản trong `DAY_NOTICE_HOURS` giờ. Ngày không có quota thì không báo hết ngày. Vừa phá sản thì chỉ báo phá sản |
+| SIG-09 | Kết nối (`EXT-01`) | — | Trình duyệt nhận thêm một mã chỉ dùng để gỡ, cũng chỉ lưu bản băm. Extension đặt trang mở khi bị gỡ là `/exit` kèm mã ở phần sau dấu `#` (không gửi lên server web). Không có hợp đồng `active` hoặc mất kết nối thì bỏ trang đó (`EXIT-04`) |
+| SIG-10 | Hợp đồng `active`, web mở trên Chrome máy tính | Không thấy extension, hoặc extension chưa được chạy ẩn danh | Web báo ngay trên mọi trang, kèm hậu quả là mất heartbeat thành vi phạm. Trình duyệt không cài được extension thì không báo |
