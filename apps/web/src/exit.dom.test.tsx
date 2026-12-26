@@ -202,12 +202,13 @@ describe("the page that opens when the extension is removed", () => {
     await vi.waitFor(() => expect(location.hash).toBe(""));
     expect(location.pathname).toBe("/exit");
     expect(text()).toContain(NUMBERS);
+    // Whoever is signed in goes on without the contract.
+    await vi.waitFor(() => expect(sent("GET /me")).toHaveLength(2));
     window.dispatchEvent(new Event("visibilitychange"));
+    window.dispatchEvent(new Event("offline"));
     window.dispatchEvent(new Event("online"));
     await settle();
     expect(sent("POST /exit")).toHaveLength(1);
-    // Whoever is signed in goes on without the contract.
-    expect(sent("GET /me").length).toBeGreaterThan(1);
   });
 
   it("OUT-05: works for somebody who is signed out", async () => {
@@ -268,5 +269,16 @@ describe("the page that opens when the extension is removed", () => {
     page.open(`/exit#t=${TOKEN}`);
     await see("The first answer was lost", 4000);
     expect(text()).not.toContain("Nothing to end here.");
+  });
+
+  it("OUT-05: a request that never arrived: the next one has the real answer", async () => {
+    let first = true;
+    answers["POST /exit"] = () => {
+      if (!first) return json({ result: "ended", facts: FACTS });
+      first = false;
+      throw new TypeError("Failed to fetch");
+    };
+    page.open(`/exit#t=${TOKEN}`);
+    await see(NUMBERS, 4000);
   });
 });
