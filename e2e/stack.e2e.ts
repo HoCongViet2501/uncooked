@@ -192,7 +192,7 @@ test("onboarding: from a goal to a signed contract", async () => {
   await button("Check the code").waitFor();
   await button("Check the code").click();
   await see("The code is not in the profile yet.");
-  outside.aboutMe = `hello ${sql(`select code from public.connections where user_id = '${userId}'`)}`;
+  outside.aboutMe = `hello ${await page.locator("code").textContent()}`;
   await button("Check the code").click();
   await see(`Verified: ${LEETCODE}`);
   await button("Build the roadmap").click();
