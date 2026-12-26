@@ -1,5 +1,4 @@
 import { EMAIL } from "@repo/config";
-import { exitFacts } from "@repo/core";
 import { lastWarningEmail } from "@repo/voice";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Mail, SendResult } from "../email/resend";
@@ -7,13 +6,15 @@ import { type OutboxStore, parseOutbox } from "./outbox-store";
 import { sendEmails } from "./send-emails";
 
 const NOW = "2026-12-10T13:07:00.000Z";
-const ENDED = "2026-12-10T12:07:00.000Z";
 const work = {
-  signedAt: "2026-10-01T03:00:00+00:00",
+  signedAt: "2026-12-01T12:07:00+00:00",
   streak: 6,
   passed: 9,
   debts: 2,
-  sessions: [],
+  // Still open when the contract ended; an hour later it would count for more.
+  sessions: [
+    { startedAt: "2026-12-10T11:57:00+00:00", endedAt: null, timeboxMin: 45, active: true },
+  ],
 };
 /** As claim_emails gives it. */
 const row = (id: string, over: object = {}, contract: object | null = {}) => ({
@@ -28,6 +29,7 @@ const row = (id: string, over: object = {}, contract: object | null = {}) => ({
     work,
     ...contract,
   },
+  signedAgain: false,
   ...over,
 });
 
@@ -75,7 +77,7 @@ describe("sending mail", () => {
   it("HB-02, OUT-07: the last warning of a contract that ended, with its numbers of that day", async () => {
     rows = [row("m1"), row("m2", { locale: "en" })];
     expect(await run()).toBe(2);
-    const facts = exitFacts({ ...work, signedAt: "2026-10-01T03:00:00.000Z" }, ENDED);
+    const facts = { days: 9, minutes: 10, passed: 9, debts: 2, streak: 6 };
     expect(sent).toEqual([
       { id: "m1", to: "m1@b.example", ...lastWarningEmail("vi", facts) },
       { id: "m2", to: "m2@b.example", ...lastWarningEmail("en", facts) },
@@ -94,11 +96,17 @@ describe("sending mail", () => {
       row("nobody", { to: null }),
       row("orphan", {}, null),
       row("unknown", { kind: "PRAISE" }, { status: "active" }),
+      // Never tell somebody who works under a contract that it is over.
+      row("active", {}, { status: "active" }),
+      row("again", { signedAgain: true }),
     ];
     await run();
     expect(sent).toEqual([]);
     expect(finished[0]).toEqual(
-      ["over", "nobody", "orphan", "unknown"].map((id) => ({ id, status: "suppressed" })),
+      ["over", "nobody", "orphan", "unknown", "active", "again"].map((id) => ({
+        id,
+        status: "suppressed",
+      })),
     );
   });
 

@@ -44,7 +44,8 @@ export function resendMailer(options: {
     const name = Refusal.safeParse(await answer.json().catch(() => null)).data?.name;
     const reason = name === undefined ? `${status}` : `${status} ${name}`;
     // The key, the sender or the quota: the same for every mail.
-    if (status === 401 || status === 403 || status === 429) return { outcome: "stop", reason };
+    if ([401, 403, 429].includes(status) || name === "invalid_from_address")
+      return { outcome: "stop", reason };
     if (status >= 500 || name === "concurrent_idempotent_requests")
       return { outcome: "later", reason };
     return { outcome: "refused", reason };

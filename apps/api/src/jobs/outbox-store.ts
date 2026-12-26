@@ -12,6 +12,8 @@ const Row = z.object({
   locale: z.enum(LOCALES),
   /** Null if the user never confirmed the address. */
   to: z.string().nullable(),
+  /** The user works under another contract by now. */
+  signedAgain: z.boolean(),
   contract: Life.extend({ work: Work }).nullable(),
 });
 export type DueMail = z.output<typeof Row>;

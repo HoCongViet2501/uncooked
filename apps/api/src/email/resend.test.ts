@@ -58,6 +58,7 @@ describe("Resend", () => {
     [429, "monthly_quota_exceeded", "stop"],
     [401, "missing_api_key", "stop"],
     [403, "validation_error", "stop"],
+    [422, "invalid_from_address", "stop"],
     [400, "validation_error", "refused"],
     [409, "invalid_idempotent_request", "refused"],
     [422, "missing_required_field", "refused"],

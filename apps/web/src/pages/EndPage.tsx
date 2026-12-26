@@ -1,4 +1,4 @@
-import { RULES } from "@repo/config";
+import { LOCALES, RULES } from "@repo/config";
 import { isExitPhrase } from "@repo/core";
 import { exitPhrase, lastWarning, type UiKey } from "@repo/voice";
 import { type ReactNode, useState } from "react";
@@ -12,14 +12,15 @@ import { useAction } from "./useAction";
 
 type Props = {
   facts: ExitFactsView;
-  /** Throws ApiError; the page explains it. */
+  /** Throws ApiError; the page explains it. A contract that is over already is no error. */
   onEnd: (phrase: string) => Promise<void>;
   contractLink: (className: string, children: ReactNode) => ReactNode;
 };
 
-const ERRORS = ["PHRASE_MISMATCH", "NO_CONTRACT", "TRY_AGAIN"] as const;
+const ERRORS = ["PHRASE_MISMATCH", "TRY_AGAIN"] as const;
+/** Without an answer it may well have ended. */
 const errorKey = (code: string): UiKey =>
-  `end.error.${ERRORS.find((e) => e === code) ?? "TRY_AGAIN"}`;
+  `end.error.${ERRORS.find((e) => e === code) ?? "UNKNOWN"}`;
 
 /** Plan §15, OUT-01, OUT-02: the last warning, then the phrase that ends the contract. */
 export function EndPage({ facts, onEnd, contractLink }: Props) {
@@ -65,7 +66,7 @@ export function EndPage({ facts, onEnd, contractLink }: Props) {
           <Button
             type="submit"
             className="self-end"
-            disabled={busy || !isExitPhrase(typed, [phrase])}
+            disabled={busy || !isExitPhrase(typed, LOCALES.map(exitPhrase))}
           >
             {t("end.submit")}
           </Button>

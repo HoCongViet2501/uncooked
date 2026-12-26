@@ -16,6 +16,12 @@ Short log of decisions: date, decision, reason. Newest first.
 | `EMAIL_API_KEY` and `EMAIL_FROM` are optional; without both nothing is sent | No account exists yet. Without a verified domain Resend only delivers to the account owner's own address |
 | Email goes out in the hourly run, after the watchdog, at most 10 per run | The five-minute run has no subrequests left on the free plan |
 | No limit on tries, only on age: 23 hours (`OUT-09`, `OUT-10`) | The free quota resets once a day. The provider remembers an idempotency key for 24 hours |
+| Review: a browser that goes while another one stays also raises the revision (`OUT-03`) | Two browsers removed at the same moment each saw the other one, and the contract went on without any |
+| Review: no last warning to a user who signed again meanwhile (`OUT-07`) | "The contract is over" would be read as the new one |
+| Review: a lost answer is shown as unknown, not as failed | Ending is stored before the answer; "not ended" would often be false |
+| Review: the last warning says "said once" only when it is final | The page before ending can be opened as often as one likes |
+| A browser that was removed offline still counts as another browser for 72 hours; left as it is | Nobody can tell it from one that is switched off. The page names when it last reported |
+| A mail that hits the provider's per-second limit waits an hour | Mails go out one by one, so 10 a second is hardly reached |
 | The address comes from `auth.users` through one small `security definer` function, and only if it is confirmed | Nothing copies addresses into our tables, and nobody gets mail because someone else typed their address |
 
 ## 2026-12-27 — M13b contract pages (provisional, taken during the overnight run)

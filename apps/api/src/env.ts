@@ -15,7 +15,9 @@ const Env = z.object({
   GITHUB_TOKEN: optional(z.string()),
   /** Optional, both or none: without them no email is sent (OUT-07). */
   EMAIL_API_KEY: optional(z.string()),
-  EMAIL_FROM: optional(z.string().regex(/^[^\r\n]+@[^\r\n]+$/)),
+  EMAIL_FROM: optional(
+    z.string().regex(/^([^\s<>@]+@[^\s<>@]+|[^<>\r\n]+ <[^\s<>@]+@[^\s<>@]+>)$/),
+  ),
   // Compared with the Origin header, so keep only scheme://host:port (no trailing slash).
   APP_ORIGIN: z.url().transform((url) => new URL(url).origin),
 });

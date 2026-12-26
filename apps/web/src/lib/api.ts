@@ -260,7 +260,7 @@ export type ExitFactsView = z.output<typeof ExitFacts>;
 const Leave = z.discriminatedUnion("result", [
   z.object({ result: z.literal("ended"), facts: ExitFacts }),
   /** Another browser still works under the contract. */
-  z.object({ result: z.literal("kept") }),
+  z.object({ result: z.literal("kept"), otherSeenAt: z.string() }),
   z.object({ result: z.literal("none") }),
 ]);
 /** What removing the extension did (EXIT-02, EXIT-05). */

@@ -68,9 +68,10 @@ export function leaveRoutes({ exits, tasks: { now, emit } }: ExitDeps) {
         { tokenValid: true, otherSeenAt },
         at,
       );
-      const ends = state.contract.status !== life.status;
-      if (await exits.end(ends ? { id, revision, ...state } : null, hash)) {
-        if (!ends) return c.json({ result: "kept" });
+      // Also when the contract goes on: then nobody else can decide on what was read here, so of two
+      // browsers that go at the same moment the second one ends it (OUT-03).
+      if (await exits.end({ id, revision, ...state }, hash)) {
+        if (state.contract.status === life.status) return c.json({ result: "kept", otherSeenAt });
         emit(id, events);
         return c.json({ result: "ended", facts: exitFacts(work, at) });
       }

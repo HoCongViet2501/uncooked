@@ -35,6 +35,8 @@ describe("env", () => {
       "Chef <c@x.example>",
     );
     expect(() => parseEnv({ ...env, EMAIL_FROM: "c@x.example\nBcc: d@x.example" })).toThrow();
-    expect(() => parseEnv({ ...env, EMAIL_FROM: "chef" })).toThrow();
+    expect(parseEnv({ ...env, EMAIL_FROM: "c@x.example" }).EMAIL_FROM).toBe("c@x.example");
+    for (const wrong of ["chef", "Chef c@x.example", "Chef <c@x.example", "<c@x>, <d@x.example>"])
+      expect(() => parseEnv({ ...env, EMAIL_FROM: wrong })).toThrow();
   });
 });

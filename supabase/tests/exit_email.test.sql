@@ -56,25 +56,34 @@ select is(public.load_exit(null, null, '2040-01-05T12:00Z', 30), null, 'nor nobo
 select is(pg_temp.at(null, 'bye-e4-a') -> 'contract', 'null'::jsonb, 'EXIT-05: a token without an active contract');
 
 create function pg_temp.leave(k text, p_revision integer, p_status text, p_hash text, p_discipline jsonb default '[]') returns boolean language sql as $$
-  select public.end_contract(case when k is not null then pg_temp.c(k) end, p_revision, p_status::public.contract_status, '2040-01-05T12:00Z', p_discipline, p_hash) $$;
+  select public.end_contract(case when k is not null then pg_temp.c(k) end, p_revision, p_status::public.contract_status, case when p_status <> 'active' then '2040-01-05T12:00Z'::timestamptz end, p_discipline, p_hash) $$;
 select is(pg_temp.leave('e1', 5, 'terminated', null), false, 'OUT-03: refused if the contract changed');
 select is(pg_temp.leave('e1', 5, 'abandoned', 'bye-e1-a'), false, 'OUT-03: also with a token');
 select is(pg_temp.leave('e1', 0, 'abandoned', 'bye-e2-a'), false, 'the token of somebody else ends nothing');
 select is(pg_temp.leave('e1', 0, 'draft', null), false, 'a contract cannot go anywhere else');
+select is(pg_temp.leave('e1', 0, 'active', null), false, 'and staying is something for a token only');
 select is((select count(*)::int from public.devices where uninstall_token_hash like 'bye-e%'), 4, 'OUT-03: and no token was used up');
-select is(pg_temp.leave(null, null, null, 'bye-e1-a'), true, 'OUT-04: a browser is forgotten, the contract stays');
+select is(pg_temp.leave('e1', 0, 'active', 'bye-e1-a'), true, 'OUT-04: a browser is forgotten, the contract stays');
+select is(pg_temp.leave('e1', 0, 'active', 'bye-e1-b'), false, 'OUT-03: another browser that decided before that has to decide again');
 select is((select count(*)::int from public.devices where token_hash = 'e1-a' or uninstall_token_hash = 'bye-e1-a'), 0, 'OUT-04: with both its tokens');
 select is(pg_temp.leave(null, null, null, 'bye-e1-a'), false, 'EXIT-05: once');
+select is(pg_temp.leave(null, null, null, 'bye-e4-a'), true, 'OUT-04: also a browser without a contract');
 select is(pg_temp.leave(null, null, null, null), false, 'nothing to do is not a success');
-select is((select status::text from public.contracts where id = pg_temp.c('e1')), 'active', 'OUT-04: still active');
-select is(pg_temp.leave('e1', 0, 'abandoned', 'bye-e1-b', '[{"kind": "abandoned", "at": "2040-01-05T12:00Z"}]'), true, 'EXIT-02: given up');
+select results_eq($$ select status::text, last_warning_sent_at from public.contracts where id = pg_temp.c('e1') $$, $$ values ('active', null::timestamptz) $$, 'OUT-04: still active, nobody was warned');
+select is(pg_temp.leave('e1', 1, 'abandoned', 'bye-e1-b', '[{"kind": "abandoned", "at": "2040-01-05T12:00Z"}]'), true, 'EXIT-02: given up');
 select results_eq($$ select c.status::text, c.last_warning_sent_at, c.revision, r.kind::text, r.at from public.contracts c
     join public.discipline_records r on r.user_id = c.user_id where c.id = pg_temp.c('e1') $$,
-  $$ values ('abandoned', '2040-01-05T12:00Z'::timestamptz, 1, 'abandoned', '2040-01-05T12:00Z'::timestamptz) $$, 'OUT-03: status, warning and record');
+  $$ values ('abandoned', '2040-01-05T12:00Z'::timestamptz, 2, 'abandoned', '2040-01-05T12:00Z'::timestamptz) $$, 'OUT-03: status, warning and record');
 select is((select count(*)::int from public.notifications where contract_id = pg_temp.c('e1')), 0, 'EXIT-02: no mail');
 select is(pg_temp.leave('e2', 0, 'terminated', null), true, 'EXIT-01: ended in the app');
 select is(pg_temp.leave('e2', 1, 'terminated', null), false, 'once');
 select is((select count(*)::int from public.discipline_records where user_id = pg_temp.u('e2')), 0, 'EXIT-01: leaves no record');
+
+-- OUT-02: a lock belongs to the user, so signing again does not escape it. e2 signs again.
+insert into public.lockdowns (user_id, kind, starts_at, ends_at) values (pg_temp.u('e2'), 'bankrupt', '2040-01-05T00:00Z', '2040-01-07T00:00Z');
+insert into public.contracts (id, user_id, playbook_slug, playbook_version, goal, deadline, commitment_sentence, tasks_per_hour, budget_min, block_mode, status, signed_at)
+  values (pg_temp.c('e9'), pg_temp.u('e2'), 'dev-leetcode', 1, '{}', '2040-03-31', 'x', 1.5, 60, 'blacklist', 'active', '2040-01-05T13:00Z');
+select is(jsonb_array_length(public.load_locks(pg_temp.u('e2'), null, '2040-01-05T13:00Z') -> 'lockdowns'), 1, 'OUT-02: the lock holds under the next contract');
 
 -- OUT-07 to OUT-10: the outbox.
 insert into public.notifications (id, user_id, contract_id, kind, channel, created_at, tried_at, status) values
@@ -83,7 +92,8 @@ insert into public.notifications (id, user_id, contract_id, kind, channel, creat
   ('70000000-0000-0000-0000-0000000000e5', pg_temp.u('e4'), null, 'OTHER', 'email', '2040-01-04T11:00Z', null, 'pending'),
   ('70000000-0000-0000-0000-0000000000e6', pg_temp.u('e4'), null, 'OTHER', 'email', '2040-01-05T11:00Z', '2040-01-05T11:31Z', 'pending'),
   ('70000000-0000-0000-0000-0000000000e7', pg_temp.u('e4'), null, 'OTHER', 'email', '2040-01-05T11:00Z', '2040-01-05T11:29Z', 'pending'),
-  ('70000000-0000-0000-0000-0000000000e8', pg_temp.u('e4'), null, 'OTHER', 'email', '2040-01-05T11:00Z', null, 'sent');
+  ('70000000-0000-0000-0000-0000000000e8', pg_temp.u('e4'), null, 'OTHER', 'email', '2040-01-05T11:00Z', null, 'sent'),
+  ('70000000-0000-0000-0000-0000000000e9', pg_temp.u('e2'), pg_temp.c('e2'), 'LAST_WARNING', 'email', '2040-01-05T10:09Z', null, 'pending');
 insert into public.tasks (contract_id, user_id, date, task_type, title, timebox_min, status, passed_at) values
   (pg_temp.c('e4'), pg_temp.u('e4'), '2039-12-06', 'lc_solve', 'just in', 30, 'passed', '2039-12-06T11:00Z'),
   (pg_temp.c('e4'), pg_temp.u('e4'), '2039-12-06', 'lc_solve', 'too old', 30, 'passed', '2039-12-06T10:00Z');
@@ -96,15 +106,16 @@ set local role service_role;
 create temporary table taken as select x from jsonb_array_elements(public.claim_emails('2040-01-05T12:00Z', '2040-01-04T13:00Z',
   '2040-01-05T11:30Z', 30, 1000)) x where x ->> 'id' like '70000000-%e_';
 reset role;
-select results_eq($$ select right(x ->> 'id', 2), x ->> 'kind', x ->> 'locale', x ->> 'to', x -> 'contract' ->> 'status', x -> 'contract' -> 'work' ->> 'passed' from taken order by 1 $$,
-  $$ values ('e3', 'LAST_WARNING', 'vi', null::text, 'abandoned', '0'), ('e4', 'LAST_WARNING', 'en', 'e4@exit.local', 'abandoned', '1'), ('e7', 'OTHER', 'en', 'e4@exit.local', null, null) $$,
+select results_eq($$ select right(x ->> 'id', 2), x ->> 'kind', x ->> 'locale', x ->> 'to', x -> 'contract' ->> 'status', x -> 'contract' -> 'work' ->> 'passed', (x ->> 'signedAgain')::boolean from taken order by 1 $$,
+  $$ values ('e3', 'LAST_WARNING', 'vi', null::text, 'abandoned', '0', false), ('e4', 'LAST_WARNING', 'en', 'e4@exit.local', 'abandoned', '1', false),
+    ('e7', 'OTHER', 'en', 'e4@exit.local', null, null, false), ('e9', 'LAST_WARNING', 'vi', 'e2@exit.local', 'terminated', '1', true) $$,
   'OUT-07: confirmed addresses only; the numbers of the day it ended (OUT-10); OUT-08: not what is being tried');
 select is((select status::text from public.notifications where id = '70000000-0000-0000-0000-0000000000e5'), 'suppressed', 'OUT-09: too old');
 select is_empty($$ select * from pg_temp.claim(1000) x where x ->> 'id' like '70000000-%e_' $$, 'OUT-07: taken once');
 select lives_ok($$ select public.finish_emails('[{"id": "70000000-0000-0000-0000-0000000000e3", "status": "suppressed"},
   {"id": "70000000-0000-0000-0000-0000000000e4", "status": "sent"}, {"id": "70000000-0000-0000-0000-0000000000e8", "status": "failed"}]', '2040-01-05T12:01Z') $$, 'how it went');
 select results_eq($$ select right(id::text, 2), status::text, sent_at from public.notifications where id::text like '70000000-%e_' order by 1 $$,
-  $$ values ('e3', 'suppressed', null::timestamptz), ('e4', 'sent', '2040-01-05T12:01Z'), ('e5', 'suppressed', null), ('e6', 'pending', null), ('e7', 'pending', null), ('e8', 'sent', null) $$,
+  $$ values ('e3', 'suppressed', null::timestamptz), ('e4', 'sent', '2040-01-05T12:01Z'), ('e5', 'suppressed', null), ('e6', 'pending', null), ('e7', 'pending', null), ('e8', 'sent', null), ('e9', 'pending', null) $$,
   'OUT-08: what is not named stays pending; what was sent stays sent');
 
 -- Only apps/api calls these.

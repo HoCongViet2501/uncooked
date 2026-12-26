@@ -49,7 +49,7 @@ export type ExitStore = {
   byToken(tokenHash: string, now: Instant): Promise<LoadedExit | null>;
   /**
    * All or nothing: false if the contract changed or the token was used. With a token its browser is
-   * forgotten; without `change` nothing else happens (OUT-04).
+   * forgotten (OUT-04); `change` is null if there is no contract, and may leave one active.
    */
   end(change: ContractEnd | null, tokenHash: string | null): Promise<boolean>;
 };

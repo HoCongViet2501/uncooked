@@ -70,7 +70,8 @@ begin
   end if;
   update public.contracts c set status = p_status, last_warning_sent_at = p_warned_at, revision = c.revision + 1
     where c.id = p_contract_id and c.status = 'active' and c.revision = p_revision
-      and p_status in ('terminated', 'abandoned') and (v_user is null or c.user_id = v_user)
+      -- Active: another browser goes on. The new revision makes whoever decided meanwhile decide again.
+      and (p_status in ('terminated', 'abandoned') or (p_status = 'active' and p_token_hash is not null)) and (v_user is null or c.user_id = v_user)
     returning c.user_id into v_user;
   if not found then
     -- Undoes the update above as well: a token is only used up together with what it does.
@@ -84,9 +85,8 @@ exception when no_data_found then
 end
 $$;
 
--- The one place that reads addresses, and only those that their owner confirmed (OUT-07). It is in the
--- schema that no client and no API can use, like the other security definer function. In the schema that no
--- client and no API can use, like the other security definer function.
+-- The one place that reads addresses, and only those that their owner confirmed (OUT-07). It is in
+-- the schema that no client and no API can use, like the other security definer function.
 create function private.confirmed_email(p_user_id uuid) returns text
 language sql
 stable
@@ -116,6 +116,7 @@ begin
   )
   select coalesce(jsonb_agg(jsonb_build_object('id', k.id, 'kind', k.kind, 'locale', p.locale,
       'to', private.confirmed_email(k.user_id),
+      'signedAgain', exists (select 1 from public.contracts a where a.user_id = k.user_id and a.status = 'active'),
       'contract', case when c.id is not null then jsonb_build_object('status', c.status, 'signedAt', c.signed_at,
         'lastWarningSentAt', c.last_warning_sent_at,
         -- As it was when it ended, so that a second try is the same mail (OUT-10).

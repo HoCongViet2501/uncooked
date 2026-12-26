@@ -7,10 +7,10 @@ const FACTS = { days: 30, minutes: 41 * 60 + 20, passed: 87, debts: 3, streak: 6
 describe("last warning", () => {
   it("OUT-01: says the numbers and what ending costs, in both languages", () => {
     expect(lastWarning("vi", FACTS, "before")).toBe(
-      "30 ngày: 41 giờ đứng bếp, 87 order chín, nợ 3. Tắt bếp là kết thúc hợp đồng và xóa streak 6 ngày. Không nhắc lại.",
+      "30 ngày: 41 giờ đứng bếp, 87 order chín, nợ 3. Tắt bếp là kết thúc hợp đồng và xóa streak 6 ngày.",
     );
     expect(lastWarning("en", FACTS, "before")).toBe(
-      "30 days: 41 hours at the stove, 87 orders cooked, 3 owed. Turning off the stove ends the contract and wipes a streak of 6 days. This is said once.",
+      "30 days: 41 hours at the stove, 87 orders cooked, 3 owed. Turning off the stove ends the contract and wipes a streak of 6 days.",
     );
   });
 
@@ -23,7 +23,7 @@ describe("last warning", () => {
   it("OUT-01: no streak is not mentioned; less than an hour is in minutes; one is not plural", () => {
     const little = { days: 1, minutes: 59, passed: 1, debts: 0, streak: 0 };
     expect(lastWarning("vi", little, "before")).toBe(
-      "1 ngày: 59 phút đứng bếp, 1 order chín, nợ 0. Tắt bếp là kết thúc hợp đồng. Không nhắc lại.",
+      "1 ngày: 59 phút đứng bếp, 1 order chín, nợ 0. Tắt bếp là kết thúc hợp đồng.",
     );
     expect(lastWarning("en", little, "after")).toBe(
       "1 day: 59 minutes at the stove, 1 order cooked, 0 owed. The stove is off: the contract is over. This is said once.",

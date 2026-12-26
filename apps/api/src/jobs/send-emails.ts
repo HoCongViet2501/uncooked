@@ -11,9 +11,12 @@ export type EmailDeps = {
 };
 
 /** Null if it may not or cannot be sent (EXIT-04, OUT-07). */
-function mailFor({ id, kind, locale, to, contract }: DueMail, now: Instant): Mail | null {
+function mailFor(due: DueMail, now: Instant): Mail | null {
+  const { id, kind, locale, to, contract, signedAgain } = due;
   if (to === null || contract === null || !canSend(contract, kind)) return null;
   if (kind !== "LAST_WARNING") return null;
+  // Never tell somebody who works under a contract that it is over.
+  if (contract.status === "active" || signedAgain) return null;
   const facts = exitFacts(contract.work, contract.lastWarningSentAt ?? now);
   return { id, to, ...lastWarningEmail(locale, facts) };
 }

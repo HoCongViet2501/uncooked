@@ -20,6 +20,9 @@ function Guard() {
     if (profileLocale !== locale) setLocale(profileLocale);
   }, [profileLocale, locale, setLocale]);
 
+  // For whoever just removed the extension: it needs no profile, and nothing may take its place
+  // while it shows the one last warning (EXIT-02).
+  if (pathname === "/exit") return <Outlet />;
   if (session === undefined) return <p className="p-6 text-neutral-500">{t("common.loading")}</p>;
   if (meFailed && session !== null) return <ErrorScreen onRetry={refreshMe} onSignOut={signOut} />;
   const target = routeFor(pathname, {

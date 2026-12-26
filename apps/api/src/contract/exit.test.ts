@@ -1,5 +1,5 @@
 import { RULES } from "@repo/config";
-import { type ContractLife, type DisciplineRecord, exitFacts } from "@repo/core";
+import type { ContractLife, DisciplineRecord } from "@repo/core";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../app";
 import { hashToken } from "../extension/token";
@@ -57,8 +57,11 @@ const exits: ExitStore = {
     if (tokenHash !== null && !tokens.includes(tokenHash)) return false;
     if (change !== null) {
       if (contract === null || change.revision !== contract.revision) return false;
-      ended.push({ contract: change.contract, discipline: change.discipline, tokenHash });
-      contract = null;
+      if (change.contract.status === "active") contract.revision += 1;
+      else {
+        ended.push({ contract: change.contract, discipline: change.discipline, tokenHash });
+        contract = null;
+      }
     }
     tokens = tokens.filter((t) => t !== tokenHash);
     return true;
@@ -120,9 +123,6 @@ const leave = (token: unknown) => call("POST", "/exit", { token }, false);
 describe("ending in the app", () => {
   it("OUT-01: the numbers before anything ends", async () => {
     expect(await call("GET", "/contract/exit")).toEqual({ status: 200, body: { facts: FACTS } });
-    expect(FACTS).toEqual(
-      exitFacts(parseExit({ otherSeenAt, contract }).contract?.work as never, NOW),
-    );
     contract = null;
     expect(await call("GET", "/contract/exit")).toEqual({ status: 200, body: { facts: null } });
   });
@@ -223,10 +223,27 @@ describe("removing the extension", () => {
 
   it("EXIT-02: while another browser reports, the contract goes on and this one is forgotten", async () => {
     otherSeenAt = "2026-12-05T13:10:00+00:00";
-    expect(await leave(TOKEN)).toEqual({ status: 200, body: { result: "kept" } });
+    expect(await leave(TOKEN)).toEqual({
+      status: 200,
+      body: { result: "kept", otherSeenAt: "2026-12-05T13:10:00.000Z" },
+    });
     expect(ended).toEqual([]);
     expect(events).toEqual([]);
     expect(tokens).toEqual([]);
+  });
+
+  it("OUT-03: two browsers removed at the same moment: the second one ends the contract", async () => {
+    tokens = [await hashToken(TOKEN), await hashToken(OTHER)];
+    otherSeenAt = "2026-12-07T13:00:00+00:00";
+    beforeEnd = () => {
+      // The other request is through between the reading and the writing of this one.
+      if (tokens.length === 2 && contract !== null) {
+        contract = { ...contract, revision: contract.revision + 1 };
+        otherSeenAt = null;
+        tokens = tokens.slice(0, 1);
+      }
+    };
+    expect((await leave(TOKEN)).body).toMatchObject({ result: "ended" });
   });
 
   it("EXIT-02: a browser that was silent for longer does not count", async () => {

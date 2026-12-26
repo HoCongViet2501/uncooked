@@ -50,7 +50,9 @@ const TEXTS: Record<Locale, Texts> = {
 /** Plan §14: the one last warning, on the page before ending or once the contract is over. */
 export function lastWarning(locale: Locale, facts: Facts, when: "before" | "after"): string {
   const t = TEXTS[locale];
-  return `${t.numbers(facts)} ${t[when](facts.streak)} ${t.once}`;
+  const warning = `${t.numbers(facts)} ${t[when](facts.streak)}`;
+  // Before, nothing has been said for good yet: the page can be opened again.
+  return when === "after" ? `${warning} ${t.once}` : warning;
 }
 
 /** HB-02: the same by mail, as plain text (OUT-11). */

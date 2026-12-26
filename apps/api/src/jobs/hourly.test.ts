@@ -196,6 +196,7 @@ const lastWarning = (id: string) => ({
   kind: "LAST_WARNING",
   locale: "vi",
   to: "a@b.example",
+  signedAgain: false,
   contract: {
     status: "abandoned",
     signedAt: "2026-12-01T03:00:00+00:00",
