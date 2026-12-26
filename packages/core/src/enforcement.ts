@@ -94,7 +94,7 @@ export function blockPolicy(
   }
 }
 
-function matchesDomain(hostname: string, domain: string): boolean {
+export function matchesDomain(hostname: string, domain: string): boolean {
   // "youtube.com." is the same site.
   const host = hostname.toLowerCase().replace(/\.$/, "");
   const d = domain.toLowerCase();

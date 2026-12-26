@@ -17,7 +17,7 @@ Short log of decisions: date, decision, reason. Newest first.
 | Notices are computed on the device from the snapshot (`SIG-07`); no push, no outbox yet | Works offline and needs no service. The outbox (M13) is for email |
 | Verdict notices also show when the web page is open | The grade may come minutes later from the cron, when the user is elsewhere |
 | The uninstall link carries its token after `#`; the page itself comes in M14 | Whoever hosts the web app gets no token in its logs. Until M14 the link opens the "not found" page |
-| New permission `notifications` | Needed for `chrome.notifications`. It adds no warning at install time beyond those we already have |
+| New permission `notifications` | Needed for `chrome.notifications`. Chrome adds "Display notifications" to the list at install time |
 
 ## 2026-12-27 — M11 extension core (provisional, taken during the overnight run)
 

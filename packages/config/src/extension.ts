@@ -8,6 +8,14 @@ export const EXTENSION = {
   SEEN_MIN: RULES.HEARTBEAT_GAP_VIOLATION_MIN,
   /** How far ahead a snapshot reaches, so that no network is no way out (EXT-04). */
   OFFLINE_HOURS: 48,
+  /** The same site opened again within this time is one off-task visit (SIG-03). */
+  OFFTASK_REPEAT_MIN: 5,
+  /** Visits that wait for the network, and that one sync may bring (SIG-04). */
+  OFFTASK_BATCH: 20,
+  /** How long after a verdict or the end of a session a notice still makes sense (SIG-08). */
+  NOTICE_FRESH_MIN: 30,
+  /** The same for the end of a day: the browser is often closed at that time. */
+  DAY_NOTICE_HOURS: 12,
 } as const;
 
 /** Hosts where users sign in: always open, as is the app itself (ENF-15, plan §8). */
