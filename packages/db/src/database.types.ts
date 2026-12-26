@@ -85,14 +85,14 @@ isOneToOne: false
                   ]
                 },"connections": {
                   Row: {
-                    "external_username": string,"id": string,"provider": Database["public"]['Enums']["connection_provider"],"user_id": string,"verified_at": string | null
+                    "external_username": string,"id": string,"provider": Database["public"]['Enums']["connection_provider"],"repo": string | null,"user_id": string,"verification_code": string | null,"verified_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "external_username": string,"id"?: string,"provider": Database["public"]['Enums']["connection_provider"],"user_id": string,"verified_at"?: string | null
+                    "external_username": string,"id"?: string,"provider": Database["public"]['Enums']["connection_provider"],"repo"?: string | null,"user_id": string,"verification_code"?: string | null,"verified_at"?: string | null
                   }
                   Update: {
-                    "external_username"?: string,"id"?: string,"provider"?: Database["public"]['Enums']["connection_provider"],"user_id"?: string,"verified_at"?: string | null
+                    "external_username"?: string,"id"?: string,"provider"?: Database["public"]['Enums']["connection_provider"],"repo"?: string | null,"user_id"?: string,"verification_code"?: string | null,"verified_at"?: string | null
                   }
                   Relationships: [
                     
@@ -221,14 +221,14 @@ isOneToOne: false
                   ]
                 },"materials": {
                   Row: {
-                    "contract_id": string | null,"created_at": string,"extracted_outline": Json | null,"id": string,"storage_path": string,"title": string,"user_id": string
+                    "contract_id": string | null,"created_at": string,"domains": string[],"extracted_outline": Json | null,"id": string,"model": string | null,"page_count": number | null,"prompt_version": string | null,"storage_path": string,"title": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "contract_id"?: string | null,"created_at"?: string,"extracted_outline"?: Json | null,"id"?: string,"storage_path": string,"title": string,"user_id": string
+                    "contract_id"?: string | null,"created_at"?: string,"domains"?: string[],"extracted_outline"?: Json | null,"id"?: string,"model"?: string | null,"page_count"?: number | null,"prompt_version"?: string | null,"storage_path": string,"title": string,"user_id": string
                   }
                   Update: {
-                    "contract_id"?: string | null,"created_at"?: string,"extracted_outline"?: Json | null,"id"?: string,"storage_path"?: string,"title"?: string,"user_id"?: string
+                    "contract_id"?: string | null,"created_at"?: string,"domains"?: string[],"extracted_outline"?: Json | null,"id"?: string,"model"?: string | null,"page_count"?: number | null,"prompt_version"?: string | null,"storage_path"?: string,"title"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -335,14 +335,14 @@ isOneToOne: false
                   ]
                 },"roadmap_weeks": {
                   Row: {
-                    "contract_id": string,"id": string,"objectives": NonNullable<Json>,"status": string,"user_id": string,"week_index": number
+                    "contract_id": string,"id": string,"model": string | null,"objectives": NonNullable<Json>,"prompt_version": string | null,"status": string,"user_id": string,"week_index": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "contract_id": string,"id"?: string,"objectives": NonNullable<Json>,"status"?: string,"user_id": string,"week_index": number
+                    "contract_id": string,"id"?: string,"model"?: string | null,"objectives": NonNullable<Json>,"prompt_version"?: string | null,"status"?: string,"user_id": string,"week_index": number
                   }
                   Update: {
-                    "contract_id"?: string,"id"?: string,"objectives"?: NonNullable<Json>,"status"?: string,"user_id"?: string,"week_index"?: number
+                    "contract_id"?: string,"id"?: string,"model"?: string | null,"objectives"?: NonNullable<Json>,"prompt_version"?: string | null,"status"?: string,"user_id"?: string,"week_index"?: number
                   }
                   Relationships: [
                     {
