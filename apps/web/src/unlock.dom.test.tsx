@@ -6,6 +6,7 @@ const SENTENCE = "I sign to reach 8/10 before 2027-01-31.";
 const USER = "u";
 const BASE = {
   now: "2027-01-05T13:00:00.000Z",
+  tz: "Asia/Ho_Chi_Minh",
   sentence: SENTENCE,
   blocked: null as string | null,
   left: 2,
@@ -36,7 +37,8 @@ async function api(url: string, init?: RequestInit): Promise<Response> {
       return json({
         profile: {
           displayName: null,
-          timezone: "Asia/Ho_Chi_Minh",
+          // Already the next zone (TERM-10): the page must not use it.
+          timezone: "America/New_York",
           ageConfirmed: true,
           locale: "en",
         },

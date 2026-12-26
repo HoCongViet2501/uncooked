@@ -14,7 +14,9 @@ import { Route as AppRouteImport } from './routes/app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as AppIndexRouteImport } from './routes/app.index'
+import { Route as AppContractRouteImport } from './routes/app.contract'
 import { Route as AppRecordRouteImport } from './routes/app.record'
+import { Route as AppTimeOffRouteImport } from './routes/app.time-off'
 import { Route as AppUnlockRouteImport } from './routes/app.unlock'
 import { Route as OnboardingIndexRouteImport } from './routes/onboarding.index'
 import { Route as OnboardingBlockingRouteImport } from './routes/onboarding.blocking'
@@ -50,9 +52,19 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppContractRoute = AppContractRouteImport.update({
+  id: '/contract',
+  path: '/contract',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppRecordRoute = AppRecordRouteImport.update({
   id: '/record',
   path: '/record',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppTimeOffRoute = AppTimeOffRouteImport.update({
+  id: '/time-off',
+  path: '/time-off',
   getParentRoute: () => AppRoute,
 } as any)
 const AppUnlockRoute = AppUnlockRouteImport.update({
@@ -106,7 +118,9 @@ export interface FileRoutesByFullPath {
   '/app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
+  '/app/contract': typeof AppContractRoute
   '/app/record': typeof AppRecordRoute
+  '/app/time-off': typeof AppTimeOffRoute
   '/app/unlock': typeof AppUnlockRoute
   '/onboarding/blocking': typeof OnboardingBlockingRoute
   '/onboarding/goal': typeof OnboardingGoalRoute
@@ -122,7 +136,9 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
+  '/app/contract': typeof AppContractRoute
   '/app/record': typeof AppRecordRoute
+  '/app/time-off': typeof AppTimeOffRoute
   '/app/unlock': typeof AppUnlockRoute
   '/onboarding/blocking': typeof OnboardingBlockingRoute
   '/onboarding/goal': typeof OnboardingGoalRoute
@@ -140,7 +156,9 @@ export interface FileRoutesById {
   '/app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
+  '/app/contract': typeof AppContractRoute
   '/app/record': typeof AppRecordRoute
+  '/app/time-off': typeof AppTimeOffRoute
   '/app/unlock': typeof AppUnlockRoute
   '/onboarding/blocking': typeof OnboardingBlockingRoute
   '/onboarding/goal': typeof OnboardingGoalRoute
@@ -159,7 +177,9 @@ export interface FileRouteTypes {
     | '/app'
     | '/login'
     | '/setup'
+    | '/app/contract'
     | '/app/record'
+    | '/app/time-off'
     | '/app/unlock'
     | '/onboarding/blocking'
     | '/onboarding/goal'
@@ -175,7 +195,9 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/setup'
+    | '/app/contract'
     | '/app/record'
+    | '/app/time-off'
     | '/app/unlock'
     | '/onboarding/blocking'
     | '/onboarding/goal'
@@ -192,7 +214,9 @@ export interface FileRouteTypes {
     | '/app'
     | '/login'
     | '/setup'
+    | '/app/contract'
     | '/app/record'
+    | '/app/time-off'
     | '/app/unlock'
     | '/onboarding/blocking'
     | '/onboarding/goal'
@@ -256,11 +280,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/contract': {
+      id: '/app/contract'
+      path: '/contract'
+      fullPath: '/app/contract'
+      preLoaderRoute: typeof AppContractRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/record': {
       id: '/app/record'
       path: '/record'
       fullPath: '/app/record'
       preLoaderRoute: typeof AppRecordRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/time-off': {
+      id: '/app/time-off'
+      path: '/time-off'
+      fullPath: '/app/time-off'
+      preLoaderRoute: typeof AppTimeOffRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/unlock': {
@@ -330,14 +368,18 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppContractRoute: typeof AppContractRoute
   AppRecordRoute: typeof AppRecordRoute
+  AppTimeOffRoute: typeof AppTimeOffRoute
   AppUnlockRoute: typeof AppUnlockRoute
   AppIndexRoute: typeof AppIndexRoute
   AppTasksTaskIdRoute: typeof AppTasksTaskIdRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppContractRoute: AppContractRoute,
   AppRecordRoute: AppRecordRoute,
+  AppTimeOffRoute: AppTimeOffRoute,
   AppUnlockRoute: AppUnlockRoute,
   AppIndexRoute: AppIndexRoute,
   AppTasksTaskIdRoute: AppTasksTaskIdRoute,

@@ -13,7 +13,7 @@ const RETRY_MS = 5_000;
 
 function EmergencyUnlock() {
   const { api, extension } = useServices();
-  const { signOut, me } = useAuth();
+  const { signOut } = useAuth();
   const { t } = useI18n();
   const queryClient = useQueryClient();
   const unlock = useQuery({
@@ -67,7 +67,7 @@ function EmergencyUnlock() {
     <UnlockPage
       view={unlock.data}
       receivedAt={unlock.dataUpdatedAt}
-      timeZone={me?.profile.timezone ?? "UTC"}
+      timeZone={unlock.data.tz}
       onRequest={() => update(() => api.requestUnlock())}
       onConfirm={(id, sentence) => update(() => api.confirmUnlock(id, sentence))}
       onOver={onOver}
