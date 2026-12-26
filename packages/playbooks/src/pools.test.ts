@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { candidateUrl, FALLBACK_CANDIDATES, isRecallType, PLAYBOOKS } from "./index";
+import {
+  candidateUrl,
+  FALLBACK_CANDIDATES,
+  isRecallType,
+  needsSteps,
+  PLAYBOOKS,
+  quizWithPlan,
+} from "./index";
 
 describe("candidate links", () => {
   it("are built by code from the source and id", () => {
@@ -46,4 +53,24 @@ describe("fallback candidates", () => {
     const recall = PLAYBOOKS.flatMap((p) => p.taskTypes).filter(isRecallType);
     expect(recall.map((t) => t.id)).toEqual(["exam_recall"]);
   });
+});
+
+it("quizzes on models and repositories are written after the work is handed in", () => {
+  const questions = Object.fromEntries(
+    PLAYBOOKS.flatMap((p) => p.taskTypes).map((t) => [t.id, quizWithPlan(t)]),
+  );
+  expect(questions).toEqual({
+    lc_solve: 3,
+    lc_review: 2,
+    oss_model_try: null,
+    oss_repo_read: null,
+    exam_practice: 3,
+    exam_explain: 3,
+    exam_recall: 5,
+  });
+});
+
+it("the steps of a problem come from code, so no model can give the solution away", () => {
+  const types = PLAYBOOKS.flatMap((p) => p.taskTypes);
+  expect(types.filter((t) => !needsSteps(t)).map((t) => t.id)).toEqual(["lc_solve", "lc_review"]);
 });

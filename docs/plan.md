@@ -363,12 +363,12 @@ export const QuizItem = z.object({
 export const GeneratedTask = z.object({
   candidateId: z.string(),
   taskType: z.string(),
-  title: z.string().max(80),
+  // Không có title: code ghép từ mẫu và tên candidate.
   why: z.string().max(160),                     // dựa trên dữ liệu: "tag two-pointers mới giải 3 bài"
-  instructions: z.array(z.string()).min(1).max(6),
+  instructions: z.array(z.string()).max(6),     // rỗng với bài LeetCode (code viết, tránh lộ lời giải)
   timeboxMin: z.number().int().min(5).max(90),
   difficulty: z.enum(["easy", "medium", "hard"]),
-  acceptance: z.array(z.string()).min(1).max(4),
+  acceptance: z.array(z.string()).max(4),       // rỗng khi instructions rỗng
   quiz: z.array(QuizItem).max(5).optional(),    // để trống nếu quiz phụ thuộc vào bài nộp
 });
 

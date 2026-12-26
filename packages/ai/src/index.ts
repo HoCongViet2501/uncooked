@@ -43,6 +43,7 @@ export {
 export {
   buildPlanPrompt,
   type DayPlan,
+  nameCandidates,
   PLAN_PROMPT_VERSION,
   type PlannedTask,
   type PlanPromptInput,

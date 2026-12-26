@@ -38,7 +38,8 @@ begin
     insert into public.contracts (id, user_id, playbook_slug, playbook_version, goal, level, deadline,
       commitment_sentence, tasks_per_hour, budget_min, block_mode, status, signed_at)
     values (u.contract_id, u.id, 'dev-leetcode', 1,
-      '{"text": "70% medium problems within 35 minutes"}', 'intermediate', today + 90,
+      jsonb_build_object('statement', 'Giải được 70% bài medium trong 35 phút', 'metric', 'Tỉ lệ bài medium giải được trong 35 phút',
+        'target', '70%', 'deadline', today + 90, 'assumptions', '[]'::jsonb), 'intermediate', today + 90,
       'Tôi chịu trách nhiệm với thời gian của mình', 1.5, 60, 'blacklist', 'active', now() - interval '7 days');
 
     insert into public.schedule_windows (contract_id, user_id, weekday, start_time, end_time)
@@ -47,6 +48,14 @@ begin
     select u.contract_id, u.id, d, '23:00', '24:00', 'sleep' from generate_series(1, 7) as d;
     insert into public.blocklists (contract_id, user_id, presets, custom_domains)
     values (u.contract_id, u.id, '{social, video}', '{youtube.com, facebook.com}');
+
+    insert into public.roadmap_weeks (contract_id, user_id, week_index, objectives, model, prompt_version)
+    select u.contract_id, u.id, i, jsonb_build_object('title', case when i < 6 then 'Đồ thị và cây' else 'Quy hoạch động' end,
+      'items', jsonb_build_array('Giải 6 bài medium', 'Ôn lại 2 bài cũ'), 'chapterIds', '[]'::jsonb), 'seed', 'seed'
+    from generate_series(0, 12) as i;
+    insert into public.assessments (contract_id, user_id, kind, items, started_at, result)
+    values (u.contract_id, u.id, 'placement', '{"type": "leetcode"}', now() - interval '7 days',
+      '{"level": "intermediate", "weakAreas": ["graph", "dynamic-programming"], "solvedInTime": true, "solved": {"easy": 40, "medium": 25, "hard": 2}}');
 
     -- Day snapshots computed like core's buildDaySnapshot: windows of that weekday, nominal
     -- length × tasks_per_hour (QUOTA-01), quotaRef = max(1, ceil(weekly quota / 7)) = 1.

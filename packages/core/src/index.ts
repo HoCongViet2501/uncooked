@@ -181,6 +181,13 @@ export {
   type SourceState,
 } from "./sources";
 export { emergencyInDay, nextStreak, type StreakInput, streakOnEmergencyGranted } from "./streak";
-export { addDays, isValidDate, localDate, nominalMinutes, settlementInstant } from "./time";
+export {
+  addDays,
+  addMinutes,
+  isValidDate,
+  localDate,
+  nominalMinutes,
+  settlementInstant,
+} from "./time";
 export { checkTimezoneMismatch, requestTimezoneChange, timezoneAt } from "./timezone";
 export type * from "./types";

@@ -23,6 +23,22 @@ export function candidateUrl(source: SourceId, id: string): string | null {
 export const isRecallType = (type: Pick<TaskType, "source" | "verify">): boolean =>
   type.source === "user_materials" && type.verify.every((m) => m.type === "quiz");
 
+/**
+ * Questions the planner writes together with a task. Null for models and repositories: it knows
+ * one line about them, so their quiz is written from the work handed in (decisions 2026-12-27).
+ */
+export function quizWithPlan(type: Pick<TaskType, "source" | "verify">): number | null {
+  if (type.source === "hf_models" || type.source === "github_repos") return null;
+  return type.verify.find((m) => m.type === "quiz")?.questions ?? null;
+}
+
+/**
+ * Whether the planner writes the steps of a task. Not for LeetCode problems: the steps are always
+ * the same, and in tests the models kept naming the technique to use.
+ */
+export const needsSteps = (type: Pick<TaskType, "source">): boolean =>
+  type.source !== "leetcode_pool" && type.source !== "review_queue";
+
 export type FallbackCandidate = {
   id: string;
   title: string;
