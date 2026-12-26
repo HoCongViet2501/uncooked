@@ -4,7 +4,7 @@ import type { z } from "zod";
 /** An outside API did not answer, refused, or changed its schema; the user can retry later. */
 export class ExternalApiError extends Error {
   constructor(
-    readonly service: "leetcode" | "github",
+    readonly service: "leetcode" | "github" | "huggingface",
     readonly reason: string,
   ) {
     super(`${service}: ${reason}`);

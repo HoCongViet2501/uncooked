@@ -363,12 +363,12 @@ export const QuizItem = z.object({
 export const GeneratedTask = z.object({
   candidateId: z.string(),
   taskType: z.string(),
-  title: z.string().max(80),
+  // Không có title: code ghép từ mẫu và tên candidate.
   why: z.string().max(160),                     // dựa trên dữ liệu: "tag two-pointers mới giải 3 bài"
-  instructions: z.array(z.string()).min(1).max(6),
+  instructions: z.array(z.string()).max(6),     // rỗng với bài LeetCode (code viết, tránh lộ lời giải)
   timeboxMin: z.number().int().min(5).max(90),
   difficulty: z.enum(["easy", "medium", "hard"]),
-  acceptance: z.array(z.string()).min(1).max(4),
+  acceptance: z.array(z.string()).max(4),       // rỗng khi instructions rỗng
   quiz: z.array(QuizItem).max(5).optional(),    // để trống nếu quiz phụ thuộc vào bài nộp
 });
 
@@ -395,7 +395,7 @@ Mỗi user mỗi ngày dùng khoảng: 1 lượt soạn kế hoạch, cộng k l
 
 - **System:** vai planner của Chef. Luật: chỉ dùng candidate có trong pool, không bịa link, output JSON đúng schema, giọng ngắn và mang tính mệnh lệnh.
 - **Context:** mục tiêu, tuần hiện tại trong lộ trình, trình độ, phần còn yếu, kết quả 7 ngày qua, số nợ, số task cần giao.
-- **Pool:** danh sách candidate dạng JSON.
+- **Pool:** danh sách candidate với id ngắn (`k1`, `k2`…) do code đặt; code đổi lại id thật sau khi kiểm tra.
 - **Grader** (dùng khi chấm `ai_text`, `ai_image`, `ai_audio`): rubric và bài nộp, trả về `{passed, score, issues[], feedback}`. Phần feedback tối đa 2 câu, giọng Chef.
 
 ---
@@ -596,7 +596,7 @@ Mọi bảng chứa dữ liệu user đều có cột `user_id`, kể cả bản
 | Bảng | Cột chính | Ghi chú |
 |---|---|---|
 | `profiles` | id, display_name, timezone, age_confirmed, created_at | |
-| `contracts` | id, user_id, playbook_slug, playbook_version, goal (jsonb), level, deadline, commitment_sentence, tasks_per_hour, budget_min, block_mode, current_streak, best_streak, status (`draft`/`active`/`terminated`/`abandoned`), signed_at, last_warning_sent_at | Mỗi user có tối đa 1 hợp đồng `active` |
+| `contracts` | id, user_id, playbook_slug, playbook_version, goal (jsonb), level, deadline, commitment_sentence, tasks_per_hour, budget_min, block_mode, current_streak, best_streak, status (`draft`/`active`/`terminated`/`abandoned`), signed_at, last_warning_sent_at, revision | Mỗi user có tối đa 1 hợp đồng `active`. `revision` tăng ở mỗi lần API ghi trạng thái; ghi với số cũ bị từ chối, API nạp lại và tính lại |
 | `day_plans` | contract_id, user_id, date, tz, starts_at, ends_at, windows (jsonb snapshot), quota, quota_ref, plan_after, planned_at, settled_at, quota_met, streak_after | Khóa chính `(contract_id, date)`. Rollover là state machine trên bảng này. `settled_at` đảm bảo quyết toán idempotent; `plan_after` dùng để rải lời gọi LLM; `starts_at` và `ends_at` xử lý ngày bị rút ngắn khi đổi múi giờ |
 | `protected_blocks` | id, contract_id, user_id, weekday, start_time, end_time, label | Giờ không được đụng tới (ngủ, ăn, gia đình) |
 | `timezone_changes` | id, user_id, from_tz, to_tz, requested_at, effective_at | `effective_at` là mốc quyết toán theo múi cũ; dùng để đếm giới hạn mỗi tháng |
@@ -608,6 +608,7 @@ Mọi bảng chứa dữ liệu user đều có cột `user_id`, kể cả bản
 | `roadmap_weeks` | id, contract_id, user_id, week_index, objectives (jsonb), status, model, prompt_version | `objectives` = `{title, items[], chapterIds[]}`; `chapterIds` trỏ vào dàn ý của `materials` |
 | `assessments` | id, contract_id, user_id, kind, items (jsonb), result (jsonb) | Bài kiểm tra đầu vào |
 | `tasks` | id, contract_id, user_id, date, window_id, task_type, candidate_id, title, why, instructions (jsonb), timebox_min, difficulty, acceptance (jsonb), verify (jsonb), status, attempts, quiz_version, is_debt, debt_since, origin_task_id, cancel_reason, allowed_domains, session_code, started_at, due_at, passed_at, created_at, model, prompt_version | |
+| `pool_candidates` | source, id, title, difficulty, tags (text[]), detail, refreshed_at | Pool dùng chung cho mọi user (LeetCode, model, repo), làm mới mỗi ngày. Không chứa dữ liệu user, client không đọc được. URL do code dựng từ `source` và `id` |
 | `quizzes` | id, task_id, user_id, version, items (jsonb, có đáp án), answers (jsonb), score, passed | Không trả đáp án về client. Mỗi lần thử lại tạo một `version` mới |
 | `submissions` | id, task_id, user_id, attempt_no, kind, payload (jsonb), storage_path, submitted_at, verdict, verdict_at, score, feedback, verifier | `submitted_at` dùng để xét đủ quota |
 | `sessions` | id, task_id, user_id, started_at, ended_at, violation_count, overtime_at | Phiên mở = `ended_at` trống và task đang `active`. `overtime_at` gắn cờ quá giờ một lần mỗi phiên |

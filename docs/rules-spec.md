@@ -1,12 +1,16 @@
 # Uncooked — Rules spec
 
-> Nguồn sự thật cho `packages/core`. Phiên bản: **v3.8** · 27/12/2026
+> Nguồn sự thật cho `packages/core`. Phiên bản: **v3.9** · 27/12/2026
 
 **Cách dùng**
 
 - Mỗi luật có một ID (ví dụ `SETTLE-02`). **Mỗi ID phải có ít nhất một test, và tên test bắt đầu bằng ID đó.**
 - Khi code và spec lệch nhau: sửa spec trước (và ghi lý do vào `docs/decisions.md`), rồi mới sửa code.
 - Ví dụ trong file dùng múi giờ `Asia/Ho_Chi_Minh` (UTC+7, không có giờ mùa hè), trừ khi ghi khác.
+
+### Thay đổi ở v3.9
+
+- `PLAN-06` đến `PLAN-12`: chia task vào khung, chọn candidate, bài ôn lại, độ khó, kiểm tra output của AI, task mẫu, ngày chưa từng có kế hoạch.
 
 ### Thay đổi ở v3.8
 
@@ -244,6 +248,13 @@ Rollover chạy qua nhiều lần cron. Mỗi bước idempotent theo `day_plans
 | PLAN-03 | Trong ngày D+1, hợp đồng thay đổi (bất kỳ loại nào) | — | Snapshot của D+1 giữ nguyên; quota và khung giờ của D+1 không đổi. Riêng ngày ốm vẫn đặt quota về 0 (`REST-05`) |
 | PLAN-04 | Đến giờ bắt đầu khung đầu tiên của D+1 mà chưa có kế hoạch | — | Event `PLAN_MISSING`; API sinh ngay task mẫu không cần LLM |
 | PLAN-05 | D+1 là ngày nghỉ đã duyệt | Lập kế hoạch | Snapshot có quota 0 và danh sách khung giờ rỗng |
+| PLAN-06 | Snapshot có các khung với `tasks` là 2 và 1 | Soạn task | Đúng `quota` task, gắn lần lượt vào khung theo thứ tự thời gian: 2 task cho khung đầu, 1 cho khung sau. Quota 0: không có task, không gọi AI, ngày vẫn được đánh dấu đã lập kế hoạch |
+| PLAN-07 | Pool có candidate đã giao và chưa giao | Chọn candidate | Task mới từ pool dùng chung (LeetCode, model, repo): ưu tiên candidate chưa từng giao trong hợp đồng, rồi tag thuộc phần còn yếu, rồi độ khó hợp trình độ. Hết bài mới thì lấy bài giao ít lần nhất. Tài liệu của user: chương thuộc tuần hiện tại trong lộ trình trước, rồi chương được giao ít nhất, rồi chương yếu. Trong một ngày, cặp (loại task, candidate) không lặp, trừ khi pool không đủ |
+| PLAN-08 | Đã đạt một bài LeetCode lúc nào đó | Lập kế hoạch | Bài vào hàng đợi ôn lại sau `REVIEW_INTERVALS_DAYS` (3, 7, 21 ngày) kể từ lần đạt gần nhất; đạt đủ số lần ôn thì ra khỏi hàng đợi. Loại task chỉ có quiz trên tài liệu của user chỉ dùng chương đã có task đạt trước đó. Bài ôn đang còn task chưa xong thì không giao lại. Không có candidate hợp lệ thì loại task đó không được giao |
+| PLAN-09 | Trình độ `beginner` / `intermediate` / `advanced` | Chọn độ khó | Mức đích là `easy` / `medium` / `hard`. Trong 7 ngày gần nhất có ít nhất 2 task trượt hoặc quá giờ, và nhiều hơn số task đạt đúng giờ: hạ một mức (thấp nhất `easy`) |
+| PLAN-10 | AI trả kế hoạch | Kiểm tra | Chỉ nhận khi: đúng số task; mọi candidate có trong pool và hợp với loại task; không lặp cặp (loại task, candidate); timebox nằm trong khoảng của loại task; không có URL trong các trường chữ; quiz đủ số câu, mỗi câu 4 phương án khác nhau. AI không viết tiêu đề (code ghép từ mẫu và tên candidate) và không viết các bước cho bài LeetCode, để không lộ hướng giải. Sai một điều thì bỏ cả câu trả lời và chuyển model kế tiếp |
+| PLAN-11 | Mọi model đều lỗi, hoặc khung đầu tiên bắt đầu trong vòng `GUARD_LEAD_MIN` (10) phút mà chưa có kế hoạch | Lập kế hoạch | Sinh task mẫu từ cùng pool, không gọi AI, đúng số task của `PLAN-06`. Task mẫu không có quiz sẵn; quiz được soạn khi cần (M9) |
+| PLAN-12 | Hệ thống lập kế hoạch cho D trễ, hoặc không lập được | Lập kế hoạch, quyết toán D | Khung giờ đã bắt đầu quá `LATE_START_MIN` (15) phút lúc lập thì không có task, và quota của D giảm tương ứng. Khung cuối cũng đã quá mốc đó thì không giao gì cho D. Ngày chưa từng có kế hoạch được quyết toán như quota 0: không nợ thêm, streak theo `STREAK-04` hoặc `STREAK-05`. User không chịu phạt vì lỗi của hệ thống |
 
 ---
 
