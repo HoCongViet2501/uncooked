@@ -637,7 +637,10 @@ Mọi bảng chứa dữ liệu user đều có cột `user_id`, kể cả bản
 | POST | `/onboarding/roadmap` | Dựng (lại) lộ trình theo tuần |
 | POST | `/onboarding/placement` · `/placement/submit` | Bài kiểm tra đầu vào |
 | POST | `/onboarding/feasibility` | Kiểm tra tính khả thi |
-| POST | `/contracts` · PATCH `/contracts/:id` · POST `/contracts/:id/terminate` | Ký, sửa (theo cooldown), kết thúc |
+| POST | `/onboarding/sign` | Ký |
+| GET | `/contract` | Điều khoản, thay đổi đang chờ, ngày nghỉ, khóa, múi giờ |
+| POST · DELETE | `/contract/changes/preview` · `/contract/changes` · `/contract/changes/:id` | Xem trước, sửa theo cooldown, hủy thay đổi nới đang chờ |
+| PUT | `/contract/protected` | Giờ không được đụng tới |
 | GET | `/me/state` | Bảng việc hôm nay cho web: nợ, quota, khung giờ, task |
 | POST | `/me/devices` | Cấp mã thiết bị cho extension |
 | POST | `/ext/sync` | Extension gửi phút giải trí, heartbeat, lần lạc đề; nhận bản chụp để tự tính trạng thái |
@@ -645,8 +648,9 @@ Mọi bảng chứa dữ liệu user đều có cột `user_id`, kể cả bản
 | GET | `/tasks/:id` | Trạng thái một task: phiên, lần nộp, quiz |
 | POST | `/tasks/:id/start` · `/upload` · `/submit` · `/grade` · `/quiz` · `/appeal` | Phiên làm và nghiệm thu. `/upload` cấp signed URL cho ảnh; `/grade` chấm phần còn chờ; `/quiz` lấy câu đang mở hoặc trả lời |
 | GET · POST | `/unlock/emergency` · POST `/unlock/emergency/confirm` | Mở khẩn cấp: xem, yêu cầu, xác nhận |
-| POST | `/lockdowns` | Phiên nhốt |
-| POST | `/rest-days` | Xin ngày nghỉ |
+| POST | `/contract/lockdowns` | Phiên nhốt |
+| POST · DELETE | `/contract/rest-days` · `/contract/rest-days/:id` · POST `/contract/sick-day` | Ngày nghỉ, ngày ốm |
+| POST | `/contract/timezone` | Đổi múi giờ |
 | GET | `/exit` | Trang last warning khi gỡ extension (route của web app) |
 
 **Cron**

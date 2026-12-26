@@ -1,12 +1,18 @@
 # Uncooked — Rules spec
 
-> Nguồn sự thật cho `packages/core`. Phiên bản: **v3.14** · 27/12/2026
+> Nguồn sự thật cho `packages/core`. Phiên bản: **v3.15** · 27/12/2026
 
 **Cách dùng**
 
 - Mỗi luật có một ID (ví dụ `SETTLE-02`). **Mỗi ID phải có ít nhất một test, và tên test bắt đầu bằng ID đó.**
 - Khi code và spec lệch nhau: sửa spec trước (và ghi lý do vào `docs/decisions.md`), rồi mới sửa code.
 - Ví dụ trong file dùng múi giờ `Asia/Ho_Chi_Minh` (UTC+7, không có giờ mùa hè), trừ khi ghi khác.
+
+### Thay đổi ở v3.15
+
+- Mục 25 (`TERM-01` đến `TERM-10`): xem và sửa hợp đồng trên web, ngày nghỉ, ngày ốm, phiên nhốt, múi giờ.
+- `TZ-03`: hai múi giờ có cùng giờ thì không hỏi, dù khác tên.
+- `EMG-11`: giờ hiển thị theo múi giờ của ngày đang mở.
 
 ### Thay đổi ở v3.14
 
@@ -417,7 +423,7 @@ Hợp đồng không còn `active` thì luôn là `FREE` (`EXIT-01`).
 | EMG-08 | Đang có một yêu cầu chờ | Yêu cầu thêm | Từ chối `REQUEST_PENDING` |
 | EMG-09 | Đang ở bất kỳ trạng thái khóa toàn bộ nào | Yêu cầu | Từ chối `LOCKDOWN_ACTIVE` |
 | EMG-10 | Được cấp khi nợ > 0 | Sau khi cấp | Nợ không đổi |
-| EMG-11 | — | Mở trang mở khẩn cấp | Cho biết: lý do yêu cầu mới sẽ bị từ chối (nếu có), yêu cầu đang chờ với giờ được xác nhận và giờ hết hạn, giờ đóng lại nếu đang mở, số lần được cấp còn lại trong 7 ngày. Câu phải gõ là câu cam kết của chính hợp đồng |
+| EMG-11 | — | Mở trang mở khẩn cấp | Cho biết: lý do yêu cầu mới sẽ bị từ chối (nếu có), yêu cầu đang chờ với giờ được xác nhận và giờ hết hạn, giờ đóng lại nếu đang mở, số lần được cấp còn lại trong 7 ngày. Câu phải gõ là câu cam kết của chính hợp đồng. Giờ hiển thị theo múi giờ của ngày đang mở, không theo hồ sơ |
 
 ---
 
@@ -606,7 +612,7 @@ Yêu cầu đổi sang múi không hợp lệ (`INVALID_TIMEZONE`), trùng múi 
 |---|---|---|---|
 | TZ-01 | Hồ sơ `Asia/Ho_Chi_Minh`; lúc 15:00 ngày D yêu cầu đổi múi giờ | Gửi | Ghi vào `timezone_changes` với hiệu lực tại `T`; event `TZ_CHANGE_SCHEDULED`. Ngày D vẫn quyết toán theo múi giờ cũ |
 | TZ-02 | Đã đổi 2 lần trong tháng | Đổi lần 3 | Từ chối `TZ_LIMIT` |
-| TZ-03 | Extension thấy múi giờ của máy khác hồ sơ | Ghi nhận | Event `TZ_MISMATCH` (hỏi user), không tự đổi |
+| TZ-03 | Extension thấy múi giờ của máy khác hồ sơ | Ghi nhận | Event `TZ_MISMATCH` (hỏi user), không tự đổi. Hai múi có cùng độ lệch lúc này và ở mỗi mốc 30 ngày trong 12 mốc tới thì coi như một (Chrome có thể báo tên cũ `Asia/Saigon` thay cho `Asia/Ho_Chi_Minh`). Trình duyệt trên web cũng kiểm tra như vậy |
 | TZ-04 | `tz = America/New_York`, ngày chuyển giờ mùa hè | Tính mốc quyết toán và thời điểm thực của khung giờ | Đúng theo giờ địa phương thực tế (ngày đó dài 23 hoặc 25 giờ). Quota vẫn theo độ dài danh nghĩa (`QUOTA-14`, `QUOTA-15`) |
 | TZ-05 | Đổi từ Việt Nam sang `Asia/Tokyo`, D = 2026-12-07 | Lập kế hoạch 08/12 | `T = 2026-12-07T17:00Z` = 02:00 ngày 08/12 giờ Tokyo. Ngày 08/12 bắt đầu tại `T` (còn 22 giờ) và kết thúc tại `2026-12-08T15:00Z`. Khung 01:00–02:00 của 08/12 bị bỏ; khung 20:00–21:00 giữ nguyên |
 | TZ-06 | Đổi từ Việt Nam sang `Europe/London`, D = 2026-12-07 | Lập kế hoạch 08/12 | `T = 2026-12-07T17:00Z`. Ngày 08/12 bắt đầu lúc 00:00 giờ London = `2026-12-08T00:00Z`. Khoảng 7 giờ `[17:00Z, 00:00Z)` không thuộc ngày nào; chặn theo `ENF-18` |
@@ -774,3 +780,22 @@ Hằng số ở `PLANNER.BATCH`: `APPLY` = 15, `ABANDON` = 15, `ROWS` = 100. `PL
 | JOB-05 | Khung giờ có nhiệm vụ đã qua `START_VIOLATION_MIN` phút | Mỗi 5 phút, tới hết khung | Ghi vi phạm `late_start` nếu tới hạn (`SESS-03`), mỗi khung một lần, kể cả khi user không mở trình duyệt |
 | JOB-06 | Có thông báo gửi bằng email | Đưa vào hàng đợi | Hàng đợi chỉ chứa email. Từ chối nếu hợp đồng không còn `active`, trừ `LAST_WARNING` (`EXIT-04`). `LAST_WARNING` thứ hai của cùng hợp đồng, hoặc cùng `kind` và `key`, thì bỏ qua (`EXIT-06`) |
 | JOB-07 | Hợp đồng không còn `active` | Mọi job | Không đụng tới |
+
+---
+
+## 25. Sửa hợp đồng trên web (`TERM`)
+
+Trang chỉ gửi mong muốn; core quyết định theo §11 (`CHG`), §12 (`REST`), §13 (`LOCK`), §16 (`TZ`). Hằng số ở `TERMS`: `TASKS_PER_HOUR_MIN` = 0,5, `TASKS_PER_HOUR_MAX` = 4, `TASKS_PER_HOUR_STEP` = 0,5, `BUDGET_MAX_MIN` = 240, `CHANGES_PER_DAY` = 20.
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| TERM-01 | Hợp đồng `active` | Mở trang hợp đồng | Cho biết: điều khoản đang có hiệu lực, điều khoản khi mọi thay đổi chờ đã có hiệu lực (form sửa trên bản này), từng thay đổi đang chờ với thời điểm hiệu lực, kiểm tra khả thi của bản đó (`JOB-02`), giờ không được đụng tới, ngày nghỉ từ hôm nay, khóa đang chạy, múi giờ đang dùng và lần đổi đang chờ. Không có hợp đồng `active` thì nói rõ |
+| TERM-02 | Điều khoản hoặc giờ không được đụng tới đã đổi so với bản user đang xem (tab khác) | Gửi, hoặc xem trước | Từ chối `CONTRACT_CHANGED`. Không so sánh thì bản gửi sẽ âm thầm đảo ngược thay đổi của tab kia |
+| TERM-03 | Một bản sửa hợp lệ | Xem trước | Trả đúng những gì sẽ được ghi nếu gửi lúc này: từng nhóm thay đổi với thời điểm hiệu lực, kết quả khả thi, domain tài liệu sẽ bị chặn (`ONB-15`). Không ghi gì. Trang luôn cho xem trước rồi mới cho gửi |
+| TERM-04 | Bản sửa đụng tới một field | Gửi, hoặc xem trước | `tasksPerHour` ngoài giới hạn hoặc sai bước: `INVALID_TASKS_PER_HOUR`. Ngân sách không phải số phút nguyên từ 0 đến `BUDGET_MAX_MIN`: `INVALID_BUDGET`. Deadline theo `ONB-01`. Không còn khung giờ nào: `SCHEDULE_EMPTY`. Domain **mới thêm** kiểm tra như `ONB-14`: `INVALID_DOMAIN`, `APP_DOMAIN`. Field không đổi thì không kiểm tra lại |
+| TERM-05 | — | Sửa mục tiêu hoặc playbook | Trang không hỗ trợ: lộ trình, tài liệu và bài đầu vào đều gắn với chúng. Muốn đổi thì kết thúc hợp đồng và ký lại |
+| TERM-06 | Đang ở chế độ trắng | Chuyển sang chế độ đen | Danh sách trắng giữ nguyên trong lần gửi đó. Bỏ nó là siết, có hiệu lực ngay, và sẽ khóa sạch mọi site trong 72 giờ chờ |
+| TERM-07 | Đã có `CHANGES_PER_DAY` bản ghi thay đổi trong 24 giờ | Gửi thêm | Từ chối `CHANGE_LIMIT` (mọi lần đồng bộ đều phải đọc lại các bản ghi này). Hủy thay đổi thì luôn được |
+| TERM-08 | Xin ngày ốm (`REST-05`) | Ghi | Ngày nghỉ, quota và khung giờ hôm nay, task, phiên, hồ sơ kỷ luật ghi cùng một lần. Kế hoạch đang được lập dở cho hôm nay không được ghi đè lên |
+| TERM-09 | Mọi thao tác trong mục này | Ghi | Chỉ user đã đăng nhập, không phải mã thiết bị (`EXT-02`). Hợp đồng vừa đổi thì core quyết định lại trên bản mới, tối đa 3 lần, rồi `TRY_AGAIN`. Ghi xong, trang bảo extension đồng bộ ngay |
+| TERM-10 | Đổi múi giờ được nhận (`TZ-01`) | Ghi | Hồ sơ mang múi giờ mới ngay, nên trang không hỏi lại (`TZ-03`) và hợp đồng sau bắt đầu ở múi mới. Múi đang có hiệu lực vẫn tính theo `timezone_changes` |
