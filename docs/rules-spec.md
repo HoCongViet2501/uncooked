@@ -207,6 +207,7 @@ Khi hợp đồng không còn `active`, mọi thông báo, email và báo cáo �
 | `RELAX_COOLDOWN_H` | 72 |
 | `REST_NOTICE_H` | 48 |
 | `REST_DAYS_PER_MONTH` | 2 |
+| `REST_HORIZON_DAYS` | 365 |
 | `SICK_DAYS_PER_MONTH` | 1 |
 | `LOCKDOWN_MIN_H` / `LOCKDOWN_MAX_H` | 1 / 12 |
 | `APPEALS_PER_7D` | 1 |

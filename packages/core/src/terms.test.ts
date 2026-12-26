@@ -147,6 +147,18 @@ for (const tz of ["Asia/Ho_Chi_Minh", "America/New_York"]) {
       });
     });
 
+    it("CHG-12: back to allowed sites only while that mode still holds is at once", () => {
+      const base = { ...BASE_TERMS, blockMode: "whitelist" as const, whitelist: ["a.org"] };
+      const changes = stored({ whitelist: ["a.org"] }, input({ base }));
+      const back = { ...same, blockMode: base.blockMode, whitelist: ["a.org", "b.org"] };
+      const at = addHours(NOW, 1);
+      const out = editTerms(input({ base, changes }), back, ctx, at);
+      expect(out.ok && out.value.state.slice(1).map((c) => [c.kind, c.ops[0]?.op])).toEqual([
+        ["tighten", "set"],
+        ["relax", "addDomain"],
+      ]);
+    });
+
     it("TERM-01: a pending change without what a newer request replaced", () => {
       const first = stored({ budgetMin: 200, blacklist: blacklist.slice(1) });
       const at = addHours(NOW, 24);
