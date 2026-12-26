@@ -1,0 +1,164 @@
+import { GRADING } from "@repo/config";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { Button } from "../../components/ui/button";
+import { useI18n } from "../../i18n/I18nProvider";
+import type { QuizAnswer, QuizView } from "../../lib/api";
+import { errorText } from "../codes";
+import { formatClock } from "../placementView";
+import { useAction } from "../useAction";
+import { useSecondsLeft } from "../useSecondsLeft";
+
+type Turn = Extract<QuizView, { finished: false }> & { receivedAt: number };
+/** The server closes a question this long after its time; then the next one can be asked for. */
+const AFTER_GRACE_MS = (GRADING.QUIZ_GRACE_SECONDS + 1) * 1000;
+
+type QuestionProps = {
+  turn: Turn;
+  busy: boolean;
+  now: () => number;
+  /** Null: the question ran out without an answer. */
+  onAnswer: (option: number | null) => void;
+};
+
+/** One question with its own clock. Remounted for each answer of the server. */
+function Question({ turn, busy, now, onAnswer }: QuestionProps) {
+  const { t } = useI18n();
+  const [choice, setChoice] = useState<number | null>(null);
+  const left = useSecondsLeft(turn.secondsLeft, turn.receivedAt, now);
+
+  const timeUp = useEffectEvent(() => {
+    if (choice !== null && !busy) onAnswer(choice);
+  });
+  const moveOn = useEffectEvent(() => {
+    if (!busy) onAnswer(null);
+  });
+  const over = left === 0;
+  useEffect(() => {
+    if (!over) return;
+    timeUp();
+    // Also when the answer above did not get through.
+    const timer = setInterval(() => moveOn(), AFTER_GRACE_MS);
+    return () => clearInterval(timer);
+  }, [over]);
+
+  return (
+    <form
+      className="flex flex-col gap-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (choice !== null) onAnswer(choice);
+      }}
+    >
+      <p className="flex justify-between font-medium text-sm">
+        <span>{t("task.quiz.progress", { index: turn.index + 1, total: turn.total })}</span>
+        <span>
+          {over ? t("task.quiz.timeUp") : t("task.quiz.left")}{" "}
+          <span role="timer" className="tabular-nums">
+            {formatClock(left)}
+          </span>
+        </span>
+      </p>
+      <fieldset className="flex flex-col gap-2" disabled={busy || over}>
+        <legend className="mb-2 font-medium">{turn.question}</legend>
+        {turn.options.map((option, i) => (
+          <label key={option} className="flex items-start gap-2 py-1">
+            <input
+              type="radio"
+              name="option"
+              className="mt-1"
+              checked={choice === i}
+              onChange={() => setChoice(i)}
+            />
+            {option}
+          </label>
+        ))}
+      </fieldset>
+      <Button type="submit" className="self-end" disabled={busy || over || choice === null}>
+        {t("task.quiz.answer")}
+      </Button>
+    </form>
+  );
+}
+
+type Props = {
+  rule: { questions: number; secondsPerQuestion: number };
+  /** The quiz began earlier: its clock runs, so go on at once. */
+  running: boolean;
+  now: () => number;
+  onQuiz: (answer: QuizAnswer | null) => Promise<QuizView>;
+  onFinished: () => Promise<void>;
+};
+
+/** VER-06: one question at a time. The server keeps the clock; this page only shows it. */
+export function QuizRunner({ rule, running, now, onQuiz, onFinished }: Props) {
+  const { t } = useI18n();
+  const { busy, error, run } = useAction();
+  const [turn, setTurn] = useState<Turn | null>(null);
+  const [finished, setFinished] = useState<{ correct: number; total: number } | null>(null);
+
+  async function step(answer: QuizAnswer | null): Promise<void> {
+    const view = await onQuiz(answer);
+    if (view.finished) {
+      setFinished(view);
+      setTurn(null);
+      await onFinished();
+    } else setTurn({ ...view, receivedAt: now() });
+  }
+  const send = (answer: QuizAnswer | null) => void run(() => step(answer));
+
+  const resumed = useRef(false);
+  const resume = useEffectEvent(() => send(null));
+  useEffect(() => {
+    if (!running || resumed.current) return;
+    resumed.current = true;
+    resume();
+  }, [running]);
+
+  // Answered in another tab, or too late: show the question that is open now.
+  const refresh = useEffectEvent(() => send(null));
+  useEffect(() => {
+    if (error === "QUESTION_CLOSED") refresh();
+  }, [error]);
+
+  const problem = error === null || error === "QUESTION_CLOSED" ? null : errorText(error);
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="font-semibold">{t("task.quiz.title")}</h2>
+      {finished !== null && <p>{t("task.quiz.finished", finished)}</p>}
+      {finished === null && turn === null && (
+        <>
+          <p className="text-sm">
+            {t("task.quiz.intro", { count: rule.questions, seconds: rule.secondsPerQuestion })}
+          </p>
+          <p className="text-neutral-600 text-sm">
+            {t("task.quiz.window", { minutes: GRADING.QUIZ_WINDOW_MIN })}
+          </p>
+          <Button
+            className="self-end"
+            disabled={busy}
+            onClick={() => {
+              resumed.current = true;
+              send(null);
+            }}
+          >
+            {t("task.quiz.start")}
+          </Button>
+        </>
+      )}
+      {turn !== null && (
+        <Question
+          key={`${turn.index} ${turn.receivedAt}`}
+          turn={turn}
+          busy={busy}
+          now={now}
+          onAnswer={(option) => send(option === null ? null : { question: turn.index, option })}
+        />
+      )}
+      {problem !== null && (
+        <p role="alert" className="text-red-700 text-sm">
+          {t(problem.key, problem.params)}
+        </p>
+      )}
+    </section>
+  );
+}

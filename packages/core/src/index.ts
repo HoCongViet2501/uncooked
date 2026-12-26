@@ -69,6 +69,7 @@ export {
   checkCommits,
   checkText,
   codeMatches,
+  countWords,
   decideSubmission,
   gaveUp,
   rubricTotal,

@@ -1,4 +1,5 @@
 import { LOCALES } from "@repo/config";
+import { VerifyMethod } from "@repo/playbooks";
 import { z } from "zod";
 
 const Profile = z.object({
@@ -190,6 +191,118 @@ const UploadResponse = z.object({
   materialId: z.string(),
   upload: z.object({ path: z.string(), token: z.string() }),
 });
+const TaskStatus = z.enum(["scheduled", "active", "submitted", "passed", "failed", "cancelled"]);
+export type TaskStatus = z.output<typeof TaskStatus>;
+const Streak = z.object({ current: z.number(), best: z.number() });
+const Board = z.object({
+  /** The server's time: the clock of the user may be wrong. */
+  now: z.string(),
+  date: z.string(),
+  tz: z.string(),
+  startsAt: z.string(),
+  windows: z.array(z.object({ start: z.string(), end: z.string() })),
+  quota: z.number(),
+  done: z.number(),
+  debts: z.number(),
+  threshold: z.number(),
+  streak: Streak,
+  planned: z.boolean(),
+  /** The task to work on. */
+  next: z.string().nullable(),
+  inSession: z.string().nullable(),
+  tasks: z.array(
+    z.object({
+      id: z.string(),
+      title: z.string(),
+      why: z.string().nullable(),
+      timeboxMin: z.number(),
+      status: TaskStatus,
+      isDebt: z.boolean(),
+      debtSince: z.string().nullable(),
+      attempts: z.number(),
+      /** Why it cannot start now; null if it can (BOARD-03). */
+      blocked: z.string().nullable(),
+      closed: z.boolean(),
+    }),
+  ),
+});
+/** The open day of the active contract (BOARD-01 to BOARD-03, BOARD-06). */
+export type BoardView = z.output<typeof Board>;
+const DebtRecord = z.object({
+  tz: z.string(),
+  streak: Streak,
+  threshold: z.number().nullable(),
+  debts: z.array(z.object({ id: z.string(), title: z.string(), debtSince: z.string().nullable() })),
+  ledger: z.array(
+    z.object({
+      delta: z.number(),
+      reason: z.enum(["unfinished", "failed", "paid", "bankrupt", "appeal"]),
+      at: z.string(),
+      title: z.string().nullable(),
+    }),
+  ),
+  discipline: z.array(
+    z.object({
+      kind: z.enum(["bankruptcy", "emergency_unlock", "abandoned", "sick_day"]),
+      at: z.string(),
+    }),
+  ),
+});
+/** Debts and the record of the user (BOARD-05). */
+export type RecordView = z.output<typeof DebtRecord>;
+const Submission = z.object({
+  attemptNo: z.number(),
+  verdict: z.enum(["pass", "fail"]).nullable(),
+  /** The verifier that failed it. */
+  verifier: z.string().nullable(),
+  score: z.number().nullable(),
+  feedback: z.string().nullable(),
+  reason: z.enum(["SESSION_CODE", "UNREADABLE"]).nullable(),
+  /** Verifiers without a result yet. */
+  grading: z.array(z.string()),
+  quiz: z.enum(["none", "preparing", "open", "running", "done"]),
+  quizScore: z.object({ correct: z.number(), total: z.number() }).nullable(),
+  appeal: z.enum(["pending", "won", "lost"]).nullable(),
+});
+export type SubmissionView = z.output<typeof Submission>;
+const Task = z.object({
+  now: z.string(),
+  id: z.string(),
+  title: z.string(),
+  why: z.string().nullable(),
+  link: z.url({ protocol: /^https$/ }).nullable(),
+  status: TaskStatus,
+  attempts: z.number(),
+  isDebt: z.boolean(),
+  instructions: z.array(z.string()),
+  acceptance: z.array(z.string()),
+  verify: z.array(VerifyMethod),
+  timeboxMin: z.number(),
+  blocked: z.string().nullable(),
+  canAppeal: z.boolean(),
+  replacedBy: z.string().nullable(),
+  session: z
+    .object({ startedAt: z.string(), endsAt: z.string(), code: z.string().nullable() })
+    .nullable(),
+  /** The latest one. */
+  submission: Submission.nullable(),
+});
+export type TaskView = z.output<typeof Task>;
+const Quiz = z.discriminatedUnion("finished", [
+  z.object({ finished: z.literal(true), correct: z.number(), total: z.number() }),
+  z.object({
+    finished: z.literal(false),
+    index: z.number(),
+    total: z.number(),
+    question: z.string(),
+    options: z.array(z.string()),
+    secondsLeft: z.number(),
+  }),
+]);
+/** The open question of a quiz; the server never sends answers (CLAUDE.md rule 6). */
+export type QuizView = z.output<typeof Quiz>;
+export type QuizAnswer = { question: number; option: number };
+export type SubmitBody = { text?: string; pastedChars?: number; imagePath?: string };
 export type GoalResponse = z.output<typeof GoalResponse>;
 export type MeResponse = z.output<typeof MeResponse>;
 export type ProfileBody = Partial<z.output<typeof Profile>>;
@@ -233,7 +346,28 @@ export function createApiClient(
   }
   const send = <T>(method: string, path: string, schema: z.ZodType<T>, body?: unknown) =>
     call(path, schema, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+  const TaskAnswer = z.object({ task: Task });
+  const taskCall = async (method: string, id: string, action = "", body?: unknown) =>
+    (await send(method, `/tasks/${encodeURIComponent(id)}${action}`, TaskAnswer, body)).task;
   return {
+    getBoard: async () => (await call("/me/state", z.object({ board: Board.nullable() }))).board,
+    getRecord: async () => (await call("/me/record", z.object({ record: DebtRecord }))).record,
+    getTask: (id: string) => taskCall("GET", id),
+    startTask: (id: string) => taskCall("POST", id, "/start"),
+    submitTask: (id: string, body: SubmitBody) => taskCall("POST", id, "/submit", body),
+    gradeTask: (id: string) => taskCall("POST", id, "/grade"),
+    appealTask: (id: string) => taskCall("POST", id, "/appeal"),
+    /** An address for one photo of the running session. */
+    preparePhoto: (id: string, type: string) =>
+      send(
+        "POST",
+        `/tasks/${encodeURIComponent(id)}/upload`,
+        z.object({ path: z.string(), token: z.string() }),
+        { type },
+      ),
+    /** Answers the open question, if there is an answer, and returns the next one. */
+    takeQuiz: (id: string, answer: QuizAnswer | null) =>
+      send("POST", `/tasks/${encodeURIComponent(id)}/quiz`, Quiz, { answer }),
     getMe: () => call("/me", MeResponse),
     saveProfile: (body: ProfileBody) =>
       call("/me/profile", ProfileResponse, { method: "PUT", body: JSON.stringify(body) }),

@@ -3,15 +3,9 @@ import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
 import { useI18n } from "../i18n/I18nProvider";
 import type { PlacementSubmit, PlacementView } from "../lib/api";
-import {
-  formatClock,
-  latestAnswers,
-  saveAnswers,
-  secondsUntil,
-  shouldHandIn,
-  shownError,
-} from "./placementView";
+import { formatClock, latestAnswers, saveAnswers, shouldHandIn, shownError } from "./placementView";
 import { useAction } from "./useAction";
+import { useSecondsLeft } from "./useSecondsLeft";
 
 type Props = {
   view: PlacementView;
@@ -35,17 +29,7 @@ const ERRORS = [
   "LEETCODE_UNAVAILABLE",
   "AI_UNAVAILABLE",
 ] as const;
-const TICK_MS = 1000;
 const storage = () => (typeof localStorage === "undefined" ? null : localStorage);
-
-function useSecondsLeft(secondsLeft: number, receivedAt: number, now: () => number): number {
-  const [time, setTime] = useState(now);
-  useEffect(() => {
-    const timer = setInterval(() => setTime(now()), TICK_MS);
-    return () => clearInterval(timer);
-  }, [now]);
-  return secondsUntil({ secondsLeft, receivedAt }, time);
-}
 
 function Clock({ left }: { left: number }) {
   const { t } = useI18n();
