@@ -19,7 +19,7 @@ export type SourceState = {
 };
 
 export type MissingSource = ConnectionProvider | "repo" | "materials";
-export type OnboardingStep = "goal" | "sources" | "placement";
+export type OnboardingStep = "goal" | "sources" | "placement" | "schedule";
 
 /** ONB-04: what is still missing before a roadmap can be built. */
 export function missingSources(needs: SourceNeeds, state: SourceState): MissingSource[] {
@@ -34,14 +34,16 @@ export function missingSources(needs: SourceNeeds, state: SourceState): MissingS
   return missing;
 }
 
-/** ONB-04: goal, then sources (with a roadmap), then placement. */
+/** ONB-04: goal, sources (with a roadmap), placement, then the schedule (step 5, M7). */
 export function onboardingStep(progress: {
   goalConfirmed: boolean;
   missing: MissingSource[];
   roadmapWeeks: number;
+  placementDone: boolean;
 }): OnboardingStep {
   if (!progress.goalConfirmed) return "goal";
-  return progress.missing.length > 0 || progress.roadmapWeeks === 0 ? "sources" : "placement";
+  if (progress.missing.length > 0 || progress.roadmapWeeks === 0) return "sources";
+  return progress.placementDone ? "schedule" : "placement";
 }
 
 const DAYS_PER_WEEK = 7;
