@@ -1,7 +1,7 @@
 /**
  * Models tried in order by packages/ai (plan §11, spikes S3). Change ids here, never in code.
  * Flash-Lite answers in 1–3 s but sometimes drops Vietnamese diacritics, so it gets a second try.
- * Its short 503 bursts get one more try even while a user waits; Flash is too slow for that.
+ * Its short 503 bursts get two more tries even while a user waits; Flash is too slow for that.
  * Gemini 3.x needs thinkingLevel "low" ("minimal" is rejected, the default is too slow).
  */
 export const AI_MODELS = [
@@ -17,7 +17,7 @@ export const AI_MODELS = [
     provider: "google",
     id: "gemini-3.5-flash-lite",
     retries503: 0,
-    interactiveRetries503: 1,
+    interactiveRetries503: 2,
     retriesOutput: 1,
     thinkingLevel: null,
   },

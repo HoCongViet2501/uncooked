@@ -21,7 +21,7 @@ describe("createModelChain", () => {
       google: { thinkingConfig: { thinkingLevel: "low" } },
     });
     expect(lite?.providerOptions).toBeUndefined();
-    // The fast model gets one more try while the user waits; the slow one does not.
-    expect([primary?.interactiveRetries503, lite?.interactiveRetries503]).toEqual([0, 1]);
+    // The fast model gets two more tries while the user waits; the slow one does not.
+    expect([primary?.interactiveRetries503, lite?.interactiveRetries503]).toEqual([0, 2]);
   });
 });

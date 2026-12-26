@@ -148,7 +148,7 @@ export const vi = {
   "onboarding.placement.quizIntro":
     "{questions} câu trắc nghiệm, {minutes} phút cho cả bài. Đồng hồ chạy từ lúc đề hiện ra. Hết giờ tự nộp.",
   "onboarding.placement.leetcodeIntro":
-    "Một bài easy trên LeetCode, {minutes} phút. Đồng hồ chạy từ lúc đề hiện ra. Số bài đã giải của tài khoản cũng được tính.",
+    "Một bài easy trên LeetCode, {minutes} phút. Đồng hồ chạy từ lúc đề hiện ra. Trình độ tính theo số bài tài khoản đã giải. Không giải kịp bài này thì hạ một bậc.",
   "onboarding.placement.honest":
     "Không biết thì bỏ trống. Đoán bừa chỉ làm task sau này sai độ khó.",
   "onboarding.placement.start": "Bắt đầu",
@@ -169,7 +169,7 @@ export const vi = {
   "onboarding.placement.score": "Đúng {correct}/{total} câu.",
   "onboarding.placement.solved": "Đã giải: {easy} easy, {medium} medium, {hard} hard.",
   "onboarding.placement.inTime": "Bài kiểm tra: giải kịp giờ.",
-  "onboarding.placement.notInTime": "Bài kiểm tra: không giải kịp giờ, hạ một bậc.",
+  "onboarding.placement.notInTime": "Bài kiểm tra: không giải kịp giờ.",
   "onboarding.placement.weak": "Phần còn yếu:",
   "onboarding.placement.next": "Bước tiếp theo (khung giờ) đang được làm.",
   "onboarding.placement.error.PLACEMENT_EXPIRED":

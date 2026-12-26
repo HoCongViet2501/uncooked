@@ -160,7 +160,7 @@ export const en: Record<UiKey, string> = {
   "onboarding.placement.quizIntro":
     "{questions} multiple-choice questions, {minutes} minutes in total. The clock starts when the questions appear. Time up means handed in.",
   "onboarding.placement.leetcodeIntro":
-    "One easy LeetCode problem, {minutes} minutes. The clock starts when the problem appears. The solved problems of the account count too.",
+    "One easy LeetCode problem, {minutes} minutes. The clock starts when the problem appears. The level comes from the solved problems of the account. Miss this one and it drops by one.",
   "onboarding.placement.honest":
     "Leave blank what you do not know. Guessing only makes later tasks the wrong difficulty.",
   "onboarding.placement.start": "Start",
@@ -181,7 +181,7 @@ export const en: Record<UiKey, string> = {
   "onboarding.placement.score": "{correct}/{total} correct.",
   "onboarding.placement.solved": "Solved: {easy} easy, {medium} medium, {hard} hard.",
   "onboarding.placement.inTime": "Test problem: solved in time.",
-  "onboarding.placement.notInTime": "Test problem: not solved in time, one level down.",
+  "onboarding.placement.notInTime": "Test problem: not solved in time.",
   "onboarding.placement.weak": "Weak areas:",
   "onboarding.placement.next": "The next step (time windows) is being built.",
   "onboarding.placement.error.PLACEMENT_EXPIRED":
