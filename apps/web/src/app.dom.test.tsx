@@ -146,6 +146,13 @@ function paste(value: string) {
   Object.assign(event, { clipboardData: { getData: () => value } });
   if (editor().dispatchEvent(event)) type("work-text", editor().value + value);
 }
+/** Makes the waits of one length short; every other timer stays as it is. */
+function hurry(delay: number) {
+  const real = globalThis.setInterval;
+  const spy = vi.spyOn(globalThis, "setInterval");
+  spy.mockImplementation(((run: () => void, ms?: number) =>
+    real(run, ms === delay ? 40 : ms)) as typeof setInterval);
+}
 const choose = (option: number) =>
   document.querySelectorAll<HTMLInputElement>('input[type="radio"]')[option]?.click();
 const enabled = (name: string) =>
@@ -175,7 +182,10 @@ beforeEach(() => {
   uploads = [];
   page = browser(api, storage);
 });
-afterEach(() => page.close());
+afterEach(() => {
+  page.close();
+  vi.restoreAllMocks();
+});
 
 describe("the board", () => {
   it("BOARD-01: debts, today's tasks and closed ones, with one clear next step", async () => {
@@ -315,6 +325,38 @@ describe("working on a task", () => {
     await see("Pasted so far: 0.");
   });
 
+  it("VER-03: dropped text counts like pasted text", async () => {
+    task = newTask({ status: "active", session: SESSION });
+    page.open("/app/tasks/t1");
+    await see("The session closes in");
+    const drop = (value: string) => {
+      const event = new Event("drop", { bubbles: true, cancelable: true });
+      Object.assign(event, { dataTransfer: { getData: () => value } });
+      return editor().dispatchEvent(event);
+    };
+    expect(drop("ten chars.")).toBe(true);
+    expect(drop("eleven char")).toBe(false);
+    await see("A paste of 11 characters was blocked.");
+  });
+
+  it("asks for the grade once, then waits for the one the server writes", async () => {
+    hurry(5000);
+    task = newTask({
+      status: "submitted",
+      attempts: 1,
+      submission: { ...SUBMISSION, quiz: "done" },
+    });
+    // The AI is down, so nothing is graded yet.
+    answers["POST /tasks/t1/grade"] = () => json({ task });
+    page.open("/app/tasks/t1");
+    await see("The AI is grading.");
+    await settle();
+    expect(count("GET /tasks/t1")).toBeGreaterThan(3);
+    expect(count("POST /tasks/t1/grade")).toBe(1);
+    change({ status: "passed", submission: { ...SUBMISSION, verdict: "pass", quiz: "none" } });
+    await see("Cooked.");
+  });
+
   it("VER-10: LeetCode is down, so an explanation can be handed in instead", async () => {
     task = newTask({ status: "active", session: SESSION, verify: [{ type: "leetcode_ac" }, QUIZ] });
     answers["POST /tasks/t1/submit"] = () => json({ error: "LEETCODE_DOWN" }, 503);
@@ -414,6 +456,17 @@ describe("the quiz", () => {
     expect(bodies("POST /tasks/t1/quiz")[1]).toEqual({ answer: { question: 0, option: 3 } });
   });
 
+  it("VER-06: an unanswered question gives way to the next one", async () => {
+    hurry(6000);
+    let asked = 0;
+    // The first look after the time is up may still come too early for the server.
+    answers["POST /tasks/t1/quiz"] = () => (++asked < 3 ? question(0, 0) : question(1));
+    page.open("/app/tasks/t1");
+    await see("Time is up for this question.");
+    await see("Question number 1?");
+    expect(bodies("POST /tasks/t1/quiz")).toEqual(Array(3).fill({ answer: null }));
+  });
+
   it("VER-06: a question answered in another tab gives way to the open one", async () => {
     let open = 0;
     answers["POST /tasks/t1/quiz"] = (body) =>
@@ -506,7 +559,7 @@ describe("the record", () => {
     answers["GET /me/record"] = () =>
       json({
         record: {
-          tz: "Asia/Ho_Chi_Minh",
+          tz: "America/New_York",
           streak: { current: 3, best: 8 },
           threshold: 6,
           debts: [{ id: "d1", title: "Old debt", debtSince: "2026-12-05" }],
@@ -520,7 +573,7 @@ describe("the record", () => {
     page.open("/app/record");
     await see("Old debt");
     // In the time zone of the contract, whatever the device says.
-    expect(text()).toContain("−1Paid: 3Sum12/7/26, 1:00");
+    expect(text()).toContain("−1Paid: 3Sum12/6/26, 1:00");
     expect(text()).toContain("Kitchen closed over debt");
     const names = [...document.querySelectorAll("button")].map((b) => b.textContent);
     expect(names).toEqual(["Sign out"]);

@@ -284,6 +284,14 @@ describe("GET /tasks/:id", () => {
     expect((await call(`/tasks/${T1}`)).json.task.blocked).toBe("DEBT_FIRST");
   });
 
+  it("an order that an appeal cancelled replaces nothing", async () => {
+    setup([
+      row(T1, { status: "passed", attempts: 2 }),
+      row(T2, { originTaskId: T1, status: "cancelled", cancelReason: "appeal" }),
+    ]);
+    expect((await call(`/tasks/${T1}`)).json.task.replacedBy).toBeNull();
+  });
+
   it("BOARD-04: a failed task can be appealed until another session starts", async () => {
     const submissions = [failed("2026-12-07T13:05:00+00:00")];
     const tasks = () => [

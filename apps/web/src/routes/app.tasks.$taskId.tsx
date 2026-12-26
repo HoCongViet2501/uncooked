@@ -67,11 +67,9 @@ function OneTask({ taskId }: { taskId: string }) {
   }
 
   // The AI works while this request is open. If the page is closed, the cron of the API does it.
-  const asked = useRef<string | null>(null);
   const toGrade = gradingKey(task);
   useEffect(() => {
-    if (toGrade === null || asked.current === toGrade) return;
-    asked.current = toGrade;
+    if (toGrade === null) return;
     api
       .gradeTask(taskId)
       .catch(() => undefined)
