@@ -31,6 +31,11 @@ export function localDate(now: Instant, tz: string): LocalDate {
   return fromInstant(now).setZone(tz).toISODate() as LocalDate;
 }
 
+/** A real calendar date written as YYYY-MM-DD. */
+export function isValidDate(date: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) && DateTime.fromISO(date, { zone: "utc" }).isValid;
+}
+
 export function weekdayOf(date: LocalDate): Weekday {
   return fromDate(date, "utc").weekday as Weekday;
 }

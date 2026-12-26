@@ -136,7 +136,7 @@ Ví dụ một ngày:
 | 1 | **Cổng vào** | Nói thẳng đây là app căng, không động viên. Xác nhận đủ 18 tuổi | `age_confirmed_18` |
 | 2 | **Mục tiêu** | User gõ tự do hoặc chọn template theo role. AI chuẩn hóa thành mục tiêu đo được, có deadline, và hỏi lại nếu còn mơ hồ | `goal {statement, metric, target, deadline}` |
 | 3 | **Nguồn** | Kết nối tài khoản (LeetCode, GitHub…) và/hoặc upload giáo trình, đề cương, sách. AI dựng lộ trình theo tuần | `connections[]`, `materials[]`, `roadmap[]` |
-| 4 | **Kiểm tra đầu vào** | Bài test 10 phút do playbook định nghĩa, lấy trình độ thật thay cho tự khai. Đây cũng là task đầu tiên | `level`, `weak_areas[]` |
+| 4 | **Kiểm tra đầu vào** | Bài test 10 phút do playbook định nghĩa, lấy trình độ thật thay cho tự khai. Lưu vào `assessments` của hợp đồng nháp, không tính quota hay nợ | `level`, `weak_areas[]` |
 | 5 | **Thời gian và thiết bị** | Khung giờ rảnh theo tuần, các giờ không được đụng tới (ngủ, ăn, gia đình), thiết bị hay bị xao nhãng nhất | `windows[]`, `timezone`, `devices` |
 | 6 | **Kiểm tra khả thi** | AI ước tính số giờ cần (theo khoảng) và so với số giờ cam kết. Nếu thiếu rõ ràng thì từ chối: tăng giờ hoặc lùi hạn | `feasibility {ok, estimate_range, message}` |
 | 7 | **Chặn** | Chọn từ preset (mạng xã hội, video, game, mua sắm, tin tức) và thêm domain riêng. **Danh sách đen luôn bắt buộc.** Có thể bật thêm chế độ danh sách trắng, chế độ này chỉ áp dụng trong khung giờ và phiên nhốt. **Bắt buộc** cài extension, bật "Allow in Incognito" và kiểm tra lại | `blocklist`, `extension_linked` |
@@ -589,7 +589,7 @@ flowchart LR
 
 ## 17. Data model (Postgres)
 
-Mọi bảng chứa dữ liệu user đều có cột `user_id`, kể cả bảng con của `contracts` (để policy đơn giản và nhanh), và bật RLS với điều kiện `user_id = auth.uid()`. **Client chỉ được đọc** dòng của chính mình; mọi thao tác ghi đi qua API (service role) để core áp luật. Bảng `quizzes` không cấp quyền nào cho client. Giờ trong lịch lưu dạng `text` `HH:mm` (cho phép `24:00` ở giờ kết thúc), khớp core. `user_id` tham chiếu `auth.users` với `on delete cascade`. File upload nằm ở bucket private `materials` và `submissions`, đường dẫn bắt đầu bằng `<user_id>/`; client chỉ đọc file của mình, upload qua signed URL do API cấp. Thời gian lưu dạng `timestamptz`. `profiles.timezone` (IANA, ví dụ `Asia/Ho_Chi_Minh`) là múi giờ hiện tại; lịch của từng ngày tính theo `day_plans.tz` trong snapshot.
+Mọi bảng chứa dữ liệu user đều có cột `user_id`, kể cả bảng con của `contracts` (để policy đơn giản và nhanh), và bật RLS với điều kiện `user_id = auth.uid()`. Onboarding ghi vào một hợp đồng `draft` (mỗi user tối đa một bản nháp); khi nháp, các cột `deadline`, `commitment_sentence`, `tasks_per_hour`, `budget_min`, `block_mode` được để trống. **Client chỉ được đọc** dòng của chính mình; mọi thao tác ghi đi qua API (service role) để core áp luật. Bảng `quizzes` không cấp quyền nào cho client. Giờ trong lịch lưu dạng `text` `HH:mm` (cho phép `24:00` ở giờ kết thúc), khớp core. `user_id` tham chiếu `auth.users` với `on delete cascade`. File upload nằm ở bucket private `materials` và `submissions`, đường dẫn bắt đầu bằng `<user_id>/`; client chỉ đọc file của mình, upload qua signed URL do API cấp. Thời gian lưu dạng `timestamptz`. `profiles.timezone` (IANA, ví dụ `Asia/Ho_Chi_Minh`) là múi giờ hiện tại; lịch của từng ngày tính theo `day_plans.tz` trong snapshot.
 
 | Bảng | Cột chính | Ghi chú |
 |---|---|---|

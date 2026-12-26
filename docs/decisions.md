@@ -2,6 +2,40 @@
 
 Short log of decisions: date, decision, reason. Newest first.
 
+## 2026-12-25 — M6a review fixes
+
+| Decision | Reason |
+|---|---|
+| `ONB-02` counts answered rounds: a request may carry up to 3; questions after the third answer end in `CLARIFY_LIMIT` instead of being shown | The last set of questions could never be answered |
+| The Vietnamese check is per field: every field with 3+ words must carry diacritics; numbers, dates and short terms are exempt | One marked character let partly unmarked Flash-Lite output through |
+| Interactive AI calls have a total budget (`AI_INTERACTIVE_BUDGET_MS` 30 s) on top of the per-call timeout; every 503 retry is recorded | The per-call timeout alone allowed about 60 s across the chain |
+| `goal-normalize@2` states the `ONB-01` deadline window and asks for a date instead of guessing | Fewer 422s from guessed deadlines |
+| All-model failures are logged (ids and reasons); `saveGoal` reports a replaced draft (`DRAFT_CHANGED`); `/goal` refuses with an active contract; the draft keeps its playbook version; stored goals are parsed with Zod | Review findings |
+| Web: answers survive a failed submit, the plan §20 free-tier notice is on the goal page, numbers in messages come from config, a link back to the picker, `/me` refreshed after acceptance | Review findings |
+| Atomic draft replacement (one transaction) and a per-user AI counter are deferred; `round` is advisory, not a cost limit | Noted in M15 |
+
+## 2026-12-25 — M6a manual run findings
+
+| Decision | Reason |
+|---|---|
+| Every AI call has a timeout (`AI_CALL_TIMEOUT_MS` 45 s); calls a user waits on use `mode: "interactive"` (`AI_INTERACTIVE_TIMEOUT_MS` 20 s, no 503 retries) | Manual run: Gemini 3.8 Flash was overloaded (121 s answers, 503 "high demand"); goal calls took 105 s and 232 s. With the interactive mode the same step took 21 s (Flash timed out, Flash-Lite answered) |
+| The API logs which model answered and why earlier ones failed (model ids and reasons only, no content) | Needed to diagnose the chain in production |
+| `/me` returns the accepted goal so the goal page survives a reload | Manual run: a reload showed an empty form for a saved goal |
+
+## 2026-12-25 — M6 onboarding (part 1)
+
+| Decision | Reason |
+|---|---|
+| Split M6 into M6a (`packages/ai`, draft contract, playbook choice, goal) and M6b (LeetCode/GitHub, PDF outline, roadmap, placement) | One reviewable PR each |
+| Placement is stored as an `assessment` of the draft contract, not a task (user decision) | Tasks need an active contract and a day snapshot, which exist only after signing (step 8) |
+| Onboarding writes to one draft contract per user; contract columns that only signing sets may be null while `draft` | Keeps the existing foreign keys (materials, roadmap, assessments) without a parallel onboarding table |
+| `ONB-01` deadline within `[today + 7, today + 730]` days, `ONB-02` goal accepted only without open questions, at most 3 clarification rounds (constants in config) | Measurable goals with a realistic horizon; bounded AI round-trips |
+| `packages/ai` runs the S3 chain (Gemini Flash → Flash-Lite → OpenRouter `:free`) with Zod output, a Vietnamese-diacritics check and versioned prompts; models are injected so tests use AI SDK mocks; model ids live in config | Architecture rule 5; S3 findings |
+| Local manual runs use the user's real `GEMINI_API_KEY` and `OPENROUTER_API_KEY`, copied into gitignored `apps/api/.dev.vars` (user decision) | Unit tests stay on fixtures |
+| PDF text is extracted on the server with `unpdf` before the AI sees it (user decision); GitHub is connected in M6b with the user's OAuth app | User decisions |
+| Dependencies: `ai`, `@ai-sdk/google`, `@openrouter/ai-sdk-provider` (Vercel AI SDK); later `unpdf`, `leetcode-query` | Chosen libraries plus the PDF parser the user picked |
+| No per-user AI rate limit yet; noted for M15 | Needs a counter store; not required for onboarding to work |
+
 ## 2026-12-23 — M5 review fixes
 
 | Decision | Reason |

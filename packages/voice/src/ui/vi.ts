@@ -39,6 +39,28 @@ export const vi = {
 
   "app.home.title": "Hôm nay",
   "app.home.noContract": "Chưa có hợp đồng. Chưa có order nào.",
+
+  "onboarding.pick.title": "Chọn hướng",
+  "onboarding.pick.hint":
+    "Mỗi hướng có cách giao việc và nghiệm thu riêng. Đổi hướng thì làm lại onboarding.",
+  "onboarding.pick.current": "Đang chọn",
+  "onboarding.goal.title": "Mục tiêu",
+  "onboarding.goal.label": "Bạn muốn đạt gì, trước khi nào?",
+  "onboarding.goal.examples": "Ví dụ:",
+  "onboarding.goal.submit": "Chuẩn hóa",
+  "onboarding.goal.aiNotice":
+    "Mục tiêu được gửi tới AI ở gói free tier (Google Gemini hoặc OpenRouter). Nhà cung cấp có thể dùng hoặc cho người xem nội dung này. Không ghi thông tin cá nhân nhạy cảm.",
+  "onboarding.goal.back": "Đổi hướng",
+  "onboarding.goal.questions": "{chef} cần thêm thông tin:",
+  "onboarding.goal.accepted": "Mục tiêu đã chốt:",
+  "onboarding.goal.deadline": "Hạn: {date}",
+  "onboarding.goal.next": "Bước tiếp theo (nguồn và lộ trình) đang được làm.",
+  "onboarding.goal.error.DEADLINE_TOO_SOON": "Hạn phải cách hôm nay ít nhất {days} ngày.",
+  "onboarding.goal.error.DEADLINE_TOO_FAR": "Hạn không được xa hơn {days} ngày tính từ hôm nay.",
+  "onboarding.goal.error.INVALID_DEADLINE": "Hạn không phải một ngày hợp lệ. Viết rõ ngày.",
+  "onboarding.goal.error.CLARIFY_LIMIT": "Đã hỏi lại {rounds} lần. Viết lại mục tiêu cho rõ hơn.",
+  "onboarding.goal.error.AI_UNAVAILABLE": "AI đang quá tải. Vài phút nữa thử lại.",
+  "onboarding.goal.error.UNKNOWN": "Có lỗi. Thử lại.",
 } as const;
 
 export type UiKey = keyof typeof vi;

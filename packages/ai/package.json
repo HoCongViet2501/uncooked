@@ -8,5 +8,12 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
+  },
+  "dependencies": {
+    "@ai-sdk/google": "^4.0.149",
+    "@openrouter/ai-sdk-provider": "^3.1.0",
+    "@repo/config": "workspace:*",
+    "ai": "^7.1.20",
+    "zod": "^4.6.7"
   }
 }

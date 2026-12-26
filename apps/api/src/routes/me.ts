@@ -3,7 +3,8 @@ import { profileReady, validateProfileUpdate } from "@repo/core";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { AuthVariables } from "../auth";
-import type { ProfileStore } from "../store";
+import type { OnboardingStore, ProfileStore } from "../store";
+import { onboardingView } from "./onboarding";
 
 const ProfileBody = z.strictObject({
   displayName: z.string().trim().min(1).max(60).nullable().optional(),
@@ -19,12 +20,22 @@ const STATUS = {
 } as const;
 
 /** Profile routes: parse, call core, write, respond (CLAUDE.md rule 2). */
-export function meRoutes(store: ProfileStore) {
+export function meRoutes(store: ProfileStore, onboarding: OnboardingStore) {
   return new Hono<{ Variables: AuthVariables }>()
     .get("/", async (c) => {
-      const profile = await store.getProfile(c.get("userId"));
+      const userId = c.get("userId");
+      const [profile, hasActiveContract, draft] = await Promise.all([
+        store.getProfile(userId),
+        store.hasActiveContract(userId),
+        onboarding.getDraft(userId),
+      ]);
       if (profile === null) return c.json({ error: "PROFILE_NOT_FOUND" }, 404);
-      return c.json({ profile, ready: profileReady(profile) });
+      return c.json({
+        profile,
+        ready: profileReady(profile),
+        hasActiveContract,
+        onboarding: onboardingView(draft),
+      });
     })
     .put("/profile", async (c) => {
       const raw: unknown = await c.req.json().catch(() => undefined);

@@ -5,6 +5,9 @@ export type LocalTime = `${number}${number}:${number}${number}`;
 export const RULES = {
   MIN_WINDOW_MIN: 30,
   ROLLING_WINDOW_H: 168,
+  GOAL_MIN_DAYS: 7,
+  GOAL_MAX_DAYS: 730,
+  GOAL_CLARIFY_ROUNDS: 3,
   EARLIEST_WINDOW_START: "01:00" as LocalTime,
   MAX_COMMIT_HOURS_PER_DAY: 8,
   SETTLE_LOCAL_TIME: "00:00" as LocalTime,

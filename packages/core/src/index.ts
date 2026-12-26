@@ -60,6 +60,7 @@ export {
   type FeasibilityInput,
 } from "./feasibility";
 export { activeLockdown, cancelLockdown, startLockdown } from "./lockdown";
+export { canAskAgain, checkClarifyRound, type Goal, validateGoal } from "./onboarding";
 export {
   buildDaySnapshot,
   type ContractSetup,
@@ -112,6 +113,6 @@ export {
 } from "./session";
 export { canSettle, type SettleInput, settleDay } from "./settle";
 export { emergencyInDay, nextStreak, type StreakInput, streakOnEmergencyGranted } from "./streak";
-export { localDate, settlementInstant } from "./time";
+export { isValidDate, localDate, settlementInstant } from "./time";
 export { checkTimezoneMismatch, requestTimezoneChange, timezoneAt } from "./timezone";
 export type * from "./types";

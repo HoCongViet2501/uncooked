@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { routeFor } from "./routing";
 
-const anon = { signedIn: false, ready: null };
-const fresh = { signedIn: true, ready: false };
-const ready = { signedIn: true, ready: true };
+const anon = { signedIn: false, ready: null, hasActiveContract: null };
+const fresh = { signedIn: true, ready: false, hasActiveContract: false };
+const ready = { signedIn: true, ready: true, hasActiveContract: true };
+const onboarding = { signedIn: true, ready: true, hasActiveContract: false };
 
 describe("routeFor", () => {
   it("PROF-01: signed-out users go to /login from protected pages", () => {
@@ -27,11 +28,21 @@ describe("routeFor", () => {
   });
 
   it("PROF-01: while the profile is loading, protected pages wait instead of rendering", () => {
-    const loading = { signedIn: true, ready: null };
+    const loading = { signedIn: true, ready: null, hasActiveContract: null };
     expect(routeFor("/app", loading)).toBe("wait");
     expect(routeFor("/app/x", loading)).toBe("wait");
     expect(routeFor("/setup", loading)).toBe("wait");
     expect(routeFor("/login", loading)).toBe("wait");
     expect(routeFor("/", loading)).toBeNull();
+  });
+
+  it("without an active contract the app leads to onboarding, and onboarding needs the gate", () => {
+    expect(routeFor("/app", onboarding)).toBe("/onboarding");
+    expect(routeFor("/onboarding", onboarding)).toBeNull();
+    expect(routeFor("/onboarding/goal", onboarding)).toBeNull();
+    expect(routeFor("/setup", onboarding)).toBe("/onboarding");
+    expect(routeFor("/onboarding", fresh)).toBe("/setup");
+    expect(routeFor("/onboarding/goal", anon)).toBe("/login");
+    expect(routeFor("/onboarding", ready)).toBe("/app");
   });
 });

@@ -1,6 +1,7 @@
 import type { Profile } from "@repo/core";
 import type { Database } from "@repo/db";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { z } from "zod";
 
 /** Data access for profile routes; faked in unit tests (no network). */
 export type ProfileStore = {
@@ -66,5 +67,98 @@ export function supabaseTokenVerifier(
   return async (token) => {
     const { data, error } = await db.auth.getUser(token);
     return error || data.user === null ? null : data.user.id;
+  };
+}
+
+/** A goal as stored on the draft contract, with the model and prompt that produced it (rule 5). */
+export type StoredGoal = {
+  statement: string;
+  metric: string;
+  target: string;
+  deadline: string;
+  assumptions: string[];
+  source: { model: string; promptVersion: string };
+};
+
+export type Draft = {
+  id: string;
+  playbookSlug: string;
+  playbookVersion: number;
+  goal: StoredGoal | null;
+};
+
+/** Onboarding data on the user's single draft contract (M6a). */
+export type OnboardingStore = {
+  getDraft(userId: string): Promise<Draft | null>;
+  /** Replaces any existing draft (its onboarding data cascades away). */
+  startDraft(userId: string, playbookSlug: string, playbookVersion: number): Promise<Draft>;
+  /** False if no draft row matched (it was replaced or signed meanwhile). */
+  saveGoal(userId: string, draftId: string, goal: StoredGoal): Promise<boolean>;
+};
+
+const StoredGoalSchema = z.object({
+  statement: z.string(),
+  metric: z.string(),
+  target: z.string(),
+  deadline: z.string(),
+  assumptions: z.array(z.string()),
+  source: z.object({ model: z.string(), promptVersion: z.string() }),
+});
+
+/** contracts.goal is jsonb; parse it at the boundary (CLAUDE.md: Zod at every boundary). */
+function storedGoal(value: unknown): StoredGoal | null {
+  const parsed = StoredGoalSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
+
+export function supabaseOnboardingStore(db: ServiceClient): OnboardingStore {
+  return {
+    async getDraft(userId) {
+      const { data, error } = await db
+        .from("contracts")
+        .select("id, playbook_slug, playbook_version, goal")
+        .eq("user_id", userId)
+        .eq("status", "draft")
+        .maybeSingle();
+      if (error) throw error;
+      if (data === null) return null;
+      return {
+        id: data.id,
+        playbookSlug: data.playbook_slug,
+        playbookVersion: data.playbook_version,
+        goal: storedGoal(data.goal),
+      };
+    },
+    async startDraft(userId, playbookSlug, playbookVersion) {
+      const removed = await db
+        .from("contracts")
+        .delete()
+        .eq("user_id", userId)
+        .eq("status", "draft");
+      if (removed.error) throw removed.error;
+      const { data, error } = await db
+        .from("contracts")
+        .insert({
+          user_id: userId,
+          playbook_slug: playbookSlug,
+          playbook_version: playbookVersion,
+          status: "draft",
+        })
+        .select("id")
+        .single();
+      if (error) throw error;
+      return { id: data.id, playbookSlug, playbookVersion, goal: null };
+    },
+    async saveGoal(userId, draftId, goal) {
+      const { data, error } = await db
+        .from("contracts")
+        .update({ goal, deadline: goal.deadline })
+        .eq("id", draftId)
+        .eq("user_id", userId)
+        .eq("status", "draft")
+        .select("id");
+      if (error) throw error;
+      return data.length > 0;
+    },
   };
 }

@@ -119,14 +119,14 @@ isOneToOne: false
                   ]
                 },"contracts": {
                   Row: {
-                    "best_streak": number,"block_mode": Database["public"]['Enums']["block_mode"],"budget_min": number,"commitment_sentence": string,"created_at": string,"current_streak": number,"deadline": string,"goal": NonNullable<Json>,"id": string,"last_warning_sent_at": string | null,"level": string | null,"playbook_slug": string,"playbook_version": number,"signed_at": string | null,"status": Database["public"]['Enums']["contract_status"],"tasks_per_hour": number,"user_id": string
+                    "best_streak": number,"block_mode": Database["public"]['Enums']["block_mode"] | null,"budget_min": number | null,"commitment_sentence": string | null,"created_at": string,"current_streak": number,"deadline": string | null,"goal": Json | null,"id": string,"last_warning_sent_at": string | null,"level": string | null,"playbook_slug": string,"playbook_version": number,"signed_at": string | null,"status": Database["public"]['Enums']["contract_status"],"tasks_per_hour": number | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "best_streak"?: number,"block_mode": Database["public"]['Enums']["block_mode"],"budget_min": number,"commitment_sentence": string,"created_at"?: string,"current_streak"?: number,"deadline": string,"goal": NonNullable<Json>,"id"?: string,"last_warning_sent_at"?: string | null,"level"?: string | null,"playbook_slug": string,"playbook_version": number,"signed_at"?: string | null,"status"?: Database["public"]['Enums']["contract_status"],"tasks_per_hour": number,"user_id": string
+                    "best_streak"?: number,"block_mode"?: Database["public"]['Enums']["block_mode"] | null,"budget_min"?: number | null,"commitment_sentence"?: string | null,"created_at"?: string,"current_streak"?: number,"deadline"?: string | null,"goal"?: Json | null,"id"?: string,"last_warning_sent_at"?: string | null,"level"?: string | null,"playbook_slug": string,"playbook_version": number,"signed_at"?: string | null,"status"?: Database["public"]['Enums']["contract_status"],"tasks_per_hour"?: number | null,"user_id": string
                   }
                   Update: {
-                    "best_streak"?: number,"block_mode"?: Database["public"]['Enums']["block_mode"],"budget_min"?: number,"commitment_sentence"?: string,"created_at"?: string,"current_streak"?: number,"deadline"?: string,"goal"?: NonNullable<Json>,"id"?: string,"last_warning_sent_at"?: string | null,"level"?: string | null,"playbook_slug"?: string,"playbook_version"?: number,"signed_at"?: string | null,"status"?: Database["public"]['Enums']["contract_status"],"tasks_per_hour"?: number,"user_id"?: string
+                    "best_streak"?: number,"block_mode"?: Database["public"]['Enums']["block_mode"] | null,"budget_min"?: number | null,"commitment_sentence"?: string | null,"created_at"?: string,"current_streak"?: number,"deadline"?: string | null,"goal"?: Json | null,"id"?: string,"last_warning_sent_at"?: string | null,"level"?: string | null,"playbook_slug"?: string,"playbook_version"?: number,"signed_at"?: string | null,"status"?: Database["public"]['Enums']["contract_status"],"tasks_per_hour"?: number | null,"user_id"?: string
                   }
                   Relationships: [
                     

@@ -1,0 +1,153 @@
+import {
+  AI_CALL_TIMEOUT_MS,
+  AI_INTERACTIVE_BUDGET_MS,
+  AI_INTERACTIVE_TIMEOUT_MS,
+  type Locale,
+} from "@repo/config";
+import { APICallError, generateText, type LanguageModel, Output } from "ai";
+import type { z } from "zod";
+
+/** One model of the fallback chain (plan §11). */
+export type ChainModel = {
+  id: string;
+  model: LanguageModel;
+  /** Extra attempts on HTTP 503, which Gemini returns in bursts (S3). */
+  retries503: number;
+  providerOptions?: Parameters<typeof generateText>[0]["providerOptions"];
+};
+
+export type Attempt = {
+  model: string;
+  reason: "unavailable" | "rate_limit" | "invalid_output" | "language" | "timeout" | "error";
+};
+
+/** Every model failed; callers decide the fallback (an error for onboarding, a template task in M8). */
+export class AiUnavailableError extends Error {
+  constructor(readonly attempts: Attempt[]) {
+    super(
+      `All AI models failed: ${attempts.map((a) => `${a.model}:${a.reason}`).join(", ") || "none configured"}`,
+    );
+  }
+}
+
+export type StructuredRequest<T> = {
+  chain: ChainModel[];
+  schema: z.ZodType<T>;
+  system: string;
+  prompt: string;
+  /** Output language; Vietnamese output must carry diacritics (S3 found Flash-Lite dropping them). */
+  locale: Locale;
+  promptVersion: string;
+  sleep?: (ms: number) => Promise<void>;
+  /**
+   * "interactive": the user is waiting (onboarding): shorter per-call timeout, no 503 retries and
+   * a total budget for the whole chain. "batch" (default): nightly planning can wait longer.
+   */
+  mode?: "interactive" | "batch";
+  /** Per-call limit; a model that has not answered by then is skipped. */
+  timeoutMs?: number;
+  /** Total time for the whole chain; later calls get only what is left. Interactive default applies. */
+  budgetMs?: number;
+  /** Observability hook: which model answered and what failed before it. */
+  onResult?: (info: { model: string; attempts: Attempt[] }) => void;
+};
+
+export type StructuredResult<T> = { value: T; model: string; promptVersion: string };
+
+const VIETNAMESE_MARKS = /[ăâđêôơưàáạảãằắặẳẵầấậẩẫèéẹẻẽềếệểễìíịỉĩòóọỏõồốộổỗờớợởỡùúụủũừứựửữỳýỵỷỹ]/iu;
+const BACKOFF_MS = 1500;
+
+function strings(value: unknown): string[] {
+  if (typeof value === "string") return [value];
+  if (Array.isArray(value)) return value.flatMap(strings);
+  if (typeof value === "object" && value !== null) return Object.values(value).flatMap(strings);
+  return [];
+}
+
+/** Words worth judging: letters only, so numbers, dates and percentages are ignored. */
+const WORDS = /\p{L}+/gu;
+/** A field with at least this many words must carry diacritics; shorter ones may be names/terms. */
+const MIN_WORDS_TO_JUDGE = 3;
+
+/**
+ * True if every text field long enough to judge reads as Vietnamese with diacritics. S3 found
+ * Flash-Lite dropping marks in whole fields, so one marked character elsewhere is not enough.
+ */
+export function looksVietnamese(value: unknown): boolean {
+  return strings(value).every((field) => {
+    const words = field.match(WORDS) ?? [];
+    return words.length < MIN_WORDS_TO_JUDGE || VIETNAMESE_MARKS.test(field);
+  });
+}
+
+const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+function failureReason(error: unknown, aborted: boolean): Attempt["reason"] {
+  if (aborted) return "timeout";
+  const status = APICallError.isInstance(error) ? error.statusCode : undefined;
+  if (status === 503) return "unavailable";
+  if (status === 429) return "rate_limit";
+  if (error instanceof Error && /No(Object|Output)Generated/.test(error.name))
+    return "invalid_output";
+  return "error";
+}
+
+/**
+ * Architecture rule 5: try each model in order; validate with Zod (and the language check);
+ * retry 503 with backoff where allowed; cap every call with a timeout; never return unvalidated
+ * output.
+ */
+export async function generateStructured<T>(
+  req: StructuredRequest<T>,
+): Promise<StructuredResult<T>> {
+  const attempts: Attempt[] = [];
+  const sleep = req.sleep ?? defaultSleep;
+  const interactive = req.mode === "interactive";
+  const timeoutMs = req.timeoutMs ?? (interactive ? AI_INTERACTIVE_TIMEOUT_MS : AI_CALL_TIMEOUT_MS);
+  const budgetMs = req.budgetMs ?? (interactive ? AI_INTERACTIVE_BUDGET_MS : undefined);
+  const deadline = budgetMs === undefined ? undefined : Date.now() + budgetMs;
+  for (const entry of req.chain) {
+    if (deadline !== undefined && Date.now() >= deadline) {
+      attempts.push({ model: entry.id, reason: "timeout" });
+      continue;
+    }
+    const retries = interactive ? 0 : entry.retries503;
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      const controller = new AbortController();
+      const limit = deadline === undefined ? timeoutMs : Math.min(timeoutMs, deadline - Date.now());
+      const timer = setTimeout(() => controller.abort(), Math.max(0, limit));
+      try {
+        const result = await generateText({
+          model: entry.model,
+          system: req.system,
+          prompt: req.prompt,
+          output: Output.object({ schema: req.schema }),
+          maxRetries: 0,
+          abortSignal: controller.signal,
+          providerOptions: entry.providerOptions,
+        });
+        const parsed = req.schema.safeParse(result.output);
+        if (!parsed.success) {
+          attempts.push({ model: entry.id, reason: "invalid_output" });
+        } else if (req.locale === "vi" && !looksVietnamese(parsed.data)) {
+          attempts.push({ model: entry.id, reason: "language" });
+        } else {
+          req.onResult?.({ model: entry.id, attempts });
+          return { value: parsed.data, model: entry.id, promptVersion: req.promptVersion };
+        }
+        break;
+      } catch (error) {
+        const reason = failureReason(error, controller.signal.aborted);
+        attempts.push({ model: entry.id, reason });
+        if (reason === "unavailable" && attempt < retries) {
+          await sleep(BACKOFF_MS * (attempt + 1));
+          continue;
+        }
+        break;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+  }
+  throw new AiUnavailableError(attempts);
+}

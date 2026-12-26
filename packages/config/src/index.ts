@@ -1,3 +1,10 @@
+export {
+  AI_CALL_TIMEOUT_MS,
+  AI_INTERACTIVE_BUDGET_MS,
+  AI_INTERACTIVE_TIMEOUT_MS,
+  AI_MODELS,
+  type AiModelConfig,
+} from "./ai";
 export { APP_NAME, APP_TAGLINE, PERSONA_NAME } from "./brand";
 export { DEFAULT_LOCALE, LOCALES, type Locale } from "./i18n";
 export { type LocalTime, RULES, type Rules } from "./rules";
