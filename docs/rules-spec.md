@@ -10,7 +10,7 @@
 
 ### Thay đổi ở v3.11
 
-- Mục 21 (`BOARD-01` đến `BOARD-06`): bảng việc hôm nay, lý do chưa bắt đầu được, trang nợ và hồ sơ.
+- Mục 21 (`BOARD-01` đến `BOARD-07`): bảng việc hôm nay, lý do chưa bắt đầu được, trang nợ và hồ sơ.
 
 ### Thay đổi ở v3.10
 
@@ -694,7 +694,8 @@ Web và extension chỉ hiển thị kết quả của core, không tự suy ra 
 |---|---|---|---|
 | BOARD-01 | Có task nợ, task hôm nay, task đã xong | Mở bảng việc | Thứ tự: nợ đang mở theo `DEBT-02`; task của ngày đang mở theo khung giờ rồi theo `created_at`; cuối cùng là task đã đóng trong ngày. Task `cancelled` không hiện |
 | BOARD-02 | — | Mở bảng việc | Số task đạt tính như `ENF-08` (`countQuotaMet` tại `now`), số nợ là số task nợ đang mở |
-| BOARD-03 | Một task chưa đóng | Mở bảng việc | Kèm lý do mà lệnh bắt đầu sẽ trả về lúc này, hoặc không có lý do nào nếu bắt đầu được. Task nên làm tiếp là task đang trong phiên, không có thì là task đầu tiên bắt đầu được |
+| BOARD-03 | Một task chưa đóng | Mở bảng việc | Kèm lý do mà lệnh bắt đầu sẽ trả về lúc này, hoặc không có lý do nào nếu bắt đầu được. Task nên làm tiếp là task đang trong phiên, không có thì là task đầu tiên bắt đầu được. Khiếu nại đã quá hạn ở `APL-07` không còn chặn, đúng như lệnh bắt đầu |
 | BOARD-04 | Lần nộp gần nhất bị trượt | Mở task | Cho biết khiếu nại lúc này có được nhận không (`APL-01` đến `APL-04`) |
 | BOARD-05 | — | Mở trang nợ và hồ sơ | Streak, nợ đang mở, ngưỡng phá sản của ngày đang mở, nhật ký nợ mới nhất trước (tối đa `RECORD_LIMIT` dòng) và mọi bản ghi kỷ luật của user, kể cả của hợp đồng cũ. Không có cách xóa |
-| BOARD-06 | Ngày đang mở chưa bắt đầu, hoặc chưa có kế hoạch | Mở bảng việc | Nói rõ ngày bắt đầu hoặc là đang lập kế hoạch, thay vì một danh sách trống |
+| BOARD-06 | Ngày đang mở | Mở bảng việc | Kèm giai đoạn của ngày: `not_started` (chưa tới `T(D−1)`), `planning` (chưa có kế hoạch, còn kịp giao), `unplanned` (chưa có kế hoạch và khung cuối đã quá mốc của `PLAN-12`), `ended` (đã qua `T(D)`, chờ quyết toán), còn lại là `open`. Trang nói rõ giai đoạn thay vì để một danh sách trống |
+| BOARD-07 | Phiên gần nhất của task đã đóng ở `SESS-12`, không có lần nộp nào kể từ lúc phiên đó bắt đầu, task vẫn `active` | Mở task | Cho biết phiên đã đóng mà chưa nộp. Không mất lượt |

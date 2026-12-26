@@ -60,7 +60,8 @@ export type PlannerContext = {
 export type Offer = Candidate & { types: string[] };
 export type TaskPick = { taskType: string; candidateId: string; timeboxMin: number };
 
-const tooLate = (startsAt: Instant, now: Instant) =>
+/** PLAN-12: a window that began this long ago gets no tasks any more. */
+export const tooLate = (startsAt: Instant, now: Instant) =>
   isBefore(addMinutes(startsAt, PLANNER.LATE_START_MIN), now);
 
 /**

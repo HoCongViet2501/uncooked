@@ -1,9 +1,10 @@
-import { type AppealContext, type AppealState, requestAppeal } from "./appeal";
+import { type AppealContext, type AppealState, expireAppeals, requestAppeal } from "./appeal";
 import { isOpen, openDebts, taskId } from "./debt";
+import { tooLate } from "./planner";
 import { countQuotaMet } from "./quota-met";
 import { openSession, startTask } from "./session";
 import { isBefore, toMillis } from "./time";
-import type { DaySnapshot, Instant, Task } from "./types";
+import type { DayPlanState, DaySnapshot, Instant, Task } from "./types";
 
 type StartError = Extract<ReturnType<typeof startTask>, { ok: false }>["code"];
 
@@ -22,10 +23,38 @@ export type Board = {
   debts: number;
 };
 
-/** Whether starting this task would work now (BOARD-03). It changes nothing. */
-export function startBlock(state: AppealState, id: string, now: Instant): StartError | null {
+/** What stands before the first task of the day (BOARD-06). */
+export type DayPhase = "not_started" | "planning" | "unplanned" | "open" | "ended";
+
+export function dayPhase(day: DayPlanState, now: Instant): DayPhase {
+  if (isBefore(now, day.startsAt)) return "not_started";
+  if (!isBefore(now, day.endsAt)) return "ended";
+  const last = day.windows.at(-1);
+  if (day.plannedAt !== null || last === undefined) return "open";
+  return tooLate(last.startsAt, now) ? "unplanned" : "planning";
+}
+
+const blockOf = (state: AppealState, id: string, now: Instant): StartError | null => {
   const started = startTask(state, id, now);
   return started.ok ? null : started.code;
+};
+
+/** Whether starting this task would work now (BOARD-03). It changes nothing. */
+export const startBlock = (
+  state: AppealState,
+  id: string,
+  ctx: AppealContext,
+  now: Instant,
+): StartError | null => blockOf(expireAppeals(state, ctx, now).state, id, now);
+
+/** BOARD-07: the last session of an active task closed, and nothing was handed in since it began. */
+export function leftUnsubmitted(state: AppealState, id: string, now: Instant): boolean {
+  const task = state.tasks.find((t) => t.id === id);
+  if (task?.status !== "active" || openSession(state, now)?.taskId === id) return false;
+  return state.sessions.some(
+    (s) =>
+      s.taskId === id && task.submissions.every((sub) => isBefore(sub.submittedAt, s.startedAt)),
+  );
 }
 
 /** BOARD-04. */
@@ -38,11 +67,13 @@ export const canAppeal = (
 
 /** BOARD-01 to BOARD-03: what the user sees of the open day. */
 export function dayBoard(
-  state: AppealState,
+  current: AppealState,
   day: DaySnapshot,
   windowOf: (taskId: string) => string | null,
+  ctx: AppealContext,
   now: Instant,
 ): Board {
+  const { state } = expireAppeals(current, ctx, now);
   const place = (t: Task) => {
     const at = day.windows.findIndex((w) => w.id === windowOf(taskId(t)));
     return at === -1 ? day.windows.length : at;
@@ -62,7 +93,7 @@ export function dayBoard(
   );
   const items = [...debts, ...today.sort(inOrder), ...closed.sort(inOrder)].map((t) => ({
     taskId: taskId(t),
-    blocked: isOpen(t) ? startBlock(state, taskId(t), now) : null,
+    blocked: isOpen(t) ? blockOf(state, taskId(t), now) : null,
     closed: !isOpen(t),
   }));
   const startable = items.find((i) => !i.closed && i.blocked === null);

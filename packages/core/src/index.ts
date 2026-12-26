@@ -9,7 +9,16 @@ export {
   resolveAppeal,
 } from "./appeal";
 export { applyBankruptcy, bankruptcyThreshold } from "./bankruptcy";
-export { type Board, type BoardItem, canAppeal, dayBoard, startBlock } from "./board";
+export {
+  type Board,
+  type BoardItem,
+  canAppeal,
+  type DayPhase,
+  dayBoard,
+  dayPhase,
+  leftUnsubmitted,
+  startBlock,
+} from "./board";
 export {
   applyDueChanges,
   type ChangeInput,
@@ -172,6 +181,7 @@ export {
   sessionAllowedDomains,
   sessionEnd,
   sessionLapsesAt,
+  sessionLimitMin,
   sessionTick,
   startTask,
   submitTask,
