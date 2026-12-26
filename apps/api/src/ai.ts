@@ -32,7 +32,10 @@ export function createAi(env: Pick<Env, "GEMINI_API_KEY" | "OPENROUTER_API_KEY">
   function call<T>(req: Omit<StructuredRequest<T>, "chain" | "mode" | "onResult">) {
     return generateStructured({
       ...req,
-      chain: createModelChain({ gemini: env.GEMINI_API_KEY, openrouter: env.OPENROUTER_API_KEY }),
+      chain: createModelChain(
+        { gemini: env.GEMINI_API_KEY, openrouter: env.OPENROUTER_API_KEY },
+        "interactive",
+      ),
       mode: "interactive",
       onResult: (info) => console.info("ai", req.promptVersion, info),
     });

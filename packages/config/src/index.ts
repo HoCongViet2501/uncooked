@@ -1,10 +1,11 @@
 export {
   AI_CALL_TIMEOUT_MS,
+  AI_CHAINS,
   AI_DOCUMENT_BUDGET_MS,
   AI_DOCUMENT_TIMEOUT_MS,
   AI_INTERACTIVE_BUDGET_MS,
   AI_INTERACTIVE_TIMEOUT_MS,
-  AI_MODELS,
+  type AiMode,
   type AiModelConfig,
 } from "./ai";
 export { APP_NAME, APP_TAGLINE, PERSONA_NAME } from "./brand";

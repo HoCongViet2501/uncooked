@@ -179,12 +179,12 @@ Chia làm **M6a** (`packages/ai`, hợp đồng nháp, chọn playbook, bước 
 
 **Ghi chú (kết quả M6b):** user xem và sửa mục tiêu trước khi chốt (`ONB-03`); trang `/onboarding/sources` với LeetCode (mã trong `aboutMe`), GitHub, PDF và lộ trình theo tuần (`ONB-04` đến `ONB-06`). Đã chạy tay với Gemini, LeetCode và Supabase local: PDF hỏng, PDF 60 trang (26 giây), lộ trình 4 tuần (26 giây), đổi hướng thì file cũ bị xóa, username LeetCode không tồn tại, mã chưa có trong hồ sơ. **Chưa chạy tay:** liên kết GitHub (chưa có OAuth app) và xác minh LeetCode thành công (cần dán mã vào một tài khoản thật).
 
-**Ghi chú (kết quả M6c):** trang `/onboarding/placement` có hai dạng: quiz do AI soạn (`ONB-08`, `ONB-09`) và thống kê LeetCode kèm một bài easy có giờ (`ONB-10`). Chạy tay với AI và LeetCode thật: ra đề trong 2–6 giây, tải lại trang giữ câu trả lời, hết giờ tự nộp, bài quá hạn phải làm đề mới, chốt lại mục tiêu thì xóa kết quả. Kết nối LeetCode và GitHub được giả lập trong DB local. **Chưa chạy tay:** AC đúng hạn bằng tài khoản thật. Trong buổi chạy, Gemini 3.8 Flash hỏng 6/6 lần gọi thử; Flash-Lite đôi lúc trả 503 nên được thử lại 2 lần. Cân nhắc đưa Flash-Lite lên đầu cho các bước tương tác, vì hiện mỗi lần user phải chờ Flash hết giờ trước.
+**Ghi chú (kết quả M6c):** trang `/onboarding/placement` có hai dạng: quiz do AI soạn (`ONB-08`, `ONB-09`) và thống kê LeetCode kèm một bài easy có giờ (`ONB-10`). Chạy tay với AI và LeetCode thật: ra đề trong 2–6 giây, tải lại trang giữ câu trả lời, hết giờ tự nộp, bài quá hạn phải làm đề mới, chốt lại mục tiêu thì xóa kết quả. Kết nối LeetCode và GitHub được giả lập trong DB local. **Chưa chạy tay:** AC đúng hạn bằng tài khoản thật. Trong buổi chạy, Gemini 3.8 Flash hỏng 6/6 lần gọi thử; Flash-Lite đôi lúc trả 503 nên được thử lại 2 lần. Đã đổi thứ tự model cho các bước tương tác ở đầu M7 (decisions 26/12/2026).
 
 **Chuyển sang sau:**
 
 - M7: khi ký, chép `level` từ `assessments.result` sang `contracts.level`; bước `schedule` hiện dừng ở trang kết quả bài đầu vào.
-- M7: quyết định user có được khai báo site đang bị chặn làm domain tài liệu hay không.
+- ~~M7: quyết định user có được khai báo site đang bị chặn làm domain tài liệu hay không.~~ Đã chốt 26/12/2026: không; danh sách chặn thắng domain tài liệu.
 - M9: API công khai của GitHub giới hạn 60 lượt/giờ theo IP, mà IP của Workers dùng chung; cân nhắc token phía server.
 - M15: đọc PDF có thể vượt giới hạn CPU của Workers gói free, chọn gói khi triển khai; dọn file mồ côi khi upload xong sau lúc bản nháp đã đổi.
 

@@ -380,9 +380,11 @@ export const DayPlan = z.object({
 
 ### Chuỗi dự phòng
 
-1. Model Gemini Flash mới nhất trong free tier.
-2. Gemini Flash-Lite.
-3. OpenRouter `:free`.
+Thứ tự model nằm trong `AI_CHAINS` (`packages/config`), có hai chuỗi:
+
+1. **User đang chờ** (onboarding): Gemini Helium (tối đa 10 giây) → 3.1 Flash-Lite → 3.5 Flash-Lite → OpenRouter `:free`.
+2. **Chạy ban đêm** (soạn kế hoạch): Gemini 3.8 Flash → 3.6 Flash → các model ở chuỗi trên.
+3. Mọi model đều là free tier; một model lỗi, quá giờ hoặc trả kết quả không hợp lệ thì chuyển sang model kế tiếp.
 4. **Task mẫu không cần LLM**, sinh trực tiếp từ pool (ví dụ: "Giải bài {slug}. 35 phút."). Nhờ vậy user luôn có việc, không có ngày nào "AI lỗi nên được nghỉ".
 
 ### Ước tính quota LLM

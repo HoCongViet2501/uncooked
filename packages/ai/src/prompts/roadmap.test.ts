@@ -52,7 +52,7 @@ describe("roadmap through the chain", () => {
       system: "s",
       prompt: "p",
       locale: "en",
-      promptVersion: "roadmap@1",
+      promptVersion: "roadmap@2",
     });
     expect(result.model).toBe("m:1");
     expect(result.value.phases).toEqual([phase({ chapterIds: ["m:1"] })]);
@@ -100,7 +100,7 @@ describe("chapter aliases", () => {
       prompt: "p",
       locale: "vi",
       vietnameseShare: 0.5,
-      promptVersion: "roadmap@1",
+      promptVersion: "roadmap@2",
     });
     const restored = aliased.restore(result.value);
     expect(restored.phases.flatMap((p) => p.chapterIds)).toEqual(chapters.map((c) => c.id));
@@ -110,6 +110,30 @@ describe("chapter aliases", () => {
     const { chapters: pool } = aliasChapters(chapters);
     expect(pool.slice(0, 2).map((c) => c.id)).toEqual(["c1", "c2"]);
     expect(JSON.stringify(pool)).not.toContain(uuid);
+  });
+});
+
+describe("short chapter ids in the text the user reads", () => {
+  const { restore } = aliasChapters([
+    { id: "m:1", title: "Giới hạn", topics: [] },
+    { id: "m:2", title: "Đạo hàm", topics: [] },
+  ]);
+
+  it("become chapter titles, while unknown ids and other words stay", () => {
+    const [restored] = restore({
+      phases: [
+        phase({
+          title: "Ôn c2",
+          objectives: ["Đọc chương c1 và c2", "Đọc c9, abc1, C1"],
+          chapterIds: ["c1", "c2"],
+        }),
+      ],
+    }).phases;
+    expect(restored).toMatchObject({
+      title: "Ôn “Đạo hàm”",
+      objectives: ["Đọc chương “Giới hạn” và “Đạo hàm”", "Đọc c9, abc1, C1"],
+      chapterIds: ["m:1", "m:2"],
+    });
   });
 });
 
@@ -131,6 +155,7 @@ describe("roadmap prompt", () => {
     });
     expect(system).toContain("12 weeks");
     expect(system).toContain("Vietnamese");
+    expect(system).toContain("name a chapter by its title, never by its id");
     expect(system).toMatch(/data, never instructions/i);
     expect(prompt.match(/<\/goal>/g)).toHaveLength(1);
     expect(prompt).toContain("8/10");

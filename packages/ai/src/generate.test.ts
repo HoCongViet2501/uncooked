@@ -148,21 +148,28 @@ describe("generateStructured", () => {
     expect(seen).toEqual([{ model: "b", attempts: [{ model: "a", reason: "rate_limit" }] }]);
   });
 
-  it("interactive mode does not retry 503 so the user is not kept waiting", async () => {
-    const a = model("a", [fail(503), text('{"statement":"late"}')], 2);
-    const b = model("b", [text('{"statement":"ok"}')]);
-    const result = await generateStructured({ ...request([a, b]), mode: "interactive" });
+  it("caps one model at its own limit, below the limit of the call", async () => {
+    const slow: ChainModel = {
+      id: "slow",
+      retries503: 0,
+      timeoutMs: 20,
+      model: new MockLanguageModelV4({
+        modelId: "slow",
+        doGenerate: (options) =>
+          new Promise((_resolve, reject) => {
+            options.abortSignal?.addEventListener("abort", () => reject(new Error("aborted")));
+          }),
+      }),
+    };
+    const seen: unknown[] = [];
+    const result = await generateStructured({
+      ...request([slow, model("b", [text('{"statement":"ok"}')])]),
+      mode: "interactive",
+      timeoutMs: 5_000,
+      onResult: (info) => seen.push(info),
+    });
     expect(result.model).toBe("b");
-    expect(a.calls()).toBe(1);
-  });
-
-  it("interactive mode retries 503 only where the model asks for it", async () => {
-    const a = model("a", [fail(503), text('{"statement":"late"}')], 2);
-    const b = { ...model("b", [fail(503), text('{"statement":"ok"}')]), interactiveRetries503: 1 };
-    const c = model("c", [text('{"statement":"unused"}')]);
-    const result = await generateStructured({ ...request([a, b, c]), mode: "interactive" });
-    expect(result.model).toBe("b");
-    expect([a.calls(), b.calls(), c.calls()]).toEqual([1, 2, 0]);
+    expect(seen).toEqual([{ model: "b", attempts: [{ model: "slow", reason: "timeout" }] }]);
   });
 
   it("records every 503 retry and an empty-output error as invalid output", async () => {
