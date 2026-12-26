@@ -39,9 +39,9 @@ export function unlockRoutes({
     const at = now();
     const loaded = await load(userId, at);
     if (loaded === null) return Response.json({ unlock: null });
-    const { sentence } = loaded;
+    const { sentence, tz } = loaded;
     return Response.json({
-      unlock: { now: at, sentence, ...emergencyView(stateOf(loaded), at) },
+      unlock: { now: at, tz, sentence, ...emergencyView(stateOf(loaded), at) },
     });
   }
 

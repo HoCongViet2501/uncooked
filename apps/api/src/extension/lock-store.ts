@@ -9,6 +9,8 @@ const Locks = z.object({
   status: z.literal("active"),
   /** What the user typed when signing (EMG-11). */
   sentence: z.string(),
+  /** Of the latest day (EMG-11). */
+  tz: z.string(),
   streak: z.object({ current: z.number().int(), best: z.number().int() }),
   lockdowns: z.array(
     z.object({ kind: z.enum(["bankrupt", "voluntary"]), startsAt: instant, endsAt: instant }),

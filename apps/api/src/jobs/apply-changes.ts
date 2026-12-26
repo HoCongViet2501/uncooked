@@ -1,28 +1,15 @@
-import {
-  applyDueChanges,
-  assessPlan,
-  effectiveTerms,
-  type Instant,
-  remainingEstimate,
-  timezoneAt,
-} from "@repo/core";
+import { applyDueChanges, effectiveTerms, type Instant, timezoneAt } from "@repo/core";
 import type { z } from "zod";
+import { checkPlan, type PlanCheck } from "../contract/feasibility";
 import type { WatchDeps } from "./attempt";
 import { contractSetup } from "./contract-state";
-import type { DueRow, StoredFeasibility } from "./watch-store";
+import type { DueRow } from "./watch-store";
 
-/** JOB-02: the plan with the terms in force, against what is left of the hours estimated. */
-function feasibility(row: z.output<typeof DueRow>, now: Instant): StoredFeasibility | null {
-  const { protectedBlocks } = row;
-  if (row.estimate === null) return null;
-  const estimate = remainingEstimate(row.estimate, row.worked);
+/** JOB-02: the plan with the terms in force. */
+function feasibility(row: z.output<typeof DueRow>, now: Instant): PlanCheck | null {
   const { terms, timezone } = contractSetup(row);
-  const { schedule, deadline } = effectiveTerms(terms.base, terms.changes, now);
   const tz = timezoneAt(timezone.base, timezone.changes, now);
-  const result = assessPlan({ estimate, schedule, protectedBlocks, deadline }, { now, tz });
-  if (!result.ok) return null;
-  const { verdict, reason, committedHours } = result.value;
-  return { verdict, reason, committedHours, ...estimate };
+  return checkPlan(row, effectiveTerms(terms.base, terms.changes, now), { now, tz });
 }
 
 /** JOB-01, CHG-05: marks the changes that took effect. The signed terms stay as they are. */
