@@ -107,6 +107,8 @@ const Placement = z.object({
       }),
     ])
     .nullable(),
+  /** The last test ran out without being handed in. */
+  expired: z.boolean(),
   result: z
     .union([
       Outcome.extend({ correct: z.number(), total: z.number() }),

@@ -3,7 +3,7 @@ import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useServices } from "../app/services";
 import { useAuth } from "../auth/AuthProvider";
 import { useI18n } from "../i18n/I18nProvider";
-import type { PlacementView } from "../lib/api";
+import { ApiError, type PlacementView } from "../lib/api";
 import { ErrorScreen } from "../pages/ErrorScreen";
 import { PlacementPage } from "../pages/PlacementPage";
 import { stepPath } from "../pages/sourcesView";
@@ -23,14 +23,20 @@ function Placement() {
     // The clock runs from when the answer arrived, so never start from an old cached one.
     staleTime: 0,
     gcTime: 0,
+    // A refusal (4xx) does not change by asking again.
+    retry: (count, error) => !(error instanceof ApiError) && count < 3,
   });
 
   /** After a failure the server may have moved on (expired, finished in another tab). */
   async function update(action: () => Promise<PlacementView>): Promise<void> {
     try {
-      queryClient.setQueryData(key, await action());
+      const next = await action();
+      // A refetch still on its way would overwrite this newer answer.
+      await queryClient.cancelQueries({ queryKey: key });
+      queryClient.setQueryData(key, next);
     } catch (error) {
-      await queryClient.invalidateQueries({ queryKey: key });
+      // The step may have changed too (goal edited elsewhere): /me then leads to the right page.
+      await Promise.all([refreshMe(), queryClient.invalidateQueries({ queryKey: key })]);
       throw error;
     }
   }

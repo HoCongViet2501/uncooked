@@ -15,7 +15,10 @@ Short log of decisions: date, decision, reason. Newest first.
 | The core tag list and the easy problems live in `packages/playbooks`, outside the versioned playbook | They are content, not rules, and published playbook versions stay unchanged |
 | The level stays in `assessments.result` while the contract is a draft; signing (M7) copies it to `contracts.level` | Two copies could disagree when the goal changes during a submit |
 | Quiz options are shuffled in code | Live run: Flash-Lite put the correct option first in 24 of 25 questions |
-| Topics come from the outlined chapters, or from the roadmap phases for playbooks without material; at most 40, sampled evenly | Weak areas must name something the planner can use |
+| Topics come from the outlined chapters (at most 40, sampled evenly), or from a fixed list in `packages/playbooks` for playbooks without material | Weak areas must name knowledge; the roadmap phases of a live run were steps such as "try three models" |
+| The grace period is 90 s, and the page hands in by itself when time is up | Browsers wake a hidden tab only about once a minute |
+| The Vietnamese check judges only the question texts of a quiz | Formula, code and English options outvoted the questions, so a valid quiz could be refused by every model |
+| Answers are kept in the browser until handed in; a second device starts blank | Saving each choice on the server is not worth a request per click for a test without stakes |
 | Flash-Lite gets two 503 retries (1.5 s and 3 s apart) in interactive calls; Flash still gets none | Live run: Flash failed 6 of 6 calls, and short Flash-Lite 503 bursts, once two in a row, then failed the whole step |
 | Changing the goal, an outlined material or the LeetCode account removes the placement; rebuilding the roadmap does not | The questions come from the goal and the material, not from the roadmap |
 

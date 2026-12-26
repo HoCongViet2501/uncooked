@@ -24,8 +24,9 @@ describe("placement", () => {
   it("ONB-08: stays open for the limit plus the grace period", () => {
     const open = (now: string) => placementOpen({ startedAt: T, minutes: 10 }, now);
     expect(open(T)).toBe(true);
-    expect(open("2026-12-26T02:10:30.000Z")).toBe(true);
-    expect(open("2026-12-26T02:10:30.001Z")).toBe(false);
+    // Browsers wake a hidden tab only about once a minute, so the slack covers more than that.
+    expect(open("2026-12-26T02:11:30.000Z")).toBe(true);
+    expect(open("2026-12-26T02:11:30.001Z")).toBe(false);
   });
 
   it("ONB-08: shows the seconds left without the grace period", () => {

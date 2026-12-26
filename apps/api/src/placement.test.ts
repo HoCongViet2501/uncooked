@@ -1,5 +1,6 @@
 import { AiUnavailableError } from "@repo/ai";
 import type { Profile } from "@repo/core";
+import { placementTopics } from "@repo/playbooks";
 import { ExternalApiError } from "@repo/verifiers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp, type Deps } from "./app";
@@ -26,6 +27,7 @@ const chapter = (n: number) => ({
   topics: ["epsilon"],
   pages: null,
 });
+const PERFECT = { level: "advanced" as const, weakAreas: [], correct: 15, total: 15 };
 const week = { weekIndex: 0, title: "Nền", items: ["Xong chương 1"], chapterIds: [] };
 
 /** In-memory world behind the routes; every test may change it. */
@@ -77,6 +79,9 @@ beforeEach(() => {
     deletePlacement: async () => {
       placement = null;
       state.placementDone = false;
+    },
+    discardUnfinished: async (_u, id) => {
+      if (placement?.id === id && placement.result === null) placement = null;
     },
     saveResult: async (_u, id, result) => {
       if (placement?.id !== id || placement.result !== null) return false;
@@ -157,6 +162,7 @@ describe("placement quiz", () => {
         minutes: 15,
         questions: 15,
         test: null,
+        expired: false,
         result: null,
       },
     });
@@ -202,19 +208,19 @@ describe("placement quiz", () => {
 
   it("ONB-08: a late quiz is refused, and starting again gives new questions", async () => {
     await request("POST");
-    now = at(15 * 60 + 31);
+    now = at(15 * 60 + 91);
     expect(await submit({ answers: right(15) })).toEqual({
       status: 422,
       body: { error: "PLACEMENT_EXPIRED" },
     });
-    expect((await request("GET")).body).toMatchObject({ test: null, result: null });
+    expect((await request("GET")).body).toMatchObject({ test: null, expired: true, result: null });
     expect((await request("POST")).body.test).toMatchObject({ id: "p2", secondsLeft: 900 });
     expect(calls).toEqual(["ai", "ai"]);
   });
 
   it("ONB-09: scores the quiz and moves on to the schedule", async () => {
     await request("POST");
-    now = at(15 * 60 + 30);
+    now = at(15 * 60 + 90);
     const res = await submit({ answers: right(9) });
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({
@@ -281,13 +287,58 @@ describe("placement quiz", () => {
     expect(placement).toBeNull();
   });
 
-  it("uses the roadmap phases when the playbook has no material", async () => {
+  it("removes the test again when a source changes while it is being saved", async () => {
+    const create = deps.placements.createPlacement;
+    deps.placements.createPlacement = async (...args) => {
+      const created = await create(...args);
+      state.materials = [];
+      return created;
+    };
+    expect((await request("POST")).body).toEqual({ error: "DRAFT_CHANGED" });
+    expect(placement).toBeNull();
+  });
+
+  it("does not keep a test for material that changed while the AI was writing", async () => {
+    const write = deps.writePlacement;
+    deps.writePlacement = async (input) => {
+      state.materials[0]?.outline?.chapters.pop();
+      return write(input);
+    };
+    expect((await request("POST")).body).toEqual({ error: "DRAFT_CHANGED" });
+    expect(placement).toBeNull();
+  });
+
+  it("shows the test of the faster tab instead of its own", async () => {
+    deps.placements.createPlacement = async (_u, _d, input) => {
+      placement = { id: "other", startedAt: START, items: input.items, result: null };
+      return false;
+    };
+    expect((await request("POST")).body.test).toMatchObject({ id: "other" });
+  });
+
+  it("ONB-07: a start never removes a result saved a moment earlier", async () => {
+    await request("POST");
+    // The sources were read before the other tab's submit, the placement after it.
+    if (placement) placement.result = PERFECT;
+    expect((await request("POST")).body).toEqual({ error: "PLACEMENT_DONE" });
+    expect(placement?.result?.level).toBe("advanced");
+  });
+
+  it("ONB-07: the slower of two submits learns that the test is done", async () => {
+    await request("POST");
+    deps.placements.saveResult = async () => {
+      if (placement) placement.result = PERFECT;
+      return false;
+    };
+    expect((await submit({ answers: [] })).body).toEqual({ error: "PLACEMENT_DONE" });
+  });
+
+  it("uses the playbook's own topics when it has no material", async () => {
     draft = { ...draft, playbookSlug: "dev-ai-oss" };
     state.materials = [];
     state.connections = [
       { provider: "github", username: "a", verified: true, code: null, repo: "a/log" },
     ];
-    state.roadmap = [week, { ...week, weekIndex: 1 }, { ...week, weekIndex: 2, title: "Sâu" }];
     const write = deps.writePlacement;
     let topics: unknown;
     deps.writePlacement = async (input) => {
@@ -295,10 +346,7 @@ describe("placement quiz", () => {
       return write(input);
     };
     await request("POST");
-    expect(topics).toEqual([
-      { title: "Nền", details: week.items },
-      { title: "Sâu", details: week.items },
-    ]);
+    expect(topics).toEqual(placementTopics("dev-ai-oss", "vi"));
   });
 });
 
@@ -333,7 +381,7 @@ describe("placement from LeetCode", () => {
 
   it("ONB-10: while time is left, a missing AC is not final unless the user gives up", async () => {
     await request("POST");
-    now = at(10 * 60 + 30);
+    now = at(10 * 60 + 90);
     expect(await submit({ giveUp: false })).toEqual({
       status: 422,
       body: { error: "NOT_SOLVED_YET" },
@@ -345,7 +393,7 @@ describe("placement from LeetCode", () => {
 
   it("ONB-10: after the limit a missing AC lowers the level by one", async () => {
     await request("POST");
-    now = at(10 * 60 + 31);
+    now = at(10 * 60 + 91);
     // The test stays: the AC may have been in time.
     expect((await request("GET")).body.test).toMatchObject({ id: "p1", secondsLeft: 0 });
     expect((await request("POST")).body.test).toMatchObject({ id: "p1" });

@@ -18,6 +18,7 @@ const placements: PlacementStore = {
   getPlacement: unused,
   createPlacement: unused,
   deletePlacement: unused,
+  discardUnfinished: unused,
   saveResult: unused,
 };
 /** Step 3 and 4 dependencies for tests that do not reach them (sources.test.ts and placement.test.ts cover them). */

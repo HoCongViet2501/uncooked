@@ -3,7 +3,14 @@ import { describe, expect, it } from "vitest";
 import { I18nProvider } from "../i18n/I18nProvider";
 import type { PlacementView } from "../lib/api";
 import { PlacementPage } from "./PlacementPage";
-import { formatClock, loadAnswers, saveAnswers, secondsUntil } from "./placementView";
+import {
+  formatClock,
+  latestAnswers,
+  saveAnswers,
+  secondsUntil,
+  shouldHandIn,
+  shownError,
+} from "./placementView";
 
 const base: PlacementView = {
   step: "placement",
@@ -11,6 +18,7 @@ const base: PlacementView = {
   minutes: 15,
   questions: 15,
   test: null,
+  expired: false,
   result: null,
 };
 const render = (view: Partial<PlacementView>, locale: "vi" | "en" = "vi") =>
@@ -114,11 +122,11 @@ describe("placement helpers", () => {
       setItem: (k: string, v: string) => void data.set(k, v),
     };
     saveAnswers(storage, "p1", [1, null]);
-    expect(loadAnswers(storage, "p1", 2)).toEqual([1, null]);
-    expect(loadAnswers(storage, "p2", 2)).toEqual([null, null]);
-    expect(loadAnswers(storage, "p1", 3)).toEqual([null, null, null]);
+    expect(latestAnswers(storage, "p1", [null, null])).toEqual([1, null]);
+    expect(latestAnswers(storage, "p2", [null, null])).toEqual([null, null]);
+    expect(latestAnswers(storage, "p1", [null, null, null])).toEqual([null, null, null]);
     data.set([...data.keys()][0] ?? "", "{broken");
-    expect(loadAnswers(storage, "p1", 2)).toEqual([null, null]);
+    expect(latestAnswers(storage, "p1", [null, null])).toEqual([null, null]);
     const full = {
       getItem: () => {
         throw new Error("denied");
@@ -128,6 +136,21 @@ describe("placement helpers", () => {
       },
     };
     expect(() => saveAnswers(full, "p1", [1])).not.toThrow();
-    expect(loadAnswers(full, "p1", 1)).toEqual([null]);
+    expect(latestAnswers(full, "p1", [2])).toEqual([2]);
+  });
+
+  it("hands in once when time is up, never beside a submit that is still running", () => {
+    expect(shouldHandIn({ left: 1, busy: false, sent: false })).toBe(false);
+    expect(shouldHandIn({ left: 0, busy: false, sent: false })).toBe(true);
+    expect(shouldHandIn({ left: 0, busy: true, sent: false })).toBe(false);
+    expect(shouldHandIn({ left: 0, busy: false, sent: true })).toBe(false);
+  });
+
+  it("explains a test that ran out, and shows no error beside a result", () => {
+    const result = { level: "beginner" as const, weakAreas: [], correct: 0, total: 1 };
+    expect(shownError(base, null)).toBeNull();
+    expect(shownError({ ...base, expired: true }, null)).toBe("PLACEMENT_EXPIRED");
+    expect(shownError({ ...base, expired: true }, "AI_UNAVAILABLE")).toBe("AI_UNAVAILABLE");
+    expect(shownError({ ...base, result }, "PLACEMENT_DONE")).toBeNull();
   });
 });

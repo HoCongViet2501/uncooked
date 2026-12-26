@@ -1,5 +1,5 @@
 import type { PlacementPromptInput, StructuredResult } from "@repo/ai";
-import { PLACEMENT } from "@repo/config";
+import { type Locale, PLACEMENT } from "@repo/config";
 import {
   checkPlacementStep,
   pickProblem,
@@ -10,7 +10,12 @@ import {
   shuffleOptions,
   solvedInTime,
 } from "@repo/core";
-import { LEETCODE_CORE_TAGS, LEETCODE_EASY_PROBLEMS, type Playbook } from "@repo/playbooks";
+import {
+  LEETCODE_CORE_TAGS,
+  LEETCODE_EASY_PROBLEMS,
+  type Playbook,
+  placementTopics,
+} from "@repo/playbooks";
 import type { AcceptedSubmission, LeetcodeStats } from "@repo/verifiers";
 import { type Context, Hono } from "hono";
 import { z } from "zod";
@@ -59,12 +64,15 @@ const testKind = (playbook: Playbook): PlacementItems["type"] =>
     ? "leetcode"
     : "quiz";
 
-/** Topics to test: the chapters of the material, or the roadmap's phases without any. */
-function topicsOf(sources: Sources): { title: string; details: string[] }[] {
+/** Topics to test: the chapters of the material, else the playbook's own topics. */
+function topicsOf(
+  sources: Sources,
+  playbook: Playbook,
+  locale: Locale,
+): { title: string; details: string[] }[] {
   const chapters = outlined(sources.materials).flatMap((m) => m.outline?.chapters ?? []);
   if (chapters.length > 0) return chapters.map((c) => ({ title: c.title, details: c.topics }));
-  const phases = new Map(sources.roadmap.map((w) => [w.title, w.items]));
-  return [...phases].map(([title, details]) => ({ title, details }));
+  return placementTopics(playbook.slug, locale);
 }
 
 /** Plan §7 step 4 (ONB-07 to ONB-10). Handlers parse, call core, packages/ai or verifiers, write. */
@@ -94,13 +102,17 @@ export function placementRoutes(deps: PlacementDeps) {
       return c.json({ error: "SOURCES_INCOMPLETE" }, 409);
     const playbook = c.get("playbook");
     const { minutes } = playbook.placement;
+    const test = placement === null ? null : publicTest(placement);
+    const result = placement?.result ?? null;
     return c.json({
       step,
       kind: testKind(playbook),
       minutes,
       questions: minutes * PLACEMENT.QUESTIONS_PER_MINUTE,
-      test: placement === null ? null : publicTest(placement),
-      result: placement?.result ?? null,
+      test,
+      /** The last test ran out without being handed in (ONB-08). */
+      expired: placement !== null && test === null && result === null,
+      result,
     });
   }
 
@@ -133,7 +145,7 @@ export function placementRoutes(deps: PlacementDeps) {
         name: playbook.name[locale],
         taskTypes: playbook.taskTypes.map((t) => t.description),
       },
-      topics: topicsOf(sources),
+      topics: topicsOf(sources, playbook, locale),
       count: minutes * PLACEMENT.QUESTIONS_PER_MINUTE,
       locale,
     });
@@ -155,10 +167,13 @@ export function placementRoutes(deps: PlacementDeps) {
       const [sources, current] = await Promise.all([loadSources(c), loadPlacement(c)]);
       const allowed = checkPlacementStep(stepOf(c, sources));
       if (!allowed.ok) return c.json({ error: allowed.code }, 409);
+      // The other tab handed in between the two reads above.
+      if (current !== null && current.result !== null)
+        return c.json({ error: "PLACEMENT_DONE" }, 409);
       if (current !== null) {
         // ONB-08: a test that can still be handed in is the test; its clock keeps running.
         if (publicTest(current) !== null) return view(c);
-        await deps.placements.deletePlacement(userId, draft.id);
+        await deps.placements.discardUnfinished(userId, current.id);
       }
       let test: Awaited<ReturnType<typeof newTest>>;
       try {
@@ -167,7 +182,8 @@ export function placementRoutes(deps: PlacementDeps) {
         return c.json(outsideFailure(error), 503);
       }
       // The AI took seconds: the goal, the playbook or the sources may have changed meanwhile.
-      const basis = (s: Sources) => JSON.stringify([topicsOf(s), username(s)]);
+      const basis = (s: Sources) =>
+        JSON.stringify([topicsOf(s, c.get("playbook"), c.get("profile").locale), username(s)]);
       const changed = async () => {
         const [after, now] = await Promise.all([deps.onboarding.getDraft(userId), loadSources(c)]);
         return (
@@ -228,9 +244,11 @@ export function placementRoutes(deps: PlacementDeps) {
           return c.json(outsideFailure(error), 503);
         }
       }
-      // Fails if another tab was faster or a changed goal removed this test.
-      if (!(await deps.placements.saveResult(c.get("userId"), placement.id, result)))
-        return c.json({ error: "DRAFT_CHANGED" }, 409);
+      if (!(await deps.placements.saveResult(c.get("userId"), placement.id, result))) {
+        // Another tab was faster, or a changed goal removed this test.
+        const done = (await loadPlacement(c))?.result ?? null;
+        return c.json({ error: done === null ? "DRAFT_CHANGED" : "PLACEMENT_DONE" }, 409);
+      }
       return view(c);
     });
 }

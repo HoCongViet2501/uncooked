@@ -46,6 +46,8 @@ export type StructuredRequest<T> = {
   locale: Locale;
   /** Share of text fields that must carry diacritics when locale is "vi" (default: all). */
   vietnameseShare?: number;
+  /** The part of the output to judge, if other parts may be formulas or code (default: all). */
+  languageFields?: (value: T) => unknown;
   promptVersion: string;
   sleep?: (ms: number) => Promise<void>;
   /**
@@ -146,7 +148,8 @@ export async function generateStructured<T>(
         const parsed = req.schema.safeParse(result.output);
         if (
           parsed.success &&
-          (req.locale !== "vi" || looksVietnamese(parsed.data, req.vietnameseShare))
+          (req.locale !== "vi" ||
+            looksVietnamese(req.languageFields?.(parsed.data) ?? parsed.data, req.vietnameseShare))
         ) {
           req.onResult?.({ model: entry.id, attempts });
           return { value: parsed.data, model: entry.id, promptVersion: req.promptVersion };

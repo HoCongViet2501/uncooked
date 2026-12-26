@@ -95,6 +95,16 @@ describe("generateStructured", () => {
     expect((await generateStructured(request([a, b, c]))).model).toBe("c");
   });
 
+  it("judges the language only on the fields the caller names", async () => {
+    const only = (statement: string) => ({
+      ...request([model("a", [text(JSON.stringify({ statement }))])], "vi"),
+      languageFields: (value: { statement: string }) => value.statement.split("|")[0],
+    });
+    const mixed = "Đạo hàm của hàm số là gì?|2x cos x";
+    expect((await generateStructured(only(mixed))).value.statement).toBe(mixed);
+    await expect(generateStructured(only("Dao ham cua ham so|đúng rồi nhé"))).rejects.toThrow();
+  });
+
   it("falls back when Vietnamese output has no diacritics (S3)", async () => {
     const a = model("a", [text('{"statement":"San sang phong van thuat toan"}')]);
     const b = model("b", [text('{"statement":"Sẵn sàng phỏng vấn thuật toán"}')]);

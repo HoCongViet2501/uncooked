@@ -454,6 +454,12 @@ describe("ONB-07: what removes the placement", () => {
     expect(state.placementDone).toBe(false);
   });
 
+  it("ONB-07: reading new material does", async () => {
+    state.materials = [{ ...outlined(), outline: null }];
+    expect((await request("POST", "/materials/m1/outline")).status).toBe(200);
+    expect(state.placementDone).toBe(false);
+  });
+
   it("ONB-07: removing outlined material does, rebuilding the roadmap does not", async () => {
     state.materials = [outlined()];
     expect((await request("POST", "/roadmap")).body).toMatchObject({ step: "schedule" });

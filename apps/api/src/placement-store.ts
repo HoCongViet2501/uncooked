@@ -53,6 +53,8 @@ export type PlacementStore = {
     input: { items: PlacementItems; startedAt: string; source: Provenance | null },
   ): Promise<boolean>;
   deletePlacement(userId: string, draftId: string): Promise<void>;
+  /** Removes a test without a result, for new questions; a finished one stays (ONB-07). */
+  discardUnfinished(userId: string, placementId: string): Promise<void>;
   /** Writes the only result; false if there is one already or the placement is gone. */
   saveResult(userId: string, placementId: string, result: StoredPlacementResult): Promise<boolean>;
 };
@@ -109,6 +111,15 @@ export function supabasePlacementStore(db: ServiceClient): PlacementStore {
       return true;
     },
     deletePlacement: (userId, draftId) => deletePlacement(db, userId, draftId),
+    async discardUnfinished(userId, placementId) {
+      const { error } = await db
+        .from("assessments")
+        .delete()
+        .eq("id", placementId)
+        .eq("user_id", userId)
+        .is("result", null);
+      if (error) throw error;
+    },
     async saveResult(userId, placementId, result) {
       const { data, error } = await db
         .from("assessments")

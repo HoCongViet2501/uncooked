@@ -1,9 +1,16 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
 import { useI18n } from "../i18n/I18nProvider";
 import type { PlacementSubmit, PlacementView } from "../lib/api";
-import { formatClock, loadAnswers, saveAnswers, secondsUntil } from "./placementView";
+import {
+  formatClock,
+  latestAnswers,
+  saveAnswers,
+  secondsUntil,
+  shouldHandIn,
+  shownError,
+} from "./placementView";
 import { useAction } from "./useAction";
 
 type Props = {
@@ -64,24 +71,32 @@ function Quiz({
   onSubmit: (answers: (number | null)[]) => void;
 }) {
   const { t } = useI18n();
-  const [answers, setAnswers] = useState(() => {
+  const latest = (own: (number | null)[]) => {
     const store = storage();
-    return store === null
-      ? test.questions.map(() => null)
-      : loadAnswers(store, test.id, test.questions.length);
-  });
+    return store === null ? own : latestAnswers(store, test.id, own);
+  };
+  const [answers, setAnswers] = useState(() => latest(test.questions.map(() => null)));
   const blank = answers.filter((a) => a === null).length;
+  const handIn = () => onSubmit(latest(answers));
 
-  // Time is up: hand in what is there, once. The server allows a short grace period (ONB-08).
-  const sent = useRef(false);
+  // Follow the choices made in another tab with the same test.
+  const sync = useEffectEvent(() => setAnswers(latest));
   useEffect(() => {
-    if (left > 0 || sent.current) return;
+    const listener = () => sync();
+    window.addEventListener("storage", listener);
+    return () => window.removeEventListener("storage", listener);
+  }, []);
+
+  const sent = useRef(false);
+  const autoHandIn = useEffectEvent(handIn);
+  useEffect(() => {
+    if (!shouldHandIn({ left, busy, sent: sent.current })) return;
     sent.current = true;
-    onSubmit(answers);
-  }, [left, answers, onSubmit]);
+    autoHandIn();
+  }, [left, busy]);
 
   function choose(question: number, option: number) {
-    const next = answers.map((a, i) => (i === question ? option : a));
+    const next = latest(answers).map((a, i) => (i === question ? option : a));
     setAnswers(next);
     const store = storage();
     if (store !== null) saveAnswers(store, test.id, next);
@@ -92,7 +107,7 @@ function Quiz({
       className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
-        onSubmit(answers);
+        handIn();
       }}
     >
       <Clock left={left} />
@@ -272,6 +287,8 @@ function Result({ result }: { result: NonNullable<PlacementView["result"]> }) {
 export function PlacementPage({ view, receivedAt, now = Date.now, onStart, onSubmit }: Props) {
   const { t } = useI18n();
   const { busy, error, run } = useAction();
+  // While a new test is being written, the old one's end is no longer news.
+  const problem = busy ? null : shownError(view, error);
   let content: ReactNode;
   if (view.result !== null) content = <Result result={view.result} />;
   else if (view.test !== null)
@@ -296,9 +313,9 @@ export function PlacementPage({ view, receivedAt, now = Date.now, onStart, onSub
       </header>
       <Card className="flex flex-col gap-3">
         {content}
-        {error !== null && (
+        {problem !== null && (
           <p role="alert" className="text-red-700 text-sm">
-            {t(`onboarding.placement.error.${ERRORS.find((e) => e === error) ?? "UNKNOWN"}`)}
+            {t(`onboarding.placement.error.${ERRORS.find((e) => e === problem) ?? "UNKNOWN"}`)}
           </p>
         )}
       </Card>

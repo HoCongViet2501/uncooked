@@ -31,6 +31,7 @@ export {
   type PlacementPromptInput,
   type PlacementQuiz,
   placementSchema,
+  questionTexts,
   sampleTopics,
 } from "./prompts/placement";
 export {

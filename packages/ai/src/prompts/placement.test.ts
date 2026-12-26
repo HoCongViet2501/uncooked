@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { looksVietnamese } from "../generate";
 import {
   buildPlacementPrompt,
   type PlacementPromptInput,
   placementSchema,
+  questionTexts,
   sampleTopics,
 } from "./placement";
 
@@ -40,6 +42,20 @@ describe("placement schema", () => {
     expect(ok(other, question({ options: ["2x", " 2X ", "x", "2"] }))).toBe(false);
     expect(ok(other, question({ options: ["2x", "x"] }))).toBe(false);
     expect(ok(other, question({ answer: 4 }))).toBe(false);
+  });
+});
+
+describe("placement language", () => {
+  it("formula and English options do not count against a Vietnamese quiz", () => {
+    const quiz = (options: string[]) => ({
+      questions: Array.from({ length: 15 }, (_, i) =>
+        question({ question: `Câu ${i}: chọn phương án đúng?`, options }),
+      ),
+    });
+    const formulas = quiz(["2x·cos(x) − x²·sin(x)", "x·sin(x) + c", "a·b·c", "x·y·z"]);
+    const english = quiz(["She goes to school", "She go to school", "She gone to it", "She is go"]);
+    expect(looksVietnamese(questionTexts(formulas), 0.5)).toBe(true);
+    expect(looksVietnamese(questionTexts(english), 0.5)).toBe(true);
   });
 });
 
