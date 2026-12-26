@@ -1,13 +1,17 @@
 import {
   aliasChapters,
+  buildFeasibilityPrompt,
   buildGoalPrompt,
   buildOutlinePrompt,
   buildPlacementPrompt,
   buildRoadmapPrompt,
   createModelChain,
+  FEASIBILITY_PROMPT_VERSION,
+  type FeasibilityPromptInput,
   GOAL_PROMPT_VERSION,
   type GoalPromptInput,
   generateStructured,
+  HoursEstimate,
   NormalizedGoal,
   OUTLINE_PROMPT_VERSION,
   PLACEMENT_PROMPT_VERSION,
@@ -32,7 +36,10 @@ export function createAi(env: Pick<Env, "GEMINI_API_KEY" | "OPENROUTER_API_KEY">
   function call<T>(req: Omit<StructuredRequest<T>, "chain" | "mode" | "onResult">) {
     return generateStructured({
       ...req,
-      chain: createModelChain({ gemini: env.GEMINI_API_KEY, openrouter: env.OPENROUTER_API_KEY }),
+      chain: createModelChain(
+        { gemini: env.GEMINI_API_KEY, openrouter: env.OPENROUTER_API_KEY },
+        "interactive",
+      ),
       mode: "interactive",
       onResult: (info) => console.info("ai", req.promptVersion, info),
     });
@@ -44,6 +51,13 @@ export function createAi(env: Pick<Env, "GEMINI_API_KEY" | "OPENROUTER_API_KEY">
         schema: NormalizedGoal,
         locale: input.locale,
         promptVersion: GOAL_PROMPT_VERSION,
+      }),
+    estimateHours: (input: FeasibilityPromptInput) =>
+      call({
+        ...buildFeasibilityPrompt(input),
+        schema: HoursEstimate,
+        locale: input.locale,
+        promptVersion: FEASIBILITY_PROMPT_VERSION,
       }),
     outlineMaterial: (input: { title: string; text: string; locale: Locale }) =>
       call({

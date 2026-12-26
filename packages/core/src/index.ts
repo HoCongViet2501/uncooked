@@ -121,6 +121,15 @@ export {
 } from "./rest";
 export type { Output, Result } from "./result";
 export {
+  assessPlan,
+  checkSchedule,
+  checkScheduleStep,
+  extendDeadline,
+  type PlanAssessment,
+  splitOvernight,
+  stretchRoadmap,
+} from "./schedule-step";
+export {
   combineVerifierResults,
   openSession,
   recordOffTask,
@@ -146,6 +155,6 @@ export {
   type SourceState,
 } from "./sources";
 export { emergencyInDay, nextStreak, type StreakInput, streakOnEmergencyGranted } from "./streak";
-export { isValidDate, localDate, settlementInstant } from "./time";
+export { isValidDate, localDate, nominalMinutes, settlementInstant } from "./time";
 export { checkTimezoneMismatch, requestTimezoneChange, timezoneAt } from "./timezone";
 export type * from "./types";

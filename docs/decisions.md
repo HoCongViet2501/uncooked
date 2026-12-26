@@ -2,6 +2,33 @@
 
 Short log of decisions: date, decision, reason. Newest first.
 
+## 2026-12-26 — M7a schedule and feasibility
+
+| Decision | Reason |
+|---|---|
+| M7 is two PRs: M7a (steps 5 and 6: schedule, feasibility) and M7b (steps 7 and 8: blocking, signing) | Same split as M6; each is reviewable alone |
+| The AI estimates the hours once per placement result and never sees the schedule or the deadline (`ONB-12`) | A new estimate per save would let the user retry until a low number comes up; knowing the committed hours would pull the estimate towards them |
+| The estimate is a column on the placement row (`assessments.estimate`) | Goal, material and account changes already delete that row, so a stale estimate cannot survive, and writing it fails if the row is gone |
+| The deadline can be moved later on the schedule page without losing the roadmap, placement or estimate (`ONB-13`) | Plan §7 step 6 tells the user to move the deadline when hours are short; confirming the goal again would make them redo the test |
+| Protected hours may cross midnight and are split in core | Sleep is the main example of protected time, and it crosses midnight |
+| `tasksPerHour` is the playbook's default; it is shown but not editable in onboarding | The user commits hours; the playbook knows how long its tasks take |
+| No question about distracting devices (plan §7 step 5) | Phase 1 blocks only Chrome on a computer and nothing would use the answer; the page says so instead |
+| The offered deadline keeps enough hours if the start slips by up to `DEADLINE_SLACK_DAYS` (7) | The exact edge was rejected again the next day, because hours count from tomorrow. The slack also covers the small dips on days without a window (`FEAS-07`), so every later deadline passes too |
+| Dates and available time stay out of the goal's text fields (`goal-normalize@4`), and `feasibility@2` ignores them | The goal text reaches the estimating model, and a date or "2 hours a day" in it would pull the estimate (`ONB-12`). Text the user types by hand is only covered by the second prompt |
+| Moving the deadline keeps one week per phase even if fewer weeks are left, instead of `INVALID_PHASES` | The draft may have waited for weeks; refusing would block the user from giving the plan more time. Signing lays the roadmap out again (M7b) |
+| Schedule and deadline are written by SQL functions that only store data | Several tables change together; rules stay in core |
+
+## 2026-12-26 — AI chains and blocked study sites (user decisions)
+
+| Decision | Reason |
+|---|---|
+| Two model orders in config (`AI_CHAINS`): `interactive` is Gemini Helium (10 s) → 3.1 Flash-Lite (12 s) → 3.5 Flash-Lite → OpenRouter; `batch` is 3.8 Flash → 3.6 Flash → the same models | Measured with the app's Vietnamese prompts: 3.8 Flash failed 4 of 4 and made every user wait; Helium wrote the best quizzes but failed 5 of 14, usually within seconds; 3.1 and 3.5 Flash-Lite answered 14 and 13 of 14 in 1–6 s. The new chain answered 8 of 8 documents and roadmaps in under 6 s. Small samples from one evening; the batch order is measured again in M8 |
+| Helium and 3.8 Flash allow 20 requests per day per project on the free tier (read from the 429 answer, `GenerateRequestsPerDayPerProjectPerModel-FreeTier`) | They help only the first few users of a day; after that they refuse within 0.1 s and Flash-Lite answers. M8 must size the nightly plan on Flash-Lite, whose daily limit is still unknown |
+| Retries belong to the chain entry; `interactiveRetries503` is gone | Each order now lists its own models and limits |
+| `roadmap@2` tells the model to name chapters by title, and code replaces leftover short ids with titles | Helium and 3.1 Flash-Lite wrote "Đọc chương c1 và c2" into the objectives the user reads |
+| No other provider for now (Groq, Cloudflare Workers AI) | The Gemini free tier has enough models; look again in M8 when the calls per day are known |
+| A site on the contract's blocklist cannot serve as a study site: the blocklist wins over material domains | Otherwise listing YouTube as study material is the easiest way around the block. Cost: video courses on a blocked site stay closed during tasks |
+
 ## 2026-12-26 — M6c placement
 
 | Decision | Reason |

@@ -63,6 +63,12 @@ describe("sources page", () => {
     expect(done).not.toContain("Kiểm tra mã");
   });
 
+  it("links to the placement result from every later step (ONB-04)", () => {
+    for (const step of ["schedule", "blocking"])
+      expect(render({ step })).toContain("Xem kết quả bài kiểm tra đầu vào");
+    expect(render({ step: "sources" })).not.toContain('href="/onboarding/placement"');
+  });
+
   it("asks for the notes repo once GitHub is connected, and says when GitHub is off", () => {
     expect(render({ needs: github })).toContain("Kết nối GitHub");
     expect(render({ needs: github }, "vi", false)).toContain("chưa bật");
@@ -165,7 +171,5 @@ describe("sources view helpers", () => {
     expect(stepPath("goal")).toBe("/onboarding/goal");
     expect(stepPath("sources")).toBe("/onboarding/sources");
     expect(stepPath("placement")).toBe("/onboarding/placement");
-    // Step 5 comes with M7; until then the result page is the end.
-    expect(stepPath("schedule")).toBe("/onboarding/placement");
   });
 });

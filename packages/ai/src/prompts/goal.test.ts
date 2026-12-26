@@ -28,7 +28,10 @@ describe("goal prompt", () => {
     expect(prompt).toContain("Which language?");
     // Last line, in the output language: Flash-Lite dropped diacritics without it.
     expect(prompt.endsWith("Viết mọi trường bằng tiếng Việt có dấu đầy đủ.")).toBe(true);
-    expect(GOAL_PROMPT_VERSION).toBe("goal-normalize@3");
+    expect(GOAL_PROMPT_VERSION).toBe("goal-normalize@4");
+    // ONB-12: this text later reaches the model that estimates the hours.
+    expect(system).toMatch(/date only in `deadline`/i);
+    expect(system).toMatch(/hours per day/i);
     // ONB-01 window from config, so the model does not guess a deadline that core will refuse.
     expect(system).toContain("2027-01-01");
     expect(system).toContain("2028-12-24");

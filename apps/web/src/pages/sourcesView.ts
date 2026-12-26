@@ -40,10 +40,23 @@ export function titleForFile(title: string, previous: string | null, next: strin
   return untouched ? fileTitle(next) : title;
 }
 
-/** Where a draft continues (ONB-04). The schedule gets its own page in M7. */
-export function stepPath(
-  step: string,
-): "/onboarding/goal" | "/onboarding/sources" | "/onboarding/placement" {
-  if (step === "placement" || step === "schedule") return "/onboarding/placement";
-  return step === "goal" ? "/onboarding/goal" : "/onboarding/sources";
+/** The page of each step in order (ONB-04). Blocking gets its own page in M7b. */
+const PAGES = [
+  ["goal", "/onboarding/goal"],
+  ["sources", "/onboarding/sources"],
+  ["placement", "/onboarding/placement"],
+  ["schedule", "/onboarding/schedule"],
+  ["blocking", "/onboarding/schedule"],
+] as const;
+type StepPage = (typeof PAGES)[number][1];
+
+/** Where a draft continues. */
+export function stepPath(step: string): StepPage {
+  return PAGES.find(([name]) => name === step)?.[1] ?? "/onboarding/sources";
+}
+
+/** Pages of finished steps stay open, to look at a result or to change it. */
+export function pageOpen(step: string, page: string): boolean {
+  const paths: string[] = PAGES.map(([, path]) => path);
+  return paths.includes(page) && paths.indexOf(page) <= paths.indexOf(stepPath(step));
 }

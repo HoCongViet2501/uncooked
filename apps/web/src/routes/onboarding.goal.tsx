@@ -8,6 +8,7 @@ import { ApiError } from "../lib/api";
 import { type GoalError, GoalForm } from "../pages/GoalForm";
 import { GoalReview } from "../pages/GoalReview";
 import { nextGoalRequest, type QA } from "../pages/goalFlow";
+import { pageOpen } from "../pages/sourcesView";
 
 const KNOWN: GoalError[] = [
   "DEADLINE_TOO_SOON",
@@ -47,7 +48,7 @@ function Goal() {
         key={JSON.stringify(draft.goal)}
         goal={draft.goal}
         confirmed={draft.goalConfirmed}
-        hasRoadmap={draft.step === "placement" || draft.step === "schedule"}
+        hasRoadmap={pageOpen(draft.step, "/onboarding/placement")}
         error={error}
         onConfirm={async (goal) => {
           setError(null);

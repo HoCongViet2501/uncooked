@@ -10,6 +10,12 @@ export {
 } from "./generate";
 export { type AiKeys, createModelChain } from "./models";
 export {
+  buildFeasibilityPrompt,
+  FEASIBILITY_PROMPT_VERSION,
+  type FeasibilityPromptInput,
+  HoursEstimate,
+} from "./prompts/feasibility";
+export {
   buildGoalPrompt,
   GOAL_PROMPT_VERSION,
   type GoalPromptInput,

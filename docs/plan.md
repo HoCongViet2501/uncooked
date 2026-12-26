@@ -137,8 +137,8 @@ Ví dụ một ngày:
 | 2 | **Mục tiêu** | User gõ tự do hoặc chọn template theo role. AI chuẩn hóa thành mục tiêu đo được, có deadline, và hỏi lại nếu còn mơ hồ. User xem, sửa rồi xác nhận (`ONB-03`) | `goal {statement, metric, target, deadline}` |
 | 3 | **Nguồn** | Kết nối tài khoản (LeetCode, GitHub…) và/hoặc upload giáo trình, đề cương, sách. AI dựng lộ trình theo tuần | `connections[]`, `materials[]`, `roadmap[]` |
 | 4 | **Kiểm tra đầu vào** | Bài test 10 phút do playbook định nghĩa, lấy trình độ thật thay cho tự khai. Lưu vào `assessments` của hợp đồng nháp, không tính quota hay nợ | `level`, `weak_areas[]` |
-| 5 | **Thời gian và thiết bị** | Khung giờ rảnh theo tuần, các giờ không được đụng tới (ngủ, ăn, gia đình), thiết bị hay bị xao nhãng nhất | `windows[]`, `timezone`, `devices` |
-| 6 | **Kiểm tra khả thi** | AI ước tính số giờ cần (theo khoảng) và so với số giờ cam kết. Nếu thiếu rõ ràng thì từ chối: tăng giờ hoặc lùi hạn | `feasibility {ok, estimate_range, message}` |
+| 5 | **Thời gian** | Khung giờ rảnh theo tuần, các giờ không được đụng tới (ngủ, ăn, gia đình). Nói rõ phase 1 chỉ chặn được Chrome trên máy tính (`ONB-11`) | `windows[]`, `protectedBlocks[]`, `timezone` |
+| 6 | **Kiểm tra khả thi** | AI ước tính số giờ cần (theo khoảng) và so với số giờ cam kết. Nếu thiếu rõ ràng thì từ chối: tăng giờ hoặc lùi hạn (`ONB-12`, `ONB-13`) | `feasibility {ok, estimate_range, message}` |
 | 7 | **Chặn** | Chọn từ preset (mạng xã hội, video, game, mua sắm, tin tức) và thêm domain riêng. **Danh sách đen luôn bắt buộc.** Có thể bật thêm chế độ danh sách trắng, chế độ này chỉ áp dụng trong khung giờ và phiên nhốt. **Bắt buộc** cài extension, bật "Allow in Incognito" và kiểm tra lại | `blocklist`, `extension_linked` |
 | 8 | **Ký hợp đồng** | Hiện bản tóm tắt, user gõ lại câu cam kết, hợp đồng có hiệu lực ngay | `contract.status = active` |
 
@@ -380,9 +380,11 @@ export const DayPlan = z.object({
 
 ### Chuỗi dự phòng
 
-1. Model Gemini Flash mới nhất trong free tier.
-2. Gemini Flash-Lite.
-3. OpenRouter `:free`.
+Thứ tự model nằm trong `AI_CHAINS` (`packages/config`), có hai chuỗi:
+
+1. **User đang chờ** (onboarding): Gemini Helium (tối đa 10 giây) → 3.1 Flash-Lite → 3.5 Flash-Lite → OpenRouter `:free`.
+2. **Chạy ban đêm** (soạn kế hoạch): Gemini 3.8 Flash → 3.6 Flash → các model ở chuỗi trên.
+3. Mọi model đều là free tier; một model lỗi, quá giờ hoặc trả kết quả không hợp lệ thì chuyển sang model kế tiếp.
 4. **Task mẫu không cần LLM**, sinh trực tiếp từ pool (ví dụ: "Giải bài {slug}. 35 phút."). Nhờ vậy user luôn có việc, không có ngày nào "AI lỗi nên được nghỉ".
 
 ### Ước tính quota LLM

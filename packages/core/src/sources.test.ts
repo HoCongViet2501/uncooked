@@ -43,7 +43,14 @@ describe("onboarding sources", () => {
       missing: ("leetcode" | "materials")[],
       roadmapWeeks: number,
       placementDone = false,
-    ) => onboardingStep({ goalConfirmed, missing, roadmapWeeks, placementDone });
+    ) =>
+      onboardingStep({
+        goalConfirmed,
+        missing,
+        roadmapWeeks,
+        placementDone,
+        scheduleAccepted: false,
+      });
     expect(at(false, [], 5)).toBe("goal");
     expect(at(true, ["leetcode"], 5)).toBe("sources");
     expect(at(true, [], 0)).toBe("sources");

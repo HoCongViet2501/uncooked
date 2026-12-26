@@ -179,12 +179,13 @@ Chia làm **M6a** (`packages/ai`, hợp đồng nháp, chọn playbook, bước 
 
 **Ghi chú (kết quả M6b):** user xem và sửa mục tiêu trước khi chốt (`ONB-03`); trang `/onboarding/sources` với LeetCode (mã trong `aboutMe`), GitHub, PDF và lộ trình theo tuần (`ONB-04` đến `ONB-06`). Đã chạy tay với Gemini, LeetCode và Supabase local: PDF hỏng, PDF 60 trang (26 giây), lộ trình 4 tuần (26 giây), đổi hướng thì file cũ bị xóa, username LeetCode không tồn tại, mã chưa có trong hồ sơ. **Chưa chạy tay:** liên kết GitHub (chưa có OAuth app) và xác minh LeetCode thành công (cần dán mã vào một tài khoản thật).
 
-**Ghi chú (kết quả M6c):** trang `/onboarding/placement` có hai dạng: quiz do AI soạn (`ONB-08`, `ONB-09`) và thống kê LeetCode kèm một bài easy có giờ (`ONB-10`). Chạy tay với AI và LeetCode thật: ra đề trong 2–6 giây, tải lại trang giữ câu trả lời, hết giờ tự nộp, bài quá hạn phải làm đề mới, chốt lại mục tiêu thì xóa kết quả. Kết nối LeetCode và GitHub được giả lập trong DB local. **Chưa chạy tay:** AC đúng hạn bằng tài khoản thật. Trong buổi chạy, Gemini 3.8 Flash hỏng 6/6 lần gọi thử; Flash-Lite đôi lúc trả 503 nên được thử lại 2 lần. Cân nhắc đưa Flash-Lite lên đầu cho các bước tương tác, vì hiện mỗi lần user phải chờ Flash hết giờ trước.
+**Ghi chú (kết quả M6c):** trang `/onboarding/placement` có hai dạng: quiz do AI soạn (`ONB-08`, `ONB-09`) và thống kê LeetCode kèm một bài easy có giờ (`ONB-10`). Chạy tay với AI và LeetCode thật: ra đề trong 2–6 giây, tải lại trang giữ câu trả lời, hết giờ tự nộp, bài quá hạn phải làm đề mới, chốt lại mục tiêu thì xóa kết quả. Kết nối LeetCode và GitHub được giả lập trong DB local. **Chưa chạy tay:** AC đúng hạn bằng tài khoản thật. Trong buổi chạy, Gemini 3.8 Flash hỏng 6/6 lần gọi thử; Flash-Lite đôi lúc trả 503 nên được thử lại 2 lần. Đã đổi thứ tự model cho các bước tương tác ở đầu M7 (decisions 26/12/2026).
 
 **Chuyển sang sau:**
 
 - M7: khi ký, chép `level` từ `assessments.result` sang `contracts.level`; bước `schedule` hiện dừng ở trang kết quả bài đầu vào.
-- M7: quyết định user có được khai báo site đang bị chặn làm domain tài liệu hay không.
+- ~~M7: quyết định user có được khai báo site đang bị chặn làm domain tài liệu hay không.~~ Đã chốt 26/12/2026: không; danh sách chặn thắng domain tài liệu.
+- M8: Gemini Helium và 3.8 Flash chỉ có 20 lượt/ngày cho cả project ở gói free (đo 26/12/2026). Soạn kế hoạch ban đêm phải tính theo Flash-Lite; cần đọc giới hạn/ngày của Flash-Lite trong AI Studio.
 - M9: API công khai của GitHub giới hạn 60 lượt/giờ theo IP, mà IP của Workers dùng chung; cân nhắc token phía server.
 - M15: đọc PDF có thể vượt giới hạn CPU của Workers gói free, chọn gói khi triển khai; dọn file mồ côi khi upload xong sau lúc bản nháp đã đổi.
 
@@ -194,10 +195,16 @@ Chia làm **M6a** (`packages/ai`, hợp đồng nháp, chọn playbook, bước 
 
 **Phụ thuộc:** M6, M2b
 
-- [ ] Bước 5: UI khung giờ theo tuần và các giờ không được đụng tới; validate theo `QUOTA-03`, `QUOTA-10` đến `QUOTA-13`, `FEAS-04`, `FEAS-05`, `FEAS-08`
-- [ ] Bước 6: kiểm tra khả thi (AI ước tính + `FEAS-*`)
+Chia làm **M7a** (bước 5 và 6) và **M7b** (bước 7 và 8), mỗi phần một PR (decisions 26/12/2026).
+
+- [x] Bước 5: UI khung giờ theo tuần và các giờ không được đụng tới; validate theo `QUOTA-03`, `QUOTA-10` đến `QUOTA-13`, `FEAS-04`, `FEAS-05`, `FEAS-08`
+- [x] Bước 6: kiểm tra khả thi (AI ước tính + `FEAS-*`)
 - [ ] Bước 7: preset chặn, chế độ danh sách đen/trắng; kiểm tra đã cài extension và bật incognito (tạm dùng cờ giả lập cho đến M11)
 - [ ] Bước 8: tóm tắt, gõ câu cam kết, ký hợp đồng
+
+**Ghi chú (kết quả M7a):** trang `/onboarding/schedule` lưu lịch, ước tính giờ cần và cho lùi hạn (`ONB-11` đến `ONB-13`). Migration chạy qua pgTAP trên CI; trang được thử trong jsdom. **Chưa chạy tay trên trình duyệt với DB local**, vì Docker trên máy dev bị treo; cần làm trước khi merge.
+
+- M7b: khi ký phải kiểm tra khả thi lại (giờ cam kết giảm dần theo ngày) và chia lại lộ trình theo số tuần còn lại.
 
 ---
 

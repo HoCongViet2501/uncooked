@@ -1,12 +1,17 @@
 # Uncooked — Rules spec
 
-> Nguồn sự thật cho `packages/core`. Phiên bản: **v3.6** · 26/12/2026
+> Nguồn sự thật cho `packages/core`. Phiên bản: **v3.7** · 26/12/2026
 
 **Cách dùng**
 
 - Mỗi luật có một ID (ví dụ `SETTLE-02`). **Mỗi ID phải có ít nhất một test, và tên test bắt đầu bằng ID đó.**
 - Khi code và spec lệch nhau: sửa spec trước (và ghi lý do vào `docs/decisions.md`), rồi mới sửa code.
 - Ví dụ trong file dùng múi giờ `Asia/Ho_Chi_Minh` (UTC+7, không có giờ mùa hè), trừ khi ghi khác.
+
+### Thay đổi ở v3.7
+
+- `ONB-04`: bước `schedule` xong khi lịch đã lưu và qua kiểm tra khả thi; sau đó là bước `blocking` (bước 7).
+- `ONB-11` đến `ONB-13`: lưu lịch và giờ không được đụng tới, ước tính giờ cần, lùi hạn mà không phải làm lại bài đầu vào.
 
 ### Thay đổi ở v3.6
 
@@ -141,6 +146,7 @@ Khi hợp đồng không còn `active`, mọi thông báo, email và báo cáo �
 | `ROLLING_WINDOW_H` | 168 (7 ngày trượt, §0) |
 | `GOAL_MIN_DAYS` | 7 |
 | `GOAL_MAX_DAYS` | 730 |
+| `DEADLINE_SLACK_DAYS` | 7 |
 | `GOAL_CLARIFY_ROUNDS` | 3 |
 | `EARLIEST_WINDOW_START` | 01:00 |
 | `MAX_COMMIT_HOURS_PER_DAY` | 8 |
@@ -612,10 +618,13 @@ Mục tiêu do AI chuẩn hóa (plan §7 bước 2) có dạng `{statement, metr
 | ONB-01 | Mục tiêu có deadline D | Nhận mục tiêu | D trước `hôm nay + GOAL_MIN_DAYS`: `DEADLINE_TOO_SOON`. D sau `hôm nay + GOAL_MAX_DAYS`: `DEADLINE_TOO_FAR`. Hai biên đều hợp lệ |
 | ONB-02 | AI còn câu hỏi (`questions` không rỗng) | Nhận mục tiêu | Chưa nhận: `GOAL_NEEDS_ANSWERS`. User được trả lời và gửi lại tối đa `GOAL_CLARIFY_ROUNDS` lần. Nếu AI vẫn hỏi sau lần trả lời cuối (không còn lượt) thì trả `CLARIFY_LIMIT` ngay thay vì hiện câu hỏi không trả lời được; user viết lại mục tiêu |
 | ONB-03 | AI trả mục tiêu hợp lệ (`ONB-01`, `ONB-02`) | Lưu, sửa, xác nhận | AI trả về: lưu ở dạng đề xuất (chưa xác nhận). User được sửa mọi field rồi xác nhận; bản xác nhận phải qua lại `ONB-01`, và `statement`, `metric`, `target` không được rỗng (`GOAL_INCOMPLETE`). Chưa xác nhận thì các bước sau từ chối `GOAL_NOT_CONFIRMED`. Mỗi lần lưu hoặc xác nhận mục tiêu, lộ trình cũ bị xóa |
-| ONB-04 | Hợp đồng nháp | Tính bước hiện tại | Thứ tự `goal` → `sources` → `placement` → `schedule` (bước 5, M7). Xong `sources` khi: mọi connection playbook cần đã xác minh (playbook có `github_commit` thì phải chọn thêm repo); playbook có task nguồn `user_materials` thì có ít nhất 1 tài liệu đã trích dàn ý; đã có lộ trình. Dựng lộ trình khi còn thiếu nguồn: `SOURCES_INCOMPLETE` |
+| ONB-04 | Hợp đồng nháp | Tính bước hiện tại | Thứ tự `goal` → `sources` → `placement` → `schedule` → `blocking`. Xong `sources` khi: mọi connection playbook cần đã xác minh (playbook có `github_commit` thì phải chọn thêm repo); playbook có task nguồn `user_materials` thì có ít nhất 1 tài liệu đã trích dàn ý; đã có lộ trình. Dựng lộ trình khi còn thiếu nguồn: `SOURCES_INCOMPLETE`. Xong `schedule` khi lịch đã lưu và kiểm tra khả thi (`ONB-12`) không phải `reject` |
 | ONB-05 | Mục tiêu đã xác nhận với deadline D | Dựng lộ trình | Số tuần = `ceil((D − hôm nay) / 7)`. AI trả các giai đoạn có số tuần; core chia lại cho tổng đúng bằng số tuần, mỗi giai đoạn ít nhất 1 tuần. Nhiều giai đoạn hơn số tuần, hoặc không có giai đoạn nào: `INVALID_PHASES`. D là hôm nay hoặc đã qua: `DEADLINE_PASSED` |
 | ONB-06 | User khai báo tài khoản LeetCode | Xác minh | Chỉ `verified` khi `aboutMe` của profile chứa mã ngẫu nhiên do server cấp (không phân biệt hoa thường); không thì `CODE_NOT_FOUND`. Khai báo username khác thì mất trạng thái đã xác minh và nhận mã mới |
 | ONB-07 | Hợp đồng nháp | Bắt đầu hoặc nộp bài đầu vào | Chỉ khi đang ở bước `placement`; còn ở bước trước: `SOURCES_INCOMPLETE`; đã có kết quả: `PLACEMENT_DONE`. Xong bước khi có kết quả. Lưu hoặc xác nhận mục tiêu, đổi tài liệu đã trích dàn ý, hoặc đổi tài khoản LeetCode thì bài và kết quả cũ bị xóa; dựng lại lộ trình thì không |
 | ONB-08 | Bài đầu vào có hạn `minutes` phút của playbook, bắt đầu lúc T | Nộp quiz | Nhận đến hết `T + minutes + PLACEMENT.GRACE_SECONDS`; muộn hơn: `PLACEMENT_EXPIRED`, user làm lại với bộ câu mới. Đang còn hạn mà bắt đầu lại thì nhận lại đúng bài cũ, đồng hồ không chạy lại. `GRACE_SECONDS` là 90 giây vì trình duyệt chỉ đánh thức tab ẩn khoảng mỗi phút một lần |
 | ONB-09 | Quiz có N câu, mỗi câu thuộc một chủ đề | Chấm | Câu bỏ trống tính sai. Tỷ lệ đúng dưới `INTERMEDIATE_RATIO`: `beginner`; dưới `ADVANCED_RATIO`: `intermediate`; còn lại `advanced`. Phần yếu là các chủ đề có tỷ lệ đúng dưới `WEAK_RATIO`, yếu nhất trước, tối đa `MAX_WEAK_AREAS` |
 | ONB-10 | Playbook dùng `api_stats` (LeetCode) | Chấm | Trình độ theo số bài medium và hard đã giải (`LEETCODE_LEVELS`). User phải AC một bài easy được giao trong khoảng từ T đến hết hạn; không có AC thì hạ một bậc (thấp nhất `beginner`). Còn hạn (tính cả `GRACE_SECONDS`) mà chưa có AC: `NOT_SOLVED_YET`, trừ khi user chọn bỏ bài; hết hạn thì chốt kết quả. Phần yếu là các tag nền tảng có dưới `WEAK_TAG_SOLVED` bài đã giải, ít nhất trước, tối đa `MAX_WEAK_AREAS` |
+| ONB-11 | Hợp đồng nháp | Lưu khung giờ và giờ không được đụng tới | Chỉ khi đã xong bài đầu vào (`PLACEMENT_REQUIRED`). Không có khung giờ nào: `SCHEDULE_EMPTY`. Lịch phải qua §2 (`QUOTA-03`, `QUOTA-10` đến `QUOTA-13`, `QUOTA-16`, `QUOTA-17`, `FEAS-04`, `FEAS-05`). Giờ không được đụng tới được phép vắt qua nửa đêm (giờ ngủ): core tách thành hai khoảng ở hai ngày liền nhau; giờ đầu trùng giờ cuối: `INVALID_TIME`. Lưu lại thì thay toàn bộ lịch cũ |
+| ONB-12 | Lịch đã lưu | Kiểm tra khả thi | AI ước tính `[min, max]` giờ **một lần** cho mỗi kết quả bài đầu vào; sửa lịch hoặc lùi hạn thì dùng lại ước tính đó, nên không thể thử lại để lấy con số dễ hơn. Mất kết quả bài đầu vào (`ONB-07`) thì mất ước tính. AI không được biết lịch và deadline: bước chuẩn hóa mục tiêu chỉ ghi ngày vào `deadline`, không ghi ngày hay giờ rảnh vào các trường chữ; prompt ước tính bỏ qua chúng nếu user tự gõ vào. Giờ cam kết (§15) tính từ ngày mai (ngày đầu của hợp đồng nếu ký hôm nay) đến deadline. Khi thiếu giờ, trả thêm số giờ còn thiếu và deadline đề xuất: ngày sớm nhất vẫn đủ giờ dù bắt đầu muộn thêm từ 0 đến `DEADLINE_SLACK_DAYS` ngày (không có nếu vượt `GOAL_MAX_DAYS`). Nhờ vậy, hạn vừa nhận không bị từ chối ngay hôm sau, và mọi hạn muộn hơn hạn đề xuất cũng đủ giờ |
+| ONB-13 | Đã xong bài đầu vào | Lùi deadline | Chỉ nhận ngày muộn hơn deadline hiện tại (`DEADLINE_NOT_LATER`) và qua `ONB-01`. Lộ trình giữ nguyên các giai đoạn, chia lại theo số tuần mới (`ONB-05`); số tuần còn lại ít hơn số giai đoạn thì mỗi giai đoạn vẫn giữ một tuần. Mục tiêu, tài liệu hoặc lộ trình vừa đổi ở nơi khác: `DRAFT_CHANGED`. Bài đầu vào và ước tính giữ nguyên |

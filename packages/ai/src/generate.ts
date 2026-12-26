@@ -2,6 +2,7 @@ import {
   AI_CALL_TIMEOUT_MS,
   AI_INTERACTIVE_BUDGET_MS,
   AI_INTERACTIVE_TIMEOUT_MS,
+  type AiMode,
   type Locale,
 } from "@repo/config";
 import { APICallError, generateText, jsonSchema, type LanguageModel, Output } from "ai";
@@ -14,10 +15,10 @@ export type ChainModel = {
   model: LanguageModel;
   /** Extra attempts on HTTP 503, which Gemini returns in bursts (S3). */
   retries503: number;
-  /** The same in "interactive" mode, where only a fast model is worth it (default 0). */
-  interactiveRetries503?: number;
   /** Extra attempts when the answer fails the schema or the language check (default 0). */
   retriesOutput?: number;
+  /** Own limit per call, if below the limit of the request. */
+  timeoutMs?: number;
   providerOptions?: Parameters<typeof generateText>[0]["providerOptions"];
 };
 
@@ -51,10 +52,10 @@ export type StructuredRequest<T> = {
   promptVersion: string;
   sleep?: (ms: number) => Promise<void>;
   /**
-   * "interactive": the user is waiting (onboarding): shorter per-call timeout, fewer 503 retries and
-   * a total budget for the whole chain. "batch" (default): nightly planning can wait longer.
+   * "interactive": the user is waiting (onboarding): shorter per-call timeout and a total budget for
+   * the whole chain. "batch" (default): nightly planning can wait longer.
    */
-  mode?: "interactive" | "batch";
+  mode?: AiMode;
   /** Per-call limit; a model that has not answered by then is skipped. */
   timeoutMs?: number;
   /** Total time for the whole chain; later calls get only what is left. Interactive default applies. */
@@ -126,14 +127,15 @@ export async function generateStructured<T>(
       attempts.push({ model: entry.id, reason: "timeout" });
       continue;
     }
-    let left503 = interactive ? (entry.interactiveRetries503 ?? 0) : entry.retries503;
+    const callMs = Math.min(timeoutMs, entry.timeoutMs ?? timeoutMs);
+    let left503 = entry.retries503;
     let leftOutput = entry.retriesOutput ?? 0;
     let backoffMs = BACKOFF_MS;
     let again = true;
     while (again) {
       again = false;
       const controller = new AbortController();
-      const limit = deadline === undefined ? timeoutMs : Math.min(timeoutMs, deadline - Date.now());
+      const limit = deadline === undefined ? callMs : Math.min(callMs, deadline - Date.now());
       const timer = setTimeout(() => controller.abort(), Math.max(0, limit));
       try {
         const result = await generateText({

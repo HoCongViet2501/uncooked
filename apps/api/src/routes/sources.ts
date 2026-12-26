@@ -62,8 +62,16 @@ export type DraftVariables = AuthVariables & {
 
 export const outlined = (materials: Material[]) => materials.filter((m) => m.outline !== null);
 
-/** ONB-04 progress of a draft whose goal is confirmed or not. */
-export function progress(draft: Draft, playbook: Playbook, sources: Sources) {
+/**
+ * ONB-04 progress of a draft whose goal is confirmed or not. Without `scheduleAccepted` it answers
+ * for the earlier steps only: "schedule" then means "everything before it is done".
+ */
+export function progress(
+  draft: Draft,
+  playbook: Playbook,
+  sources: Sources,
+  scheduleAccepted = false,
+) {
   const missing = missingSources(sourceNeeds(playbook), {
     connections: sources.connections,
     outlinedMaterials: outlined(sources.materials).length,
@@ -73,6 +81,7 @@ export function progress(draft: Draft, playbook: Playbook, sources: Sources) {
     missing,
     roadmapWeeks: sources.roadmap.length,
     placementDone: sources.placementDone,
+    scheduleAccepted,
   });
   return { missing, step };
 }

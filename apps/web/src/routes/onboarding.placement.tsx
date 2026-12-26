@@ -6,7 +6,7 @@ import { useI18n } from "../i18n/I18nProvider";
 import { ApiError, type PlacementView } from "../lib/api";
 import { ErrorScreen } from "../pages/ErrorScreen";
 import { PlacementPage } from "../pages/PlacementPage";
-import { stepPath } from "../pages/sourcesView";
+import { pageOpen, stepPath } from "../pages/sourcesView";
 
 function Placement() {
   const { api } = useServices();
@@ -14,7 +14,7 @@ function Placement() {
   const { t } = useI18n();
   const queryClient = useQueryClient();
   const draft = me?.onboarding;
-  const ready = draft !== undefined && draft !== null && stepPath(draft.step) === Route.fullPath;
+  const ready = draft !== undefined && draft !== null && pageOpen(draft.step, Route.fullPath);
   const key = ["placement", draft?.contractId];
   const placement = useQuery({
     queryKey: key,

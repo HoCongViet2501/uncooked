@@ -124,6 +124,34 @@ export type PlacementView = z.output<typeof Placement>;
 export type PlacementSubmit =
   | { placementId: string; answers: (number | null)[] }
   | { placementId: string; giveUp: boolean };
+const Range = z.object({ weekday: z.number(), start: z.string(), end: z.string() });
+const LabeledRange = Range.extend({ label: z.string().nullable() });
+export type ScheduleRange = z.output<typeof LabeledRange>;
+export type ScheduleInput = {
+  windows: z.output<typeof Range>[];
+  protectedBlocks: ScheduleRange[];
+};
+const Schedule = z.object({
+  step: z.string(),
+  timezone: z.string(),
+  tasksPerHour: z.number(),
+  deadline: z.string(),
+  windows: z.array(Range),
+  protectedBlocks: z.array(LabeledRange),
+  estimate: z.object({ minHours: z.number(), maxHours: z.number(), why: z.string() }).nullable(),
+  /** Null until there are a schedule and an estimate. */
+  assessment: z
+    .object({
+      verdict: z.enum(["ok", "ok_with_warning", "reject"]),
+      reason: z.string().nullable(),
+      committedHours: z.number(),
+      shortHours: z.number(),
+      feasibleDeadline: z.string().nullable(),
+    })
+    .nullable(),
+});
+/** State of onboarding steps 5 and 6 (ONB-11 to ONB-13). */
+export type ScheduleView = z.output<typeof Schedule>;
 const UploadResponse = z.object({
   materialId: z.string(),
   upload: z.object({ path: z.string(), token: z.string() }),
@@ -205,6 +233,11 @@ export function createApiClient(
     startPlacement: () => send("POST", "/onboarding/placement", Placement),
     submitPlacement: (body: PlacementSubmit) =>
       send("POST", "/onboarding/placement/submit", Placement, body),
+    getSchedule: () => call("/onboarding/schedule", Schedule),
+    saveSchedule: (body: ScheduleInput) => send("PUT", "/onboarding/schedule", Schedule, body),
+    estimateHours: () => send("POST", "/onboarding/schedule/estimate", Schedule),
+    extendDeadline: (deadline: string) =>
+      send("PUT", "/onboarding/schedule/deadline", Schedule, { deadline }),
   };
 }
 export type ApiClient = ReturnType<typeof createApiClient>;

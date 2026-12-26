@@ -14,7 +14,7 @@ export type Goal = {
 };
 
 /** ONB-01: a real date within [today + GOAL_MIN_DAYS, today + GOAL_MAX_DAYS], profile zone. */
-function checkDeadline(
+export function checkDeadline(
   deadline: LocalDate,
   ctx: { now: Instant; tz: string },
 ): Result<LocalDate, "INVALID_DEADLINE" | "DEADLINE_TOO_SOON" | "DEADLINE_TOO_FAR"> {

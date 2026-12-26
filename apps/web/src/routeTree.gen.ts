@@ -16,6 +16,7 @@ import { Route as SetupRouteImport } from './routes/setup'
 import { Route as OnboardingIndexRouteImport } from './routes/onboarding.index'
 import { Route as OnboardingGoalRouteImport } from './routes/onboarding.goal'
 import { Route as OnboardingPlacementRouteImport } from './routes/onboarding.placement'
+import { Route as OnboardingScheduleRouteImport } from './routes/onboarding.schedule'
 import { Route as OnboardingSourcesRouteImport } from './routes/onboarding.sources'
 
 const IndexRoute = IndexRouteImport.update({
@@ -53,6 +54,11 @@ const OnboardingPlacementRoute = OnboardingPlacementRouteImport.update({
   path: '/onboarding/placement',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OnboardingScheduleRoute = OnboardingScheduleRouteImport.update({
+  id: '/onboarding/schedule',
+  path: '/onboarding/schedule',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OnboardingSourcesRoute = OnboardingSourcesRouteImport.update({
   id: '/onboarding/sources',
   path: '/onboarding/sources',
@@ -66,6 +72,7 @@ export interface FileRoutesByFullPath {
   '/setup': typeof SetupRoute
   '/onboarding/goal': typeof OnboardingGoalRoute
   '/onboarding/placement': typeof OnboardingPlacementRoute
+  '/onboarding/schedule': typeof OnboardingScheduleRoute
   '/onboarding/sources': typeof OnboardingSourcesRoute
   '/onboarding/': typeof OnboardingIndexRoute
 }
@@ -76,6 +83,7 @@ export interface FileRoutesByTo {
   '/setup': typeof SetupRoute
   '/onboarding/goal': typeof OnboardingGoalRoute
   '/onboarding/placement': typeof OnboardingPlacementRoute
+  '/onboarding/schedule': typeof OnboardingScheduleRoute
   '/onboarding/sources': typeof OnboardingSourcesRoute
   '/onboarding': typeof OnboardingIndexRoute
 }
@@ -87,6 +95,7 @@ export interface FileRoutesById {
   '/setup': typeof SetupRoute
   '/onboarding/goal': typeof OnboardingGoalRoute
   '/onboarding/placement': typeof OnboardingPlacementRoute
+  '/onboarding/schedule': typeof OnboardingScheduleRoute
   '/onboarding/sources': typeof OnboardingSourcesRoute
   '/onboarding/': typeof OnboardingIndexRoute
 }
@@ -99,6 +108,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/onboarding/goal'
     | '/onboarding/placement'
+    | '/onboarding/schedule'
     | '/onboarding/sources'
     | '/onboarding/'
   fileRoutesByTo: FileRoutesByTo
@@ -109,6 +119,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/onboarding/goal'
     | '/onboarding/placement'
+    | '/onboarding/schedule'
     | '/onboarding/sources'
     | '/onboarding'
   id:
@@ -119,6 +130,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/onboarding/goal'
     | '/onboarding/placement'
+    | '/onboarding/schedule'
     | '/onboarding/sources'
     | '/onboarding/'
   fileRoutesById: FileRoutesById
@@ -130,6 +142,7 @@ export interface RootRouteChildren {
   SetupRoute: typeof SetupRoute
   OnboardingGoalRoute: typeof OnboardingGoalRoute
   OnboardingPlacementRoute: typeof OnboardingPlacementRoute
+  OnboardingScheduleRoute: typeof OnboardingScheduleRoute
   OnboardingSourcesRoute: typeof OnboardingSourcesRoute
   OnboardingIndexRoute: typeof OnboardingIndexRoute
 }
@@ -185,6 +198,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OnboardingPlacementRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/onboarding/schedule': {
+      id: '/onboarding/schedule'
+      path: '/onboarding/schedule'
+      fullPath: '/onboarding/schedule'
+      preLoaderRoute: typeof OnboardingScheduleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/onboarding/sources': {
       id: '/onboarding/sources'
       path: '/onboarding/sources'
@@ -202,6 +222,7 @@ const rootRouteChildren: RootRouteChildren = {
   SetupRoute: SetupRoute,
   OnboardingGoalRoute: OnboardingGoalRoute,
   OnboardingPlacementRoute: OnboardingPlacementRoute,
+  OnboardingScheduleRoute: OnboardingScheduleRoute,
   OnboardingSourcesRoute: OnboardingSourcesRoute,
   OnboardingIndexRoute: OnboardingIndexRoute,
 }
