@@ -30,15 +30,16 @@ export function offTask(
   return domain === undefined ? null : { sessionId: session.id, domain };
 }
 
-/** SIG-03: the same site shortly before or after a visit that counted already. */
+/** SIG-03: part of a visit that counted already. */
 export function isRepeat(
   seen: Pick<OffTaskReport, "domain" | "at">[],
   visit: Pick<OffTaskReport, "domain" | "at">,
 ): boolean {
-  const within = EXTENSION.OFFTASK_REPEAT_MIN * 60_000;
-  return seen.some(
-    (s) => s.domain === visit.domain && Math.abs(toMillis(s.at) - toMillis(visit.at)) < within,
-  );
+  return seen.some((s) => {
+    const apart = Math.abs(toMillis(s.at) - toMillis(visit.at));
+    const same = s.domain === visit.domain && apart < EXTENSION.OFFTASK_REPEAT_MIN * 60_000;
+    return same || apart < EXTENSION.OFFTASK_TRIP_SEC * 1000;
+  });
 }
 
 /**

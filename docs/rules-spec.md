@@ -736,13 +736,13 @@ Extension không có luật riêng: nó đưa bản chụp từ server vào `com
 
 Extension quan sát, core quyết định, server ghi. Không gửi tên trang hay domain lạ cho ai, kể cả LLM (luật 9, luật 11).
 
-Hằng số ở `EXTENSION`: `OFFTASK_REPEAT_MIN` = 5, `OFFTASK_BATCH` = 20, `NOTICE_FRESH_MIN` = 30, `DAY_NOTICE_HOURS` = 12.
+Hằng số ở `EXTENSION`: `OFFTASK_REPEAT_MIN` = 5, `OFFTASK_TRIP_SEC` = 30, `OFFTASK_BATCH` = 20, `NOTICE_FRESH_MIN` = 30, `DAY_NOTICE_HOURS` = 12.
 
 | ID | Given | When | Then |
 |---|---|---|---|
 | SIG-01 | Đang trong phiên | Mở một domain | Lạc đề khi domain khớp một mục trong danh sách đen, không nằm trong `allowedDomains` của task, không phải domain luôn được mở, và không đang mở khẩn cấp. Domain lạ không bao giờ là lạc đề, kể cả ở chế độ danh sách trắng (bị chặn nhưng không tính). Chỉ ghi mục trong danh sách (`youtube.com`), không ghi domain thật (`m.youtube.com`) |
 | SIG-02 | Như trên | — | "Mở" là: tab chuyển tới domain đó, kể cả khi bị rule chặn đưa sang trang chặn; chuyển sang tab đang mở domain đó; hoặc vẫn đang xem nó khi hết mỗi phút. Tab do chính extension chuyển sang trang chặn, và trang chặn được tải lại, thì không tính |
-| SIG-03 | Một mục vừa bị tính | Mở lại trong vòng `OFFTASK_REPEAT_MIN` phút, cùng phiên | Không tính thêm, kể cả ở trình duyệt khác |
+| SIG-03 | Một mục vừa bị tính | Mở lại trong vòng `OFFTASK_REPEAT_MIN` phút, cùng phiên | Không tính thêm, kể cả ở trình duyệt khác. Hai lần cách nhau dưới `OFFTASK_TRIP_SEC` giây cũng là một, dù khác mục (site tự chuyển sang tên miền khác) |
 | SIG-04 | Có lần lạc đề chưa gửi | Đồng bộ | Gửi kèm `/ext/sync`, mỗi lần có `id` riêng; mất mạng thì giữ lại, tối đa `OFFTASK_BATCH`. Server chỉ nhận khi phiên đó còn mở, `startedAt ≤ at`, và domain có trong danh sách đen của hợp đồng. Gửi lại cùng `id` không tính hai lần. `at` ở tương lai thì tính là lúc nhận |
 | SIG-05 | Vừa ghi một lần lạc đề | — | Đồng bộ ngay. Lần thứ `OFFTASK_VOID_THRESHOLD` hủy phiên (`SESS-05`), và xóa `started_at`, mã phiên của task |
 | SIG-06 | Extension đồng bộ | Server nhận | Đó là một heartbeat. Heartbeat trước đó là lần muộn nhất trong mọi trình duyệt của user, đọc trước khi ghi lần này; mất quá lâu thì ghi vi phạm theo `HB-05`. Chỉ xét ngày đã có kế hoạch |

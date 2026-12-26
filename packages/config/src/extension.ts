@@ -10,6 +10,8 @@ export const EXTENSION = {
   OFFLINE_HOURS: 48,
   /** The same site opened again within this time is one off-task visit (SIG-03). */
   OFFTASK_REPEAT_MIN: 5,
+  /** Any two visits within this time are one: some sites send the browser on to another name. */
+  OFFTASK_TRIP_SEC: 30,
   /** Visits that wait for the network, and that one sync may bring (SIG-04). */
   OFFTASK_BATCH: 20,
   /** How long after a verdict or the end of a session a notice still makes sense (SIG-08). */

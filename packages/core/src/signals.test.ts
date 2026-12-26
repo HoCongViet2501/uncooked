@@ -136,6 +136,10 @@ describe("reportOffTask", () => {
     expect(isRepeat([visit("a", 4)], visit("b", 0))).toBe(true);
     expect(isRepeat([visit("a", 0)], visit("b", 5))).toBe(false);
     expect(isRepeat([visit("a", 0)], visit("b", 1, "reddit.com"))).toBe(false);
+    // One site that sends the browser on to another (twitter.com, x.com) is one visit.
+    const soon = { id: "b", domain: "reddit.com", at: "2026-12-07T13:00:29.000Z" };
+    expect(isRepeat([visit("a", 0)], soon)).toBe(true);
+    expect(isRepeat([visit("a", 0)], { ...soon, at: "2026-12-07T13:00:30.000Z" })).toBe(false);
     const out = reportOffTask(
       state({ sessions: [session({ violationCount: 1 })] }),
       LIST,
