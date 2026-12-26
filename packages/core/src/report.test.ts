@@ -45,6 +45,8 @@ describe("weekly report", () => {
   it("REP-02: never more passed than assigned, day by day", () => {
     const report = weeklyReport(input({ worked: [day(-1, 1, 3), day(0, 2, 0)] }));
     expect([report.passed, report.assigned, report.percent]).toEqual([1, 3, 33]);
+    // 66.7 is not 67 yet.
+    expect(weeklyReport(input({ worked: [day(0, 3, 2)] })).percent).toBe(66);
   });
 
   it("REP-02: a week without tasks has no percentage", () => {
@@ -99,7 +101,10 @@ describe("forecast", () => {
   });
 
   it("REP-05: the estimate is used up: the goal is due that Sunday", () => {
-    expect(forecast({ worked: [day(0, 1, 1, 100)] })).toEqual({ date: SUNDAY, lateDays: -115 });
+    const reached = { date: SUNDAY, lateDays: -115 };
+    expect(forecast({ worked: [day(0, 1, 1, 100)] })).toEqual(reached);
+    // Also when nothing was done lately.
+    expect(forecast({ worked: [day(-20, 1, 1, 100)] })).toEqual(reached);
   });
 
   it("REP-06: without an estimate no forecast; without speed or too far away no date", () => {
