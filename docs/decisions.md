@@ -2,6 +2,25 @@
 
 Short log of decisions: date, decision, reason. Newest first.
 
+## 2026-12-27 — M9 verifiers (provisional, taken during the overnight run)
+
+| Decision | Reason |
+|---|---|
+| Missing evidence is refused before the submission counts (`VER-01` to `VER-04`) | A LeetCode result that shows up a minute late must not cost one of two attempts |
+| Evidence counts from the first start of a task, not from the current session | After a failed quiz the user would have to solve the same problem again |
+| Every verifier finishes before there is a verdict (`VER-09`) | An appeal against the AI grade is only fair if the quiz result is known |
+| After 10 minutes without AI the open verifier is skipped (`VER-08`) | It fits into the 15 minutes settlement waits. A failure on our side costs the user nothing; nobody can cause it on purpose |
+| The client asks for grading (`POST /tasks/:id/grade`) and a cron finishes what is left | A Worker stops background work 30 seconds after its response; an open request may take longer. Claims keep one submission from being graded twice |
+| The image grader does not know the session code | A model that is told the code tends to "see" it |
+| Session codes leave out letters and digits that look alike | Handwriting |
+| Quizzes on commits and essays are written from the work handed in | The planner knows one line about a repository. This replaces the AI check of the diff in plan §12: junk notes lead to a quiz about the repository itself |
+| No AI answer decides alone what `github_commit` says | It is an automatic verifier and cannot be appealed |
+| Without LeetCode the user explains the solution in writing (`VER-10`) | Plan §12: the API is unofficial and may break at any time |
+| Photos up to 2 MB, made smaller in the browser | A free Worker has about 10 ms of CPU and the photo is sent on as base64 |
+| Optional `GITHUB_TOKEN` without any permission | Without one GitHub allows 60 requests per hour and IP address, and Workers share addresses |
+| Grading has its own cron trigger, two minutes after the planner | Each trigger has its own 50 subrequests on the free plan |
+| Route writes go through `load_work` and `save_work` with `contracts.revision` | Same protection against overlapping writes as the planner |
+
 ## 2026-12-27 — Budget (user decision)
 
 | Decision | Reason |

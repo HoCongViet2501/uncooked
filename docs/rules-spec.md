@@ -1,12 +1,16 @@
 # Uncooked — Rules spec
 
-> Nguồn sự thật cho `packages/core`. Phiên bản: **v3.9** · 27/12/2026
+> Nguồn sự thật cho `packages/core`. Phiên bản: **v3.10** · 27/12/2026
 
 **Cách dùng**
 
 - Mỗi luật có một ID (ví dụ `SETTLE-02`). **Mỗi ID phải có ít nhất một test, và tên test bắt đầu bằng ID đó.**
 - Khi code và spec lệch nhau: sửa spec trước (và ghi lý do vào `docs/decisions.md`), rồi mới sửa code.
 - Ví dụ trong file dùng múi giờ `Asia/Ho_Chi_Minh` (UTC+7, không có giờ mùa hè), trừ khi ghi khác.
+
+### Thay đổi ở v3.10
+
+- Mục 20 (`VER-01` đến `VER-12`): kiểm tra bằng chứng, chấm theo rubric, quiz tính giờ, khi dịch vụ ngoài hỏng, task tương đương. `APL-08`: khiếu nại chấm lại thế nào.
 
 ### Thay đổi ở v3.9
 
@@ -543,6 +547,8 @@ Cửa sổ khiếu nại đóng tại mốc quyết toán. **Không bao giờ qu
 | APL-07 | Đang có khiếu nại chờ kết quả cho một lần trượt của task X | User bắt đầu X hoặc task tương đương của X | Từ chối `APPEAL_PENDING`. Khiếu nại quá `T(D) + 15 phút` mà chưa có kết quả thì được đóng là thua, và task được bắt đầu lại bình thường |
 | APL-06 | Task nợ trượt lần 2 (`DEBT-05` đã tạo task tương đương, nợ giữ nguyên); khiếu nại thắng | Ghi kết quả | Task nợ gốc `failed → passed`; task tương đương `cancelled` (`cancel_reason = appeal`); nợ −1; ledger `−1 reason=paid`; events `DEBT_PAID` và `APPEAL_RESOLVED` |
 
+| APL-08 | Khiếu nại được nhận | Chấm lại | Dùng model khác model đã chấm. Thắng khi lần chấm lại đạt **và** mọi verifier khác của lần nộp đều đạt. Không gọi được model nào thì thử lại cho tới khi hết hạn ở `APL-05` |
+
 ---
 
 ## 15. Kiểm tra khả thi (`FEAS`)
@@ -649,3 +655,26 @@ Mục tiêu do AI chuẩn hóa (plan §7 bước 2) có dạng `{statement, metr
 | ONB-15 | Danh sách đen chứa domain của tài liệu, domain cha hoặc subdomain của nó | Lưu danh sách, thêm tài liệu, lập task | Danh sách chặn thắng: domain đó không được mở trong task. Chỉ áp dụng cho domain user khai báo; `allowedDomains` của playbook vẫn mở trong phiên theo `ENF-16`. Trang cho thấy những domain bị bỏ. Thêm tài liệu có domain như vậy khi đã có danh sách chặn: `DOMAIN_BLOCKED` |
 | ONB-16 | Chưa có thiết bị nào, hoặc thiết bị chưa được phép chạy trong cửa sổ ẩn danh | Kiểm tra extension | `EXTENSION_REQUIRED`, hoặc `INCOGNITO_REQUIRED`. Đạt khi có ít nhất một thiết bị được phép chạy ẩn danh |
 | ONB-17 | Bước `sign` | Ký | Chưa tới bước này: `NOT_READY_TO_SIGN`. Kiểm tra khả thi lại theo ngày ký, `reject` thì quay về bước `schedule`. Bản tóm tắt hoặc lộ trình đã đổi so với bản user đọc: `SUMMARY_CHANGED`. Câu cam kết so như `EMG-04`, sai: `SENTENCE_MISMATCH`. Ký xong: `active`, `level` lấy từ bài đầu vào, lộ trình chia lại theo số tuần còn lại, và có kế hoạch cho ngày mai (`PLAN-02`). Ngày ký không có quota. Đã có hợp đồng `active`: `CONTRACT_ACTIVE` |
+
+---
+
+## 20. Nghiệm thu (`VER`)
+
+Nộp bài có hai chặng. **Chặng bằng chứng** chạy trước khi nhận bài: thiếu bằng chứng thì từ chối, lượt nộp giữ nguyên và phiên vẫn chạy. **Chặng chấm** chạy sau khi nhận bài: AI chấm và quiz. Hằng số nằm ở `GRADING` trong `packages/config/verifiers.ts`.
+
+"Lần bắt đầu đầu tiên" là `tasks.started_at`: đặt ở phiên đầu tiên của task, xóa khi phiên bị hủy (`SESS-05`).
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| VER-01 | Task có `leetcode_ac` | Nộp bài | Nhận khi đúng bài đó được AC trong khoảng từ lần bắt đầu đầu tiên đến lúc nộp. Không có: `NOT_ACCEPTED_YET`, không mất lượt |
+| VER-02 | Task có `github_commit` | Nộp bài | Cộng số dòng thêm vào của các commit do chính user viết trong khoảng của `VER-01`, chỉ tính file khớp `pathGlob`. Dưới `minChangedLines`: `COMMIT_NOT_FOUND`, không mất lượt |
+| VER-03 | Task có `ai_text` | Nộp bài | Dưới `minWords` từ: `TEXT_TOO_SHORT`. Số ký tự dán vượt `maxPasteChars`: `TEXT_PASTED`. Cả hai không mất lượt |
+| VER-04 | Task có `ai_image` | Nộp bài, chấm | Chưa có ảnh hợp lệ (JPEG, PNG hoặc WebP, tối đa `IMAGE_MAX_BYTES`): `IMAGE_REQUIRED`, không mất lượt. Mỗi phiên có một mã 4 ký tự. AI đọc mã trong ảnh mà không được biết mã đúng; code so lại, không khớp thì trượt `ai_image` dù điểm rubric cao |
+| VER-05 | AI chấm từng tiêu chí 0–100 | Tính điểm | Điểm = tổng `trọng số × điểm / 100`, do code tính. Đạt khi điểm ≥ `passScore` |
+| VER-06 | Quiz đã sẵn sàng | Trả lời | Server giữ đồng hồ. Mỗi câu có `secondsPerQuestion` tính từ lúc câu hiện ra, cộng `QUIZ_GRACE_SECONDS` cho đường truyền; trễ thì câu đó sai. Không quay lại câu trước. Cả quiz đóng sau `QUIZ_WINDOW_MIN` phút kể từ lúc nộp, hoặc từ lúc soạn xong nếu soạn sau khi nộp; câu chưa trả lời tính sai. Tải lại trang nhận lại đúng câu đang mở với giờ còn lại |
+| VER-07 | Quiz không có sẵn cho lượt nộp này (task mẫu, lượt 2, model và repo) | Nhận bài | Soạn bộ mới với `version = attempts`, dựa trên bài nộp. Đáp án không bao giờ được trả cho client, kể cả khi đã chấm xong |
+| VER-08 | AI không chấm được, hoặc không soạn được quiz | Đã qua `GIVE_UP_MIN` (10) phút từ lúc nộp | Bỏ qua verifier đó; các verifier còn lại quyết định. Không còn verifier nào thì lần nộp đạt: lỗi của hệ thống không phạt user |
+| VER-09 | Lần nộp có nhiều verifier | Ra kết quả | Chỉ ra kết quả khi mọi verifier đã có kết quả hoặc bị bỏ qua. Vừa trượt AI vừa trượt verifier tự động thì ghi verifier tự động, vì khiếu nại không cứu được lần nộp đó |
+| VER-10 | LeetCode không trả lời lúc nộp | Nộp bài | `LEETCODE_DOWN`, không mất lượt. Khi đó user nộp được bằng bài giải thích lời giải (ít nhất `FALLBACK_MIN_WORDS` từ), chấm như `ai_text`, rồi quiz như thường. LeetCode trả lời lại thì dùng `VER-01` |
+| VER-11 | Task chỉ có quiz | Bắt đầu | Bộ quiz của lượt đó phải có trước; chưa có thì soạn ngay. Không soạn được: `QUIZ_NOT_READY`, chưa tính là bắt đầu |
+| VER-12 | Event `TASK_VARIANT_REQUESTED` | Tạo task tương đương | Cùng loại task, candidate khác theo thứ tự của `PLAN-07`; chỉ còn một candidate thì dùng lại. Nội dung lấy từ task mẫu, không gọi AI |
