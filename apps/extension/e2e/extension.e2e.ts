@@ -159,6 +159,21 @@ async function lands(url: string): Promise<string> {
   return at;
 }
 
+const profile = mkdtempSync(join(tmpdir(), "ext-e2e-"));
+async function openBrowser() {
+  context = await chromium.launchPersistentContext(profile, {
+    channel: "chromium",
+    args: [
+      `--disable-extensions-except=${EXTENSION}`,
+      `--load-extension=${EXTENSION}`,
+      "--host-resolver-rules=MAP *.test 127.0.0.1:4317",
+    ],
+  });
+  worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
+  app = await context.newPage();
+  await app.goto(`${APP}/app`);
+}
+
 test.beforeAll(async () => {
   sites = createServer((request, response) => {
     response.setHeader("content-type", "text/html");
@@ -173,17 +188,7 @@ test.beforeAll(async () => {
   });
   await new Promise<void>((done) => sites.listen(4317, done));
   await new Promise<void>((done) => apiServer.listen(API_PORT, done));
-  context = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), "ext-e2e-")), {
-    channel: "chromium",
-    args: [
-      `--disable-extensions-except=${EXTENSION}`,
-      `--load-extension=${EXTENSION}`,
-      "--host-resolver-rules=MAP *.test 127.0.0.1:4317",
-    ],
-  });
-  worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
-  app = await context.newPage();
-  await app.goto(`${APP}/app`);
+  await openBrowser();
 });
 
 test.afterAll(async () => {
@@ -314,6 +319,16 @@ test("EXT-04: the lock starts by the alarm while the server is away", async () =
   await page.goto("http://listed.test/");
   await expect(page).toHaveURL(`${BLOCKED}?d=listed.test`, { timeout: 90_000 });
   await page.close();
+});
+
+test("EXT-04: a browser that starts again without the server is still locked", async () => {
+  await serverSays({});
+  api.status = 503;
+  await context.close();
+  await openBrowser();
+  expect(await lands("http://listed.test/")).toBe(`${BLOCKED}?d=listed.test`);
+  expect(await lands("http://open.test/")).toBe("http://open.test/");
+  expect(await send({ type: "hello" })).toMatchObject({ userId: USER });
 });
 
 test("EXT-10: a refused token takes every rule away", async () => {

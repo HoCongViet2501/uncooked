@@ -284,7 +284,7 @@ Chia làm **M7a** (bước 5 và 6) và **M7b** (bước 7 và 8), mỗi phần 
 **Ghi chú cho milestone sau:**
 - Trong cửa sổ ẩn danh trang vẫn bị khóa, nhưng Chrome hiện trang lỗi của nó thay cho trang chặn (decisions 27/12/2026).
 - M12: `devices.last_sync_at` dùng làm heartbeat. Web chưa nhắc khi trình duyệt không có extension. User khác đăng nhập trên cùng trình duyệt thì extension chuyển sang user đó; với user trước, đó là mất heartbeat.
-- M12: chưa thử việc khởi động lại Chrome (rule động được Chrome giữ, `onStartup` dựng lại).
+- Khởi động lại Chrome lúc mất mạng: vẫn khóa đúng (có test e2e).
 - M15: bản phát hành phải báo lỗi khi thiếu `VITE_APP_ORIGIN`, `VITE_API_ORIGIN`, `VITE_SUPABASE_URL`; bỏ `key` khỏi manifest khi đưa lên store và đặt `VITE_EXTENSION_ID` cho web; hướng dẫn cài ở bước 7.
 
 ---
