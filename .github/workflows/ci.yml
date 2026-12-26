@@ -34,6 +34,23 @@ jobs:
       - run: pnpm --filter extension exec playwright install --with-deps --no-shell chromium
       - run: pnpm --filter extension e2e
 
+  stack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.5.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter e2e exec playwright install --with-deps --no-shell chromium
+      - run: supabase start --yes -x studio,imgproxy,vector,logflare < /dev/null
+      - run: pnpm e2e
+
   db:
     runs-on: ubuntu-latest
     steps:
