@@ -227,6 +227,21 @@ describe("GET /contract", () => {
     expect(v).toMatchObject({ lockdown: null, nextZone: null, sickDay: null, restDays: [] });
   });
 
+  it("TERM-01, CHG-04: a tighter schedule waits for tomorrow and cannot be cancelled", async () => {
+    await edit({ tasksPerHour: 2 });
+    const [pending] = (await view()).pending;
+    expect(pending).toMatchObject({ kind: "tighten", cancellable: false });
+    expect((await call("DELETE", `/changes/${pending.id}`)).json.error).toBe("NOT_CANCELLABLE");
+  });
+
+  it("TERM-01: the check is of the plan with everything pending in force", async () => {
+    const { check, edited } = await view();
+    await edit({ schedule: edited.schedule.slice(0, 1) });
+    const after = await view();
+    expect(after.inForce.schedule).toHaveLength(2);
+    expect(after.check.committedHours).toBeLessThan(check.committedHours);
+  });
+
   it("TERM-01: null without an active contract; every write says so", async () => {
     const body = await form();
     json = null;
@@ -459,6 +474,26 @@ describe("rest and sick days", () => {
     expect(body.contract.sickDay).toBe("ALREADY_REQUESTED");
   });
 
+  it("TERM-08, TERM-09: decided again after another write; earlier rest days are not stored twice", async () => {
+    const rest = { id: T2, date: "2026-12-20", kind: "planned", status: "approved" };
+    const memory = setup({ restDays: [{ ...rest, requestedAt: "2026-12-01T03:00:00+00:00" }] });
+    let others = 1;
+    beforeSave = () => {
+      if (others-- <= 0) return;
+      revision += 1;
+      memory.db.revision += 1;
+    };
+    expect((await call("POST", "/sick-day")).status).toBe(200);
+    expect(saves).toHaveLength(1);
+    expect(saves[0]?.restDays).toHaveLength(1);
+    setup();
+    revision = 0;
+    beforeSave = () => {
+      revision += 1;
+    };
+    expect(await call("POST", "/sick-day")).toEqual({ status: 503, json: { error: "TRY_AGAIN" } });
+  });
+
   it("REST-06: a second sick day in the month is refused, and the page knows it before", async () => {
     const used = { id: T2, date: "2026-12-02", kind: "sick", status: "approved" };
     setup({ restDays: [{ ...used, requestedAt: "2026-12-02T03:00:00+00:00" }] });
@@ -476,9 +511,13 @@ describe("POST /contract/lockdowns", () => {
     expect(saves[0]?.lockdowns).toEqual([{ kind: "voluntary", startsAt: NOW, endsAt }]);
     expect(body.contract.lockdown).toEqual({ kind: "voluntary", endsAt });
     expect((await call("POST", "/lockdowns", { hours: 1 })).json.error).toBe("ALREADY_LOCKED");
-    setup();
+    // Under a lockdown for debt one may still lock oneself in; only the new one is stored.
+    const endsAt2 = "2026-12-08T13:10:00.000Z";
+    setup({ lockdowns: [{ kind: "bankrupt", startsAt: NOW, endsAt: endsAt2 }] });
+    expect((await call("POST", "/lockdowns", { hours: 1 })).status).toBe(200);
+    expect(saves[1]?.lockdowns).toHaveLength(1);
     expect((await call("POST", "/lockdowns", { hours: 13 })).json.error).toBe("INVALID_DURATION");
-    expect(saves).toHaveLength(1);
+    expect(saves).toHaveLength(2);
   });
 });
 

@@ -86,6 +86,12 @@ describe("the edit form", () => {
       "INVALID_DOMAIN",
     );
   });
+
+  it("TERM-04: a site that is in the contract already is not checked again", () => {
+    const odd = { ...view, edited: { ...terms, blacklist: ["old_name.example"] } };
+    expect(checkForm(loadTerms(odd.edited), odd).problem).toBeNull();
+    expect(checkForm(loadTerms(odd.edited), view).problem?.code).toBe("INVALID_DOMAIN");
+  });
 });
 
 describe("a change as text", () => {
