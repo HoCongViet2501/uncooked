@@ -1,0 +1,27 @@
+/** Tunables of the nightly planner (rules-spec PLAN-06 to PLAN-12, decisions 2026-12-27). */
+export const PLANNER = {
+  /** Candidates offered to the model, across all task types. */
+  OFFERS_MAX: 24,
+  /** Days after the last pass until a solved problem comes back for review (PLAN-08). */
+  REVIEW_INTERVALS_DAYS: [3, 7, 21],
+  /** PLAN-09: how far back results count, and how many bad ones lower the difficulty. */
+  RESULTS_DAYS: 7,
+  BAD_RESULTS_TO_EASE: 2,
+  /** PLAN-11: a day without a plan this close to its first window gets template tasks. */
+  GUARD_LEAD_MIN: 10,
+  /** A run that starts planning a day keeps other runs off it for this long. */
+  CLAIM_MIN: 10,
+  /** Per cron run; a free Worker may make 50 subrequests in one. */
+  BATCH: { SETTLE: 8, GUARD: 4, PLAN: 2 },
+  /** Rows of a shared pool read for one user, and how old a row may be. */
+  POOL_ROWS: 400,
+  POOL_MAX_AGE_DAYS: 14,
+} as const;
+
+/** What a repository or model needs before the app sends a user to it (decisions 2026-12-27). */
+export const POOL_FILTERS = {
+  REPO_MIN_STARS: 2000,
+  REPO_MIN_AGE_DAYS: 180,
+  REPO_MAX_IDLE_DAYS: 90,
+  MODEL_MAX_PARAMETERS: 10_000_000_000,
+} as const;

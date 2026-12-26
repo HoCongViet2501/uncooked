@@ -41,6 +41,17 @@ export {
   sampleTopics,
 } from "./prompts/placement";
 export {
+  buildPlanPrompt,
+  type DayPlan,
+  PLAN_PROMPT_VERSION,
+  type PlannedTask,
+  type PlanPromptInput,
+  type PlanQuizItem,
+  type PlanRules,
+  planSchema,
+  planTexts,
+} from "./prompts/plan";
+export {
   aliasChapters,
   buildRoadmapPrompt,
   ROADMAP_PROMPT_VERSION,

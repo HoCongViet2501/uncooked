@@ -1,5 +1,6 @@
 import { RULES } from "@repo/config";
 import { effectiveTerms } from "./contract";
+import { fnv1a } from "./hash";
 import { quotaRef, tasksForWindow } from "./quota";
 import { isRestDay } from "./rest";
 import { err, type Output, ok, type Result } from "./result";
@@ -82,15 +83,6 @@ export function newDayPlan(snapshot: DaySnapshot, planAfterAt: Instant | null): 
     quotaMet: null,
     streakAfter: null,
   };
-}
-
-function fnv1a(input: string): number {
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < input.length; i++) {
-    hash ^= input.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193) >>> 0;
-  }
-  return hash;
 }
 
 /** When to call the LLM: settledAt + a stable offset in [0, PLAN_SPREAD_MIN) minutes. */
@@ -185,7 +177,10 @@ export function rolloverStep(input: RolloverInput, now: Instant): Output<Rollove
   let settle: SettleState = input.settle;
   const events: CoreEvent[] = [];
   if (settle.day.settledAt === null) {
-    const result = settleDay(input.settle, now);
+    // PLAN-12: a day that never got a plan costs the user nothing.
+    const { day } = input.settle;
+    const due = day.plannedAt === null ? { ...day, quota: 0 } : day;
+    const result = settleDay({ ...input.settle, day: due }, now);
     if (!result.ok)
       return { state: { settle: input.settle, next: input.next, needsPlanning: false }, events };
     settle = result.value.state;

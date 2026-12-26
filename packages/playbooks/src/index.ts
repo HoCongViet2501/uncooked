@@ -5,6 +5,7 @@ export { placementTopics } from "./placement";
 export { devAiOss } from "./playbooks/dev-ai-oss";
 export { devLeetcode } from "./playbooks/dev-leetcode";
 export { studentExam } from "./playbooks/student-exam";
+export { candidateUrl, FALLBACK_CANDIDATES, type FallbackCandidate, isRecallType } from "./pools";
 export { definePlaybook, getPlaybook, latestPlaybook, PLAYBOOKS } from "./registry";
 export {
   Hostname,
