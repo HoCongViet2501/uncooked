@@ -16,12 +16,18 @@ export function createModelChain(keys: AiKeys): ChainModel[] {
         id: m.id,
         model: google(m.id),
         retries503: m.retries503,
+        retriesOutput: m.retriesOutput,
         providerOptions: m.thinkingLevel
           ? { google: { thinkingConfig: { thinkingLevel: m.thinkingLevel } } }
           : undefined,
       });
     } else if (m.provider === "openrouter" && openrouter) {
-      chain.push({ id: m.id, model: openrouter(m.id), retries503: m.retries503 });
+      chain.push({
+        id: m.id,
+        model: openrouter(m.id),
+        retries503: m.retries503,
+        retriesOutput: m.retriesOutput,
+      });
     }
   }
   return chain;

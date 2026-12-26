@@ -14,6 +14,8 @@ export type ChainModel = {
   model: LanguageModel;
   /** Extra attempts on HTTP 503, which Gemini returns in bursts (S3). */
   retries503: number;
+  /** Extra attempts when the answer fails the schema or the language check (default 0). */
+  retriesOutput?: number;
   providerOptions?: Parameters<typeof generateText>[0]["providerOptions"];
 };
 
@@ -101,7 +103,7 @@ function failureReason(error: unknown, aborted: boolean): Attempt["reason"] {
 
 /**
  * Architecture rule 5: try each model in order; validate with Zod (and the language check);
- * retry 503 with backoff where allowed; cap every call with a timeout; never return unvalidated
+ * retry 503 (with backoff) and unusable output where allowed; cap every call with a timeout; never return unvalidated
  * output.
  */
 export async function generateStructured<T>(
@@ -120,8 +122,12 @@ export async function generateStructured<T>(
       attempts.push({ model: entry.id, reason: "timeout" });
       continue;
     }
-    const retries = interactive ? 0 : entry.retries503;
-    for (let attempt = 0; attempt <= retries; attempt++) {
+    let left503 = interactive ? 0 : entry.retries503;
+    let leftOutput = entry.retriesOutput ?? 0;
+    let backoffMs = BACKOFF_MS;
+    let again = true;
+    while (again) {
+      again = false;
       const controller = new AbortController();
       const limit = deadline === undefined ? timeoutMs : Math.min(timeoutMs, deadline - Date.now());
       const timer = setTimeout(() => controller.abort(), Math.max(0, limit));
@@ -136,15 +142,15 @@ export async function generateStructured<T>(
           providerOptions: entry.providerOptions,
         });
         const parsed = req.schema.safeParse(result.output);
-        if (!parsed.success) {
-          attempts.push({ model: entry.id, reason: "invalid_output" });
-        } else if (req.locale === "vi" && !looksVietnamese(parsed.data, req.vietnameseShare)) {
-          attempts.push({ model: entry.id, reason: "language" });
-        } else {
+        if (
+          parsed.success &&
+          (req.locale !== "vi" || looksVietnamese(parsed.data, req.vietnameseShare))
+        ) {
           req.onResult?.({ model: entry.id, attempts });
           return { value: parsed.data, model: entry.id, promptVersion: req.promptVersion };
         }
-        break;
+        attempts.push({ model: entry.id, reason: parsed.success ? "language" : "invalid_output" });
+        again = leftOutput-- > 0;
       } catch (error) {
         const reason = failureReason(error, controller.signal.aborted);
         const status = APICallError.isInstance(error) ? error.statusCode : undefined;
@@ -153,11 +159,12 @@ export async function generateStructured<T>(
           reason,
           ...(reason === "error" && status !== undefined ? { status } : {}),
         });
-        if (reason === "unavailable" && attempt < retries) {
-          await sleep(BACKOFF_MS * (attempt + 1));
-          continue;
+        if (reason === "invalid_output") again = leftOutput-- > 0;
+        if (reason === "unavailable" && left503-- > 0) {
+          await sleep(backoffMs);
+          backoffMs += BACKOFF_MS;
+          again = true;
         }
-        break;
       } finally {
         clearTimeout(timer);
       }

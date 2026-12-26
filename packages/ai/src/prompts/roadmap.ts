@@ -1,6 +1,6 @@
 import { APP_NAME, type Locale } from "@repo/config";
 import { z } from "zod";
-import { data, LANGUAGE } from "./shared";
+import { data, LANGUAGE, LANGUAGE_REMINDER } from "./shared";
 
 export const ROADMAP_PROMPT_VERSION = "roadmap@1";
 const MAX_PHASES = 16;
@@ -77,6 +77,6 @@ export function buildRoadmapPrompt(input: RoadmapPromptInput): { system: string;
     .join("\n");
   return {
     system,
-    prompt: `<goal>\n${data(goal)}\n</goal>\n<chapters>\n${data(chapters)}\n</chapters>`,
+    prompt: `<goal>\n${data(goal)}\n</goal>\n<chapters>\n${data(chapters)}\n</chapters>\n${LANGUAGE_REMINDER[input.locale]}`,
   };
 }

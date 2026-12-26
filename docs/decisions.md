@@ -17,6 +17,9 @@ Short log of decisions: date, decision, reason. Newest first.
 | The Vietnamese check takes a minimum share of marked fields; outlines and roadmaps use 50% | Lists legitimately contain English terms ("Binary search tree"); one such field failed the whole output |
 | Outlines keep the document's language; the check applies only if the document reads as Vietnamese | English textbooks are normal for Vietnamese users |
 | Dependency: `unpdf` 3 in `apps/api` | Chosen for M6 (2026-12-25) |
+| Models get a JSON schema without length and number limits; the limits are described in text and Zod still enforces them | Live run: Gemini answered HTTP 400 ("too many states") to the outline and roadmap schemas, so Flash-Lite never worked for them |
+| Every prompt ends with a one-line reminder in the output language (`goal-normalize@3`) | Measured: Flash-Lite kept the diacritics in 2 of 10 roadmaps without it and in 13 of 14 with it |
+| A model may retry unusable output once (`retriesOutput`, Flash-Lite only); failures log the HTTP status | Live run: Flash-Lite dropped the diacritics once and the chain ended in 503, while a second try costs 2 seconds |
 
 ## 2026-12-25 — M6a review fixes
 

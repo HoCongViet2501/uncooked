@@ -193,6 +193,36 @@ describe("generateStructured", () => {
   });
 });
 
+describe("retry after unusable output", () => {
+  const run = (chain: ChainModel[]) =>
+    generateStructured({
+      chain,
+      schema: Schema,
+      system: "s",
+      prompt: "p",
+      locale: "vi",
+      promptVersion: "t@1",
+      mode: "interactive",
+    });
+  const unmarked = text(JSON.stringify({ statement: "on tap giai tich moi ngay" }));
+  const marked = text(JSON.stringify({ statement: "Ôn tập giải tích mỗi ngày" }));
+
+  it("asks the same model again when it dropped the diacritics and retriesOutput allows it", async () => {
+    const lite = { ...model("lite", [unmarked, marked]), retriesOutput: 1 };
+    const result = await run([lite, model("next", [marked])]);
+    expect(result.model).toBe("lite");
+  });
+
+  it("moves on once the retry is used up, and never retries other failures", async () => {
+    const lite = { ...model("lite", [unmarked]), retriesOutput: 1 };
+    expect((await run([lite, model("next", [marked])])).model).toBe("next");
+    expect(lite.calls()).toBe(2);
+    const refused = { ...model("refused", [fail(400)]), retriesOutput: 1 };
+    await run([refused, model("next", [marked])]);
+    expect(refused.calls()).toBe(1);
+  });
+});
+
 describe("schema sent to the model", () => {
   it("carries no hard limits, while the answer is still validated against them", async () => {
     let sent = "";

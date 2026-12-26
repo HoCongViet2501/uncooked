@@ -26,7 +26,9 @@ describe("goal prompt", () => {
     // A closing tag typed by the user cannot end the data block early.
     expect(prompt.match(/<\/user_goal>/g)).toHaveLength(1);
     expect(prompt).toContain("Which language?");
-    expect(GOAL_PROMPT_VERSION).toBe("goal-normalize@2");
+    // Last line, in the output language: Flash-Lite dropped diacritics without it.
+    expect(prompt.endsWith("Viết mọi trường bằng tiếng Việt có dấu đầy đủ.")).toBe(true);
+    expect(GOAL_PROMPT_VERSION).toBe("goal-normalize@3");
     // ONB-01 window from config, so the model does not guess a deadline that core will refuse.
     expect(system).toContain("2027-01-01");
     expect(system).toContain("2028-12-24");

@@ -1,8 +1,8 @@
 import { APP_NAME, type Locale, RULES } from "@repo/config";
 import { z } from "zod";
-import { data, LANGUAGE } from "./shared";
+import { data, LANGUAGE, LANGUAGE_REMINDER } from "./shared";
 
-export const GOAL_PROMPT_VERSION = "goal-normalize@2";
+export const GOAL_PROMPT_VERSION = "goal-normalize@3";
 
 /** Output schema (plan §7 step 2); deadline rules are checked by core (ONB-01). */
 export const NormalizedGoal = z.object({
@@ -51,6 +51,6 @@ export function buildGoalPrompt(input: GoalPromptInput): { system: string; promp
   const answers = input.answers
     .map((a) => `Q: ${data(a.question)}\nA: ${data(a.answer)}`)
     .join("\n");
-  const prompt = `<user_goal>\n${data(input.text)}\n</user_goal>\n<answers>\n${answers}\n</answers>`;
+  const prompt = `<user_goal>\n${data(input.text)}\n</user_goal>\n<answers>\n${answers}\n</answers>\n${LANGUAGE_REMINDER[input.locale]}`;
   return { system, prompt };
 }

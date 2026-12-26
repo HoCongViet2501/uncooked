@@ -81,5 +81,6 @@ describe("roadmap prompt", () => {
     expect(prompt.match(/<\/goal>/g)).toHaveLength(1);
     expect(prompt).toContain("8/10");
     expect(prompt).toContain("m:1");
+    expect(prompt.endsWith("Viết mọi trường bằng tiếng Việt có dấu đầy đủ.")).toBe(true);
   });
 });
