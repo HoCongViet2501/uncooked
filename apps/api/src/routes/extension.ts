@@ -1,5 +1,5 @@
 import { EXTENSION, RULES } from "@repo/config";
-import { addHours, heartbeatGap, type Instant } from "@repo/core";
+import { addHours, dutyDays, heartbeatGap, type Instant } from "@repo/core";
 import { Hono } from "hono";
 import { z } from "zod";
 import { type AuthVariables, bearerToken } from "../auth";
@@ -73,8 +73,7 @@ export function extensionRoutes({ devices, locks, tasks }: ExtensionDeps) {
       await devices.beat(device.id, null, at);
       return c.json(nothing);
     }
-    // A window without orders is the fault of the planner, so nobody had to be there (EXT-05).
-    const days = loaded.days.filter((d) => d.plannedAt !== null);
+    const days = dutyDays(loaded.days, at);
     const [gap] = heartbeatGap({ lastHeartbeatAt: device.heartbeatBefore, days }, at);
     await devices.beat(device.id, gap === undefined ? null : device.heartbeatBefore, at);
     if (body.data.offTask.length > 0) {

@@ -761,14 +761,16 @@ Hằng số ở `EXTENSION`: `OFFTASK_REPEAT_MIN` = 5, `OFFTASK_TRIP_SEC` = 30, 
 
 Job chỉ chọn hợp đồng cần xem, gọi core, rồi ghi. Job nào chạy lại, hoặc chạy hai bản cùng lúc, cũng không ghi hai lần. Một hợp đồng lỗi không làm dừng các hợp đồng khác.
 
-Hằng số ở `PLANNER.BATCH`: `APPLY` = 15, `ABANDON` = 15, `ROWS` = 200.
+Hằng số ở `PLANNER.BATCH`: `APPLY` = 15, `ABANDON` = 15, `ROWS` = 100. `PLANNER.LATE_SETTLE_H` = 3.
+
+**Khung giờ có nhiệm vụ** là khung của ngày đã có kế hoạch và khung đó có task. Khung bị bỏ vì hệ thống lập kế hoạch trễ (`PLAN-12`) không tính. Ngày mà hệ thống quyết toán trễ hơn `LATE_SETTLE_H` giờ, hoặc quá chừng đó giờ vẫn chưa quyết toán, cũng không tính: hệ thống đã ngừng chạy trong ngày đó. `heartbeat_gap` (cả lúc đồng bộ), `late_start` và `HB-02` chỉ xét khung giờ có nhiệm vụ.
 
 | ID | Given | When | Then |
 |---|---|---|---|
 | JOB-01 | Hợp đồng `active` có thay đổi đã đến hạn, chưa ghi `applied_at`, chưa hủy | Mỗi giờ | Ghi `applied_at` (`CHG-05`). Không sửa hợp đồng gốc: hợp đồng có hiệu lực vẫn là gốc cộng các thay đổi (`CHG-11`) |
-| JOB-02 | Trong số đó có thay đổi nhóm lịch | Như trên | Chạy lại kiểm tra khả thi với hợp đồng đang có hiệu lực và ước tính giờ đã lưu lúc onboarding (`ONB-12`), không gọi AI lại. Kết quả lưu cùng thay đổi, chỉ để hiển thị, không chặn gì. Không còn ước tính thì để trống |
-| JOB-03 | Mỗi giờ | Watchdog chạy | Heartbeat là lần muộn nhất trong mọi trình duyệt của user (`SIG-06`). Chỉ khung giờ của ngày đã có kế hoạch mới tính là mất tín hiệu hoặc bị bỏ lỡ (`EXT-05`). Hợp đồng chưa có ngày nào chứa thời điểm hiện tại (hệ thống vừa ngừng chạy và đang quyết toán bù) thì chưa xét bỏ cuộc |
-| JOB-04 | `HB-02` xảy ra | Ghi | Trạng thái, `last_warning_sent_at`, hồ sơ kỷ luật và email chờ gửi ghi cùng một lần. Không ghi gì nếu hợp đồng vừa đổi, không còn `active`, hoặc vừa có heartbeat mới |
-| JOB-05 | Khung giờ của ngày đã có kế hoạch đã qua `START_VIOLATION_MIN` phút | Mỗi 5 phút, tới hết khung | Ghi vi phạm `late_start` nếu tới hạn (`SESS-03`), mỗi khung một lần, kể cả khi user không mở trình duyệt |
+| JOB-02 | Trong số đó có thay đổi nhóm lịch | Như trên | Chạy lại kiểm tra khả thi với hợp đồng đang có hiệu lực và ước tính giờ đã lưu lúc onboarding (`ONB-12`) **trừ đi số giờ đã làm**, không gọi AI lại. Giờ đã làm của một ngày đã quyết toán = số giờ khung có task × số task của ngày đó đã đạt / quota (tối đa 1). Kết quả lưu cùng thay đổi, chỉ để hiển thị, không chặn gì. Không còn ước tính thì để trống |
+| JOB-03 | Mỗi giờ | Watchdog chạy | Heartbeat là lần muộn nhất trong mọi trình duyệt của user (`SIG-06`). Chỉ khung giờ có nhiệm vụ mới tính là mất tín hiệu hoặc bị bỏ lỡ (`EXT-05`). Hợp đồng chưa có ngày nào chứa thời điểm hiện tại (hệ thống vừa ngừng chạy và đang quyết toán bù) thì chưa xét bỏ cuộc |
+| JOB-04 | `HB-02` xảy ra | Ghi | Trạng thái, `last_warning_sent_at`, hồ sơ kỷ luật và email chờ gửi ghi cùng một lần. Không ghi gì nếu hợp đồng vừa đổi, không còn `active`, vừa có heartbeat mới, hoặc có trình duyệt nào đã liên lạc với server trong `ABANDON_GAP_H` giờ qua (kể cả khi lần đồng bộ đó bị lỗi giữa chừng) |
+| JOB-05 | Khung giờ có nhiệm vụ đã qua `START_VIOLATION_MIN` phút | Mỗi 5 phút, tới hết khung | Ghi vi phạm `late_start` nếu tới hạn (`SESS-03`), mỗi khung một lần, kể cả khi user không mở trình duyệt |
 | JOB-06 | Có thông báo gửi bằng email | Đưa vào hàng đợi | Hàng đợi chỉ chứa email. Từ chối nếu hợp đồng không còn `active`, trừ `LAST_WARNING` (`EXIT-04`). `LAST_WARNING` thứ hai của cùng hợp đồng, hoặc cùng `kind` và `key`, thì bỏ qua (`EXIT-06`) |
 | JOB-07 | Hợp đồng không còn `active` | Mọi job | Không đụng tới |

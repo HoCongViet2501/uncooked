@@ -17,7 +17,9 @@ export const PLANNER = {
    * Per cron run; a free Worker may make 50 subrequests in one (apps/api jobs.test.ts counts).
    * ROWS: contracts that are read, and written, in one request.
    */
-  BATCH: { SETTLE: 3, GUARD: 2, PLAN: 2, APPLY: 15, ABANDON: 15, ROWS: 200 },
+  BATCH: { SETTLE: 3, GUARD: 2, PLAN: 2, APPLY: 15, ABANDON: 15, ROWS: 100 },
+  /** JOB-03: a day that is settled later than this counts for nobody: the system was down. */
+  LATE_SETTLE_H: 3,
   /** Time for the whole model chain of one plan; cron runs may last 15 minutes. */
   AI_BUDGET_MS: 240_000,
   /** Rows of a shared pool read for one user, and how old a row may be. */

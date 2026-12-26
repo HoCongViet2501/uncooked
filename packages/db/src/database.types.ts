@@ -556,7 +556,7 @@ isOneToOne: false
           }
           Functions: {
             "abandon_contract":
-{ Args: { "p_contract_id": string,"p_heartbeat": string,"p_now": string,"p_revision": number }; Returns: boolean
+{ Args: { "p_contract_id": string,"p_heartbeat": string,"p_now": string,"p_revision": number,"p_seen_since": string }; Returns: boolean
                            },
 "claim_plan":
 { Args: { "p_contract_id": string,"p_date": string,"p_now": string,"p_until": string }; Returns: boolean
@@ -613,13 +613,16 @@ isOneToOne: false
 { Args: { "p_contract_id": string }; Returns: Json
                            },
 "load_silent":
-{ Args: { "p_abandon_since": string,"p_gap_since": string,"p_limit": number,"p_now": string }; Returns: Json
+{ Args: { "p_abandon_since": string,"p_gap_since": string,"p_limit": number,"p_missed": number,"p_now": string }; Returns: Json
                            },
 "load_work":
 { Args: { "p_user_id": string }; Returns: Json
                            },
 "record_budget":
 { Args: { "p_date": string,"p_device_id": string,"p_minutes": number }; Returns: undefined
+                           },
+"record_violations":
+{ Args: { "p_at": string,"p_rows": Json }; Returns: undefined
                            },
 "save_blocklist":
 { Args: { "p_block_mode": Database["public"]['Enums']["block_mode"],"p_contract_id": string,"p_custom": (string)[],"p_presets": (string)[],"p_user_id": string,"p_whitelist": (string)[] }; Returns: boolean

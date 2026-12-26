@@ -73,6 +73,8 @@ export {
   committedHours,
   type Feasibility,
   type FeasibilityInput,
+  remainingEstimate,
+  type WorkedDay,
 } from "./feasibility";
 export {
   acceptedSince,
@@ -244,4 +246,4 @@ export {
 } from "./time";
 export { checkTimezoneMismatch, requestTimezoneChange, timezoneAt } from "./timezone";
 export type * from "./types";
-export { lateStart, watchContract } from "./watchdog";
+export { dutyDays, lateStart, watchContract } from "./watchdog";

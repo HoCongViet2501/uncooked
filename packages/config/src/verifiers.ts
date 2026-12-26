@@ -62,7 +62,7 @@ export const GRADING = {
    */
   SWEEP_AI: 2,
   SWEEP_AI_BESIDE_CLOSING: 1,
-  SWEEP_CLOSING: 4,
+  SWEEP_CLOSING: 3,
   /** The cron leaves fresh submissions to the page that is still open. */
   SWEEP_DELAY_MIN: 1,
 } as const;

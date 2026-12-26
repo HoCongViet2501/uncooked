@@ -1,4 +1,5 @@
 import { AiUnavailableError, type TaskQuizInput } from "@repo/ai";
+import { GRADING } from "@repo/config";
 import { type CoreEvent, ledgerBalance } from "@repo/core";
 import { ExternalApiError } from "@repo/verifiers";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -750,7 +751,9 @@ describe("grading", () => {
     for (const s of memory.db.submissions.slice(3)) s.tries = 1;
     now = at(12);
     await sweepGrading(deps);
-    expect(tasks.filter((t) => (task(t.id) as Json).status === "passed")).toHaveLength(5);
+    expect(tasks.filter((t) => (task(t.id) as Json).status === "passed")).toHaveLength(
+      GRADING.SWEEP_CLOSING + GRADING.SWEEP_AI_BESIDE_CLOSING,
+    );
     expect(deps.gradeText).toHaveBeenCalledTimes(1);
     expect(deps.writeTaskQuiz).not.toHaveBeenCalled(); // the AI was just found to be down
   });

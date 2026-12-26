@@ -1,5 +1,5 @@
-import { PLANNER } from "@repo/config";
-import type { Instant, LocalDate } from "@repo/core";
+import { PLANNER, RULES } from "@repo/config";
+import { addHours, type Instant, type LocalDate } from "@repo/core";
 import { z } from "zod";
 import type { ServiceClient } from "../store";
 import { Contract, Day, instant, Sessions, Span, TaskRow } from "./contract-state";
@@ -8,6 +8,8 @@ import { Contract, Day, instant, Sessions, Span, TaskRow } from "./contract-stat
 export const DueRow = Contract.extend({
   protectedBlocks: z.array(Span),
   estimate: z.object({ minHours: z.number(), maxHours: z.number() }).nullable(),
+  /** Settled days that had a plan. */
+  worked: z.array(z.object({ hours: z.number(), quota: z.number(), passed: z.number() })),
 });
 /** A contract that no browser of its user has reported for (JOB-03). */
 export const SilentRow = z.object({
@@ -21,6 +23,7 @@ export const SilentRow = z.object({
 });
 /** A day with a window that is open for long, and the work that is left (JOB-05). */
 export const LateRow = z.object({
+  contractId: z.string(),
   userId: z.string(),
   day: Day,
   tasks: z.array(TaskRow),
@@ -50,6 +53,7 @@ export type StoredFeasibility = {
   verdict: "ok" | "ok_with_warning" | "reject";
   reason: string | null;
   committedHours: number;
+  /** What is left of the estimate. */
   minHours: number;
   maxHours: number;
 };
@@ -117,21 +121,15 @@ export function supabaseWatchStore(
         p_now: now,
         p_gap_since: gapSince,
         p_abandon_since: abandonSince,
+        p_missed: RULES.ABANDON_MIN_MISSED_WINDOWS,
         p_limit: PLANNER.BATCH.ROWS,
       });
       if (error) throw error;
       return readRows(SilentRow, data, broken);
     },
     async recordGaps(gaps, now) {
-      const { error } = await db.from("violations").upsert(
-        gaps.map((g) => ({
-          user_id: g.userId,
-          kind: "heartbeat_gap" as const,
-          gap_started_at: g.gapStartedAt,
-          at: now,
-        })),
-        { onConflict: "user_id,gap_started_at", ignoreDuplicates: true },
-      );
+      const rows = gaps.map((g) => ({ ...g, kind: "heartbeat_gap" }));
+      const { error } = await db.rpc("record_violations", { p_rows: rows, p_at: now });
       if (error) throw error;
     },
     async abandon(contractId, revision, heartbeat, now) {
@@ -140,6 +138,7 @@ export function supabaseWatchStore(
         p_revision: revision,
         // The generated type does not know that the function takes null.
         p_heartbeat: heartbeat as string,
+        p_seen_since: addHours(now, -RULES.ABANDON_GAP_H),
         p_now: now,
       });
       if (error) throw error;
@@ -155,16 +154,8 @@ export function supabaseWatchStore(
       return readRows(LateRow, data, broken);
     },
     async recordLateStarts(late, now) {
-      const { error } = await db.from("violations").upsert(
-        late.map((v) => ({
-          user_id: v.userId,
-          kind: "late_start" as const,
-          window_date: v.date,
-          window_id: v.windowId,
-          at: now,
-        })),
-        { onConflict: "user_id,window_date,window_id", ignoreDuplicates: true },
-      );
+      const rows = late.map((v) => ({ ...v, kind: "late_start" }));
+      const { error } = await db.rpc("record_violations", { p_rows: rows, p_at: now });
       if (error) throw error;
     },
   };

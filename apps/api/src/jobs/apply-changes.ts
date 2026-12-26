@@ -1,13 +1,21 @@
-import { applyDueChanges, assessPlan, effectiveTerms, type Instant, timezoneAt } from "@repo/core";
+import {
+  applyDueChanges,
+  assessPlan,
+  effectiveTerms,
+  type Instant,
+  remainingEstimate,
+  timezoneAt,
+} from "@repo/core";
 import type { z } from "zod";
 import type { WatchDeps } from "./attempt";
 import { contractSetup } from "./contract-state";
 import type { DueRow, StoredFeasibility } from "./watch-store";
 
-/** JOB-02: the plan with the terms in force, against the hours that the onboarding estimated. */
+/** JOB-02: the plan with the terms in force, against what is left of the hours estimated. */
 function feasibility(row: z.output<typeof DueRow>, now: Instant): StoredFeasibility | null {
-  const { estimate, protectedBlocks } = row;
-  if (estimate === null) return null;
+  const { protectedBlocks } = row;
+  if (row.estimate === null) return null;
+  const estimate = remainingEstimate(row.estimate, row.worked);
   const { terms, timezone } = contractSetup(row);
   const { schedule, deadline } = effectiveTerms(terms.base, terms.changes, now);
   const tz = timezoneAt(timezone.base, timezone.changes, now);

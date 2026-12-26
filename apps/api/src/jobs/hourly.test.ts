@@ -36,6 +36,10 @@ const day = (date: string, over: object = {}) => {
     ...over,
   };
 };
+/** The first three were settled on time. */
+const FOUR_DAYS = ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10"].map((date) =>
+  day(date, date < "2026-12-10" ? { settledAt: `${date}T17:03:00+00:00` } : {}),
+);
 const change = (id: string, over: object = {}) => ({
   id,
   group: "schedule",
@@ -73,6 +77,7 @@ const due = (over: object = {}) => ({
   timezoneChanges: [],
   protectedBlocks: [],
   estimate: { minHours: 40, maxHours: 60, why: "secret words" },
+  worked: [],
   ...over,
 });
 const silent = (over: object = {}) => ({
@@ -86,6 +91,7 @@ const silent = (over: object = {}) => ({
   ...over,
 });
 const late = (over: object = {}) => ({
+  contractId: "c1",
   userId: "u1",
   day: day("2026-12-07"),
   tasks: [
@@ -225,6 +231,17 @@ describe("apply-changes", () => {
     expect(others).toEqual([null, null]);
   });
 
+  it("JOB-02: hours that were worked count, so being on schedule stays feasible", async () => {
+    const estimate = { minHours: 200, maxHours: 260 };
+    raw.due = [due({ estimate })];
+    await runHourly(deps);
+    raw.due = [due({ estimate, worked: [{ hours: 90, quota: 2, passed: 2 }] })];
+    await runHourly(deps);
+    const [without, on] = called("saveChanges").map((args) => args[4]);
+    expect(without).toMatchObject({ verdict: "reject", reason: "INSUFFICIENT_HOURS" });
+    expect(on).toMatchObject({ verdict: "ok_with_warning", minHours: 110, maxHours: 170 });
+  });
+
   it("JOB-01: somebody else wrote meanwhile: nothing is announced", async () => {
     raw.due = [due()];
     accept = false;
@@ -262,7 +279,7 @@ describe("watchdog", () => {
   });
 
   const GONE = {
-    days: ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10"].map((d) => day(d)),
+    days: FOUR_DAYS,
   };
   it("JOB-04, HB-02: gives up after 72 hours, with what it knew", async () => {
     now = "2026-12-10T13:07:00.000Z";
@@ -324,7 +341,7 @@ describe("the hourly run", () => {
   it("one broken contract stops neither the others nor the next job", async () => {
     now = "2026-12-10T13:07:00.000Z";
     raw.due = [{ contractId: "bad" }, due({ contractId: "down" }), due({ contractId: "c2" })];
-    const days = ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10"].map((d) => day(d));
+    const days = FOUR_DAYS;
     raw.silent = [{}, silent({ contractId: "down", days }), silent({ contractId: "c3", days })];
     await runHourly(deps);
     expect(broken).toEqual(["bad", "unknown"]);
@@ -348,7 +365,7 @@ describe("the hourly run", () => {
     const { APPLY, ABANDON } = PLANNER.BATCH;
     const many = <T>(n: number, row: (contractId: string) => T) =>
       Array.from({ length: n }, (_, i) => row(`c${i}`));
-    const days = ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10"].map((d) => day(d));
+    const days = FOUR_DAYS;
     raw.due = many(APPLY, (contractId) => due({ contractId }));
     raw.silent = many(ABANDON + 5, (contractId) => silent({ contractId, days }));
     await runHourly(deps);
