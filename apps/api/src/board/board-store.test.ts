@@ -1,9 +1,21 @@
-import { BOARD } from "@repo/config";
+import { BOARD, REPORT } from "@repo/config";
 import type { Database } from "@repo/db";
 import { createClient } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, it } from "vitest";
 import { supabaseBoardStore } from "./board-store";
 
+const STATS = {
+  week: 50,
+  from: "2026-12-07",
+  to: "2026-12-13",
+  assigned: 14,
+  passed: 13,
+  percent: 92,
+  debts: 1,
+  violations: 3,
+  leisureMin: 95,
+  leisureTasks: 2,
+};
 /** The service role skips RLS, so what keeps users apart is in these queries. */
 let calls: { path: string; query: URLSearchParams }[];
 const rows: Record<string, unknown> = {
@@ -12,6 +24,13 @@ const rows: Record<string, unknown> = {
   debt_ledger: [
     { delta: 1, reason: "unfinished", at: "2026-12-06T17:01:00+00:00", tasks: { title: "3Sum" } },
     { delta: -4, reason: "bankrupt", at: "2026-12-05T17:01:00+00:00", tasks: null },
+  ],
+  weekly_reports: [
+    {
+      stats: { ...STATS, extra: 1 },
+      forecast: { date: "2027-01-11", lateDays: -79 },
+    },
+    { stats: { ...STATS, percent: null, leisureTasks: null }, forecast: null },
   ],
   discipline_records: [{ kind: "bankruptcy", at: "2026-12-05T17:01:00+00:00" }],
 };
@@ -45,6 +64,18 @@ describe("board store", () => {
     calls = [];
     expect(await store.taskTexts("u1", [])).toEqual([]);
     expect(calls).toEqual([]);
+  });
+
+  it("REP-08: the reports of this user, newest first, no more than the page shows", async () => {
+    expect(await store.reports("u1")).toEqual([
+      { ...STATS, forecast: { date: "2027-01-11", lateDays: -79 } },
+      { ...STATS, percent: null, leisureTasks: null, forecast: null },
+    ]);
+    expect(queryOf("weekly_reports")).toMatchObject({
+      user_id: "eq.u1",
+      order: "week_start.desc",
+      limit: String(REPORT.HISTORY),
+    });
   });
 
   it("BOARD-05: the record of this user, newest first, the log no longer than it may be", async () => {

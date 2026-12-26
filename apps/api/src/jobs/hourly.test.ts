@@ -1,9 +1,10 @@
-import { EMAIL, PLANNER } from "@repo/config";
+import { EMAIL, PLANNER, REPORT } from "@repo/config";
 import type { CoreEvent } from "@repo/core";
 import { beforeEach, describe, expect, it } from "vitest";
 import { runHourly } from "./hourly";
 import { recordLateStarts } from "./late-start";
 import { parseOutbox } from "./outbox-store";
+import { WeekRow } from "./report-store";
 import { DueRow, LateRow, readRows, SilentRow, type WatchStore } from "./watch-store";
 
 const TZ = "Asia/Ho_Chi_Minh";
@@ -90,6 +91,23 @@ const silent = (over: object = {}) => ({
   days: [day("2026-12-07")],
   ...over,
 });
+/** Two tasks every day from Monday the 7th to Sunday the 13th, 1.5 hours each day; one is not done. */
+const week = (over: object = {}) => ({
+  ...due({ changes: [] }),
+  sunday: "2026-12-13",
+  firstDay: "2026-12-07",
+  worked: [7, 8, 9, 10, 11, 12, 13].map((d) => ({
+    date: `2026-12-${String(d).padStart(2, "0")}`,
+    hours: 1.5,
+    quota: 2,
+    passed: d === 9 ? 1 : 2,
+  })),
+  debts: 1,
+  violations: 3,
+  leisureMin: 95,
+  avgTimeboxMin: 40.5,
+  ...over,
+});
 const late = (over: object = {}) => ({
   contractId: "c1",
   userId: "u1",
@@ -125,6 +143,7 @@ let events: [string, CoreEvent["type"]][];
 let logs: [string, Record<string, unknown>][];
 /** Rows of claim_emails. */
 let mail: unknown[];
+let weeks: unknown[];
 let deps: Parameters<typeof runHourly>[0];
 const called = (name: string) => calls.filter(([n]) => n === name).map(([, ...args]) => args);
 
@@ -172,6 +191,16 @@ beforeEach(() => {
     emit: (id, list) =>
       events.push(...list.map((e) => [id, e.type] as [string, CoreEvent["type"]])),
     log: (message, info) => logs.push([message, info]),
+    reports: {
+      weekEnds: async (...args) => {
+        calls.push(["weekEnds", ...args]);
+        return readRows(WeekRow, weeks, (id) => broken.push(id));
+      },
+      save: async (...args) => {
+        calls.push(["saveReports", ...args]);
+        return args[0].length;
+      },
+    },
     email: {
       outbox: {
         claim: async (...args) => {
@@ -189,6 +218,7 @@ beforeEach(() => {
     },
   };
   mail = [];
+  weeks = [];
 });
 
 const lastWarning = (id: string) => ({
@@ -203,6 +233,77 @@ const lastWarning = (id: string) => ({
     lastWarningSentAt: "2026-12-08T01:07:00+00:00",
     work: { signedAt: "2026-12-01T03:00:00+00:00", sessions: [], passed: 0, debts: 0, streak: 0 },
   },
+});
+
+describe("weekly reports", () => {
+  const saved = () => called("saveReports")[0]?.[0] as Record<string, unknown>[];
+
+  it("REP-01, REP-07: stores the week that ended, in one call, after the watchdog", async () => {
+    weeks = [week(), week({ contractId: "c2", estimate: null })];
+    await runHourly(deps);
+    expect(calls.map(([name]) => name).slice(0, 4)).toEqual([
+      "dueChanges",
+      "silent",
+      "weekEnds",
+      "saveReports",
+    ]);
+    expect(called("weekEnds")).toEqual([[now]]);
+    expect(saved()).toEqual([
+      {
+        contractId: "c1",
+        weekStart: "2026-12-07",
+        stats: {
+          week: 50,
+          from: "2026-12-07",
+          to: "2026-12-13",
+          assigned: 14,
+          passed: 13,
+          percent: 92,
+          debts: 1,
+          violations: 3,
+          leisureMin: 95,
+          leisureTasks: 2,
+        },
+        // 50 hours less 9.75 at 9.75 hours a week: 28.9 days.
+        forecast: { date: "2027-01-11", lateDays: -79 },
+      },
+      expect.objectContaining({ contractId: "c2", forecast: null }),
+    ]);
+    expect(logs).toContainEqual(["job", { kind: "reports", result: 2 }]);
+  });
+
+  it("REP-05: against the deadline in force, not one that is only asked for", async () => {
+    const until = (deadline: string, effectiveAt: string) =>
+      change("x1", { ops: [{ op: "set", field: "deadline", value: deadline }], effectiveAt });
+    now = "2026-12-13T17:07:00.000Z";
+    weeks = [
+      week({ changes: [until("2027-01-01", "2026-12-12T17:00:00+00:00")] }),
+      week({ changes: [until("2027-01-01", "2026-12-20T17:00:00+00:00")] }),
+    ];
+    await runHourly(deps);
+    expect(saved().map((r) => (r.forecast as { lateDays: number }).lateDays)).toEqual([10, -79]);
+  });
+
+  it("REP-07: nothing to write without a week that ended", async () => {
+    await runHourly(deps);
+    expect(called("saveReports")).toEqual([]);
+  });
+
+  it("JOB-07: one row that cannot be read or counted does not cost the others theirs", async () => {
+    const ops = [{ op: "addDomain", list: "secret", domain: "secret.example" }];
+    weeks = [
+      week({ contractId: "odd", sunday: "secret" }),
+      week({ contractId: "bad", changes: [change("x1", { ops })] }),
+      week(),
+    ];
+    mail = [lastWarning("n1")];
+    await runHourly(deps);
+    expect(broken).toEqual(["odd"]);
+    expect(saved().map((r) => r.contractId)).toEqual(["c1"]);
+    expect(logs).toContainEqual(["job failed", expect.objectContaining({ contractId: "bad" })]);
+    expect(called("send")).toHaveLength(1);
+    expect(JSON.stringify(logs)).not.toContain("secret");
+  });
 });
 
 describe("apply-changes", () => {
@@ -307,7 +408,7 @@ describe("watchdog", () => {
   it("JOB-03: writes nothing when nothing was found", async () => {
     raw.silent = [silent({ days: [day("2026-12-07", { plannedAt: null })] })];
     await runHourly(deps);
-    expect(calls.map(([name]) => name)).toEqual(["dueChanges", "silent", "claim"]);
+    expect(calls.map(([name]) => name)).toEqual(["dueChanges", "silent", "weekEnds", "claim"]);
   });
 
   const GONE = {
@@ -398,6 +499,7 @@ describe("the hourly run", () => {
     expect(calls.map(([name]) => name)).toEqual([
       "dueChanges",
       "silent",
+      "weekEnds",
       "claim",
       "send",
       "finish",
@@ -419,8 +521,9 @@ describe("the hourly run", () => {
     raw.due = many(APPLY, (contractId) => due({ contractId }));
     raw.silent = many(ABANDON + 5, (contractId) => silent({ contractId, days }));
     mail = many(EMAIL.BATCH, lastWarning);
+    weeks = many(REPORT.BATCH, (contractId) => week({ contractId }));
     await runHourly(deps);
-    expect(calls).toHaveLength(2 + 1 + APPLY + ABANDON + 1 + EMAIL.BATCH + 1);
+    expect(calls).toHaveLength(2 + 1 + APPLY + ABANDON + 2 + 1 + EMAIL.BATCH + 1);
     expect(calls.length).toBeLessThan(50);
   });
 });

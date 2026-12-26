@@ -76,6 +76,7 @@ const board: BoardStore = {
   taskTexts: async () => [],
   streak: async () => ({ current: 0, best: 0 }),
   record: unused,
+  reports: async () => [],
 };
 /** Step 3 to 8 dependencies for tests that do not reach them (sources, placement and schedule tests cover them). */
 export const step3 = {

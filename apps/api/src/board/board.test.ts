@@ -87,6 +87,19 @@ const failed = (verdictAt: string) => ({
   verifier: "ai_text",
 });
 
+const REPORT = {
+  week: 50,
+  from: "2026-12-07",
+  to: "2026-12-13",
+  assigned: 14,
+  passed: 13,
+  percent: 92,
+  debts: 1,
+  violations: 3,
+  leisureMin: 95,
+  leisureTasks: 2,
+  forecast: null,
+};
 const rows: RecordRows = {
   streak: { current: 3, best: 8 },
   ledger: [{ delta: 1, reason: "unfinished", at: "2026-12-06T17:01:00Z", title: "3Sum" }],
@@ -114,6 +127,10 @@ function setup(tasks: ReturnType<typeof row>[], days: (typeof DAY)[] = [DAY]) {
     record: async (...args) => {
       asked.push(["record", ...args]);
       return rows;
+    },
+    reports: async (...args) => {
+      asked.push(["reports", ...args]);
+      return [REPORT];
     },
   };
   app = createApp({
@@ -234,6 +251,15 @@ describe("GET /me/state", () => {
     expect(await call("/me/state", "other")).toEqual({ status: 200, json: { board: null } });
     expect((await call("/me/state", "bad")).status).toBe(401);
     expect((await call("/me/record", "bad")).status).toBe(401);
+  });
+});
+
+describe("GET /me/reports", () => {
+  it("REP-08: the reports of who asks, also without a contract", async () => {
+    setup([]);
+    expect((await call("/me/reports", "other")).json).toEqual({ reports: [REPORT] });
+    expect(asked).toEqual([["reports", "someone-else"]]);
+    expect((await call("/me/reports", "bad")).status).toBe(401);
   });
 });
 

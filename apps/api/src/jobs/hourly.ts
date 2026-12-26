@@ -1,14 +1,19 @@
 import { applyChanges } from "./apply-changes";
 import { attempt, type WatchDeps } from "./attempt";
+import type { ReportStore } from "./report-store";
 import { type EmailDeps, sendEmails } from "./send-emails";
 import { watchSilent } from "./watchdog";
+import { writeReports } from "./weekly-reports";
 
 /**
- * The hourly cron: changes that took effect (JOB-01), contracts that went silent (JOB-03), then the
- * mail that waits, also what the watchdog just added (OUT-07). `email` is null without an account.
+ * The hourly cron: changes that took effect (JOB-01), contracts that went silent (JOB-03), the week
+ * that ended (REP-01), then the mail that waits, also what the watchdog just added (OUT-07). `email` is null without an account.
  */
 export async function runHourly(
-  deps: WatchDeps & { email: Pick<EmailDeps, "outbox" | "send"> | null },
+  deps: WatchDeps & {
+    reports: ReportStore;
+    email: Pick<EmailDeps, "outbox" | "send"> | null;
+  },
 ): Promise<void> {
   const now = deps.now();
   await attempt(deps, { kind: "apply-changes" }, async () => {
@@ -23,6 +28,7 @@ export async function runHourly(
     await watchSilent(deps);
     return 0;
   });
+  await attempt(deps, { kind: "reports" }, () => writeReports(deps));
   const { email, log } = deps;
   if (email !== null)
     await attempt(deps, { kind: "emails" }, () => sendEmails({ ...email, now: deps.now, log }));

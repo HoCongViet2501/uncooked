@@ -24,6 +24,7 @@ import { runHourly } from "./jobs/hourly";
 import { recordLateStarts } from "./jobs/late-start";
 import { supabaseOutboxStore } from "./jobs/outbox-store";
 import { refreshPools } from "./jobs/refresh-pools";
+import { supabaseReportStore } from "./jobs/report-store";
 import { runTick } from "./jobs/run";
 import { supabaseWatchStore } from "./jobs/watch-store";
 import { readPdf } from "./pdf";
@@ -90,7 +91,11 @@ export default {
       return;
     }
     if (controller.cron === HOURLY_CRON) {
-      await runHourly({ ...watch, email: emailOf(env, db) });
+      await runHourly({
+        ...watch,
+        reports: supabaseReportStore(db, log),
+        email: emailOf(env, db),
+      });
       return;
     }
     const store = supabaseEngineStore(db);

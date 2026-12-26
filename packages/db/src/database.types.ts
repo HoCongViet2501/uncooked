@@ -633,6 +633,9 @@ isOneToOne: false
 "load_terms":
 { Args: { "p_now": string,"p_user_id": string }; Returns: Json
                            },
+"load_week_ends":
+{ Args: { "p_limit": number,"p_now": string }; Returns: Json
+                           },
 "load_work":
 { Args: { "p_user_id": string }; Returns: Json
                            },
@@ -650,6 +653,9 @@ isOneToOne: false
                            },
 "save_plan":
 { Args: { "p_contract_id": string,"p_date": string,"p_day": Json,"p_planned_at": string,"p_quota": number,"p_tasks": Json }; Returns: boolean
+                           },
+"save_reports":
+{ Args: { "p_rows": Json }; Returns: number
                            },
 "save_roadmap":
 { Args: { "p_contract_id": string,"p_model": string,"p_prompt": string,"p_user_id": string,"p_weeks": Json }; Returns: boolean
