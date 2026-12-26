@@ -13,8 +13,11 @@ export const PLANNER = {
   LATE_START_MIN: 15,
   /** A run that starts planning a day keeps other runs off it for this long. */
   CLAIM_MIN: 10,
-  /** Per cron run; a free Worker may make 50 subrequests in one (apps/api jobs.test.ts counts). */
-  BATCH: { SETTLE: 3, GUARD: 2, PLAN: 2 },
+  /**
+   * Per cron run; a free Worker may make 50 subrequests in one (apps/api jobs.test.ts counts).
+   * ROWS: contracts that are read, and written, in one request.
+   */
+  BATCH: { SETTLE: 3, GUARD: 2, PLAN: 2, APPLY: 15, ABANDON: 15, ROWS: 200 },
   /** Time for the whole model chain of one plan; cron runs may last 15 minutes. */
   AI_BUDGET_MS: 240_000,
   /** Rows of a shared pool read for one user, and how old a row may be. */
