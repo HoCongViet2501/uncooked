@@ -13,6 +13,7 @@ Short log of decisions: date, decision, reason. Newest first.
 | A window without orders because the planner failed does not lock (`EXT-05`), decided by the server when it takes the snapshot | Otherwise the user is locked in with nothing to do. Decided on the server, so an old offline snapshot cannot be used to open windows |
 | Audible tabs also use up leisure minutes (`EXT-06`) | Music videos in the background are leisure too, and minimising the window would be free |
 | `ALWAYS_ALLOW` = hosts of the web app, the API and Supabase (set at build time) plus the sign-in hosts in `packages/config` | Signing in must work in whitelist mode |
+| `DEV_FAKE_EXTENSION` is gone: signing locally needs the real extension too (load `apps/extension/.output/chrome-mv3`) | The flag was meant to last until M11 |
 | Emergency unlock: API and web page now, not in M13. The blocked page only links to it | M11 asks for the flow on the blocked page. The device token must not be able to unlock |
 | Signing out of the web app leaves the extension connected | The contract still runs. It lets go when the contract ends |
 | The manifest has a fixed public `key`, so the extension id is the same on every machine; the web app reads `VITE_EXTENSION_ID` and falls back to that id | An unpacked extension gets its id from its folder otherwise. The store gives another id later (M15). The key is public by design; the private half was thrown away |

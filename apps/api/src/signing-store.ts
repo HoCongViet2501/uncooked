@@ -41,10 +41,7 @@ export type SigningStore = {
   sign(userId: string, draftId: string, input: SignRequest): Promise<boolean>;
 };
 
-export function supabaseSigningStore(
-  db: ServiceClient,
-  options: { fakeExtension: boolean },
-): SigningStore {
+export function supabaseSigningStore(db: ServiceClient): SigningStore {
   return {
     async getBlocklist(userId, draftId) {
       const { data, error } = await db
@@ -76,7 +73,6 @@ export function supabaseSigningStore(
       return data;
     },
     async getDevices(userId) {
-      if (options.fakeExtension) return [{ incognitoAllowed: true }];
       const { data, error } = await db
         .from("devices")
         .select("incognito_allowed")

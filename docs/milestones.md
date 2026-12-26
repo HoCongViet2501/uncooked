@@ -271,13 +271,21 @@ Chia làm **M7a** (bước 5 và 6) và **M7b** (bước 7 và 8), mỗi phần 
 
 **Phụ thuộc:** M10, M0-S2
 
-- [ ] Đăng nhập qua `externally_connectable`
-- [ ] Đồng bộ trạng thái (`GET /me/state` + `chrome.alarms`), cache để chạy offline
-- [ ] Gọi `computeEnforcement` từ core; rule DNR cho danh sách đen/trắng
-- [ ] Trang chặn: task hiện tại, nợ, đồng hồ, luồng mở khẩn cấp
-- [ ] Đếm ngân sách giải trí (`ENF-12`)
+- [x] Kết nối qua `externally_connectable`: mỗi trình duyệt có mã thiết bị riêng, không dùng chung phiên đăng nhập
+- [x] Đồng bộ trạng thái (`POST /ext/sync` + `chrome.alarms`), cache để chạy offline
+- [x] Gọi `computeEnforcement` từ core; rule DNR cho danh sách đen/trắng
+- [x] Trang chặn: task hiện tại, nợ, giờ hết khóa, đường tới trang mở khẩn cấp (`/app/unlock` trên web)
+- [x] Đếm ngân sách giải trí (`ENF-12`)
 
 **Ghi chú:** `ALWAYS_ALLOW` (`packages/config/blocking.ts`) chuyển từ M1 sang đây vì phụ thuộc origin theo môi trường (decisions 2026-12-06).
+
+**Kết quả (27/12/2026):** luật `EXT-01` đến `EXT-10`, `EMG-11` (rules-spec v3.12). Bản build được thử trong Chromium thật (`pnpm --filter extension e2e`, 11 test, có job CI) và chạy với web, API, DB local thật: kết nối, chặn, yêu cầu mở khẩn cấp, mở, khóa lại. Đã bỏ `DEV_FAKE_EXTENSION`.
+
+**Ghi chú cho milestone sau:**
+- Trong cửa sổ ẩn danh trang vẫn bị khóa, nhưng Chrome hiện trang lỗi của nó thay cho trang chặn (decisions 27/12/2026).
+- M12: `devices.last_sync_at` dùng làm heartbeat. Web chưa nhắc khi trình duyệt không có extension. User khác đăng nhập trên cùng trình duyệt thì extension chuyển sang user đó; với user trước, đó là mất heartbeat.
+- M12: chưa thử việc khởi động lại Chrome (rule động được Chrome giữ, `onStartup` dựng lại).
+- M15: bản phát hành phải báo lỗi khi thiếu `VITE_APP_ORIGIN`, `VITE_API_ORIGIN`, `VITE_SUPABASE_URL`; bỏ `key` khỏi manifest khi đưa lên store và đặt `VITE_EXTENSION_ID` cho web; hướng dẫn cài ở bước 7.
 
 ---
 
