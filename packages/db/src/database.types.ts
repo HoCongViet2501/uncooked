@@ -221,14 +221,14 @@ isOneToOne: false
                   ]
                 },"materials": {
                   Row: {
-                    "contract_id": string | null,"created_at": string,"domains": string[],"extracted_outline": Json | null,"id": string,"model": string | null,"page_count": number | null,"prompt_version": string | null,"storage_path": string,"title": string,"user_id": string
+                    "contract_id": string | null,"created_at": string,"domains": (string)[],"extracted_outline": Json | null,"id": string,"model": string | null,"page_count": number | null,"prompt_version": string | null,"storage_path": string,"title": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "contract_id"?: string | null,"created_at"?: string,"domains"?: string[],"extracted_outline"?: Json | null,"id"?: string,"model"?: string | null,"page_count"?: number | null,"prompt_version"?: string | null,"storage_path": string,"title": string,"user_id": string
+                    "contract_id"?: string | null,"created_at"?: string,"domains"?: (string)[],"extracted_outline"?: Json | null,"id"?: string,"model"?: string | null,"page_count"?: number | null,"prompt_version"?: string | null,"storage_path": string,"title": string,"user_id": string
                   }
                   Update: {
-                    "contract_id"?: string | null,"created_at"?: string,"domains"?: string[],"extracted_outline"?: Json | null,"id"?: string,"model"?: string | null,"page_count"?: number | null,"prompt_version"?: string | null,"storage_path"?: string,"title"?: string,"user_id"?: string
+                    "contract_id"?: string | null,"created_at"?: string,"domains"?: (string)[],"extracted_outline"?: Json | null,"id"?: string,"model"?: string | null,"page_count"?: number | null,"prompt_version"?: string | null,"storage_path"?: string,"title"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {

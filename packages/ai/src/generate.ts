@@ -4,8 +4,9 @@ import {
   AI_INTERACTIVE_TIMEOUT_MS,
   type Locale,
 } from "@repo/config";
-import { APICallError, generateText, type LanguageModel, Output } from "ai";
+import { APICallError, generateText, jsonSchema, type LanguageModel, Output } from "ai";
 import type { z } from "zod";
+import { wireSchema } from "./wire-schema";
 
 /** One model of the fallback chain (plan §11). */
 export type ChainModel = {
@@ -19,6 +20,8 @@ export type ChainModel = {
 export type Attempt = {
   model: string;
   reason: "unavailable" | "rate_limit" | "invalid_output" | "language" | "timeout" | "error";
+  /** HTTP status behind an "error", e.g. 400 for a refused schema. */
+  status?: number;
 };
 
 /** Every model failed; callers decide the fallback (an error for onboarding, a template task in M8). */
@@ -105,6 +108,8 @@ export async function generateStructured<T>(
   req: StructuredRequest<T>,
 ): Promise<StructuredResult<T>> {
   const attempts: Attempt[] = [];
+  // Not validated by the SDK: safeParse below checks the answer against the full schema.
+  const output = Output.object({ schema: jsonSchema<unknown>(wireSchema(req.schema)) });
   const sleep = req.sleep ?? defaultSleep;
   const interactive = req.mode === "interactive";
   const timeoutMs = req.timeoutMs ?? (interactive ? AI_INTERACTIVE_TIMEOUT_MS : AI_CALL_TIMEOUT_MS);
@@ -125,7 +130,7 @@ export async function generateStructured<T>(
           model: entry.model,
           system: req.system,
           prompt: req.prompt,
-          output: Output.object({ schema: req.schema }),
+          output,
           maxRetries: 0,
           abortSignal: controller.signal,
           providerOptions: entry.providerOptions,
@@ -142,7 +147,12 @@ export async function generateStructured<T>(
         break;
       } catch (error) {
         const reason = failureReason(error, controller.signal.aborted);
-        attempts.push({ model: entry.id, reason });
+        const status = APICallError.isInstance(error) ? error.statusCode : undefined;
+        attempts.push({
+          model: entry.id,
+          reason,
+          ...(reason === "error" && status !== undefined ? { status } : {}),
+        });
         if (reason === "unavailable" && attempt < retries) {
           await sleep(BACKOFF_MS * (attempt + 1));
           continue;

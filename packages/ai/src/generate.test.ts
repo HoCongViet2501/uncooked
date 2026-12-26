@@ -193,6 +193,46 @@ describe("generateStructured", () => {
   });
 });
 
+describe("schema sent to the model", () => {
+  it("carries no hard limits, while the answer is still validated against them", async () => {
+    let sent = "";
+    const long = JSON.stringify({ statement: "x".repeat(41) });
+    const mock = new MockLanguageModelV4({
+      doGenerate: async (options) => {
+        sent = JSON.stringify(options.responseFormat);
+        return text(long);
+      },
+    });
+    const run = generateStructured({
+      chain: [{ id: "a", model: mock, retries503: 0 }],
+      schema: Schema,
+      system: "s",
+      prompt: "p",
+      locale: "en",
+      promptVersion: "t@1",
+    });
+    await expect(run).rejects.toMatchObject({
+      attempts: [{ model: "a", reason: "invalid_output" }],
+    });
+    expect(sent).toContain("at most 40 characters");
+    expect(sent).not.toContain("maxLength");
+  });
+
+  it("records the HTTP status of other failures, so a refused schema shows up in the logs", async () => {
+    const run = generateStructured({
+      chain: [model("a", [fail(400)])],
+      schema: Schema,
+      system: "s",
+      prompt: "p",
+      locale: "en",
+      promptVersion: "t@1",
+    });
+    await expect(run).rejects.toMatchObject({
+      attempts: [{ model: "a", reason: "error", status: 400 }],
+    });
+  });
+});
+
 describe("looksVietnamese", () => {
   it("requires marks in every field with enough words, not just one character", () => {
     expect(
