@@ -31,6 +31,7 @@ describe("step order with the schedule (ONB-04)", () => {
       roadmapWeeks: 4,
       placementDone,
       scheduleAccepted,
+      blockingDone: false,
     });
 
   it("ONB-04: an accepted schedule leads to blocking; without the placement it does not count", () => {
@@ -48,7 +49,7 @@ describe("saving the schedule (ONB-11)", () => {
   it("ONB-11: opens after the placement and stays open at later steps", () => {
     for (const step of ["goal", "sources", "placement"] as const)
       expect(checkScheduleStep(step)).toEqual({ ok: false, code: "PLACEMENT_REQUIRED" });
-    for (const step of ["schedule", "blocking"] as const)
+    for (const step of ["schedule", "blocking", "sign"] as const)
       expect(checkScheduleStep(step).ok).toBe(true);
   });
 

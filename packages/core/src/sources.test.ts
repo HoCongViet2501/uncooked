@@ -50,6 +50,7 @@ describe("onboarding sources", () => {
         roadmapWeeks,
         placementDone,
         scheduleAccepted: false,
+        blockingDone: false,
       });
     expect(at(false, [], 5)).toBe("goal");
     expect(at(true, ["leetcode"], 5)).toBe("sources");

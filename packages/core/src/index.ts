@@ -40,6 +40,7 @@ export {
   computeEnforcement,
   type EnforcementInput,
   isDomainBlocked,
+  overlaps,
   tickBudget,
   validateBlocklist,
 } from "./enforcement";
@@ -142,6 +143,14 @@ export {
   type WorkState,
 } from "./session";
 export { canSettle, type SettleInput, settleDay } from "./settle";
+export {
+  buildBlocklist,
+  checkBlockingStep,
+  checkExtension,
+  type SignInput,
+  signContract,
+  studyDomains,
+} from "./signing";
 export {
   type ConnectionProvider,
   layoutRoadmap,
