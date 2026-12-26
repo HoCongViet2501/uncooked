@@ -222,6 +222,7 @@ export {
 export { emergencyInDay, nextStreak, type StreakInput, streakOnEmergencyGranted } from "./streak";
 export {
   addDays,
+  addHours,
   addMillis,
   addMinutes,
   isValidDate,
