@@ -315,6 +315,8 @@ Chia làm **M7a** (bước 5 và 6) và **M7b** (bước 7 và 8), mỗi phần 
 
 **Phụ thuộc:** M12
 
+**Tách làm hai PR:** M13a (job và hàng đợi) và M13b (endpoint và trang web).
+
 - [ ] Nối phần quyết toán của `rollover-day` với core (`SETTLE-*`, `BANK-*`, `STREAK-*`); các job `apply-changes`, `heartbeat-watchdog`; tất cả idempotent
 - [ ] Outbox `notifications` và bộ lọc thông báo (`EXIT-04`, `EXIT-06`)
 - [ ] Endpoint mở khẩn cấp, ngày nghỉ, ngày ốm, phiên nhốt, sửa hợp đồng, đổi múi giờ
