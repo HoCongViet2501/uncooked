@@ -12,7 +12,7 @@ insert into public.contracts (id, user_id, playbook_slug, playbook_version, goal
   ('10000000-0000-0000-0000-0000000000e2', '00000000-0000-0000-0000-0000000000e2', 'student-exam', 1, '{}', '2040-03-31', 'x', 1.5, 60, 'blacklist', 'terminated', '2039-12-30T03:00Z', 0, 0);
 
 create function pg_temp.connect(p_user text, p_device uuid, p_hash text, p_max integer, p_now text) returns uuid language sql as $$
-  select public.connect_device(('00000000-0000-0000-0000-0000000000' || p_user)::uuid, p_device, p_hash, p_max, p_now::timestamptz)
+  select public.connect_device(('00000000-0000-0000-0000-0000000000' || p_user)::uuid, p_device, p_hash, 'bye-' || p_hash, p_max, p_now::timestamptz)
 $$;
 create function pg_temp.device(p_hash text) returns uuid language sql as $$ select id from public.devices where token_hash = p_hash $$;
 
@@ -20,6 +20,7 @@ create function pg_temp.device(p_hash text) returns uuid language sql as $$ sele
 select isnt(pg_temp.connect('e1', null, 'h1', 10, '2040-01-08T10:00Z'), null, 'EXT-01: a new browser gets a device');
 select is(pg_temp.connect('e1', pg_temp.device('h1'), 'h1b', 10, '2040-01-08T10:05Z'), pg_temp.device('h1b'), 'EXT-01: connecting again keeps the device');
 select is(pg_temp.device('h1'), null, 'EXT-01: and its old token stops working');
+select is((select uninstall_token_hash from public.devices where token_hash = 'h1b'), 'bye-h1b', 'SIG-09: the token for the uninstall page goes with it');
 select isnt(pg_temp.connect('e2', pg_temp.device('h1b'), 'other', 10, '2040-01-08T10:06Z'), pg_temp.device('h1b'), 'EXT-01: the device of someone else is never taken over');
 select is((select user_id from public.devices where token_hash = 'h1b'), '00000000-0000-0000-0000-0000000000e1'::uuid, 'EXT-01: it stays with its user');
 select pg_temp.connect('e1', null, 'h2', 2, '2040-01-08T10:10Z');
@@ -27,6 +28,20 @@ select pg_temp.connect('e1', null, 'h3', 2, '2040-01-08T10:20Z');
 select results_eq($$ select token_hash from public.devices where user_id = '00000000-0000-0000-0000-0000000000e1' order by 1 $$,
   $$ values ('h2'), ('h3') $$, 'EXT-01: too many devices: the one not seen for longest goes');
 select is((select count(*)::int from public.devices where user_id = '00000000-0000-0000-0000-0000000000e2'), 1, 'EXT-01: those of other users stay');
+
+-- SIG-06: every sync is a heartbeat; the one before counts over all browsers of the user.
+create function pg_temp.seen(p_hash text, p_now text) returns text language sql as $$
+  select (s.device_id = pg_temp.device(p_hash))::text || ' ' || right(s.user_id::text, 2) || ' '
+    || coalesce(to_char(s.heartbeat_before at time zone 'UTC', 'HH24:MI'), 'none')
+  from public.device_seen(p_hash, true, p_now::timestamptz) s
+$$;
+select is(pg_temp.seen('h2', '2040-01-08T11:00Z'), 'true e1 none', 'SIG-06: the first heartbeat has none before it');
+select is(pg_temp.seen('h3', '2040-01-08T11:05Z'), 'true e1 11:00', 'SIG-06: another browser of the same user was there');
+select is(pg_temp.seen('h3', '2040-01-08T11:10Z'), 'true e1 11:05', 'SIG-06: the latest one counts');
+select is(pg_temp.seen('other', '2040-01-08T11:12Z'), 'true e2 none', 'SIG-06: other users do not');
+select is(pg_temp.seen('nobody', '2040-01-08T11:12Z'), null, 'EXT-10: nobody has this token');
+select results_eq($$ select last_heartbeat_at, last_sync_at, incognito_allowed from public.devices where token_hash = 'h3' $$,
+  $$ values ('2040-01-08T11:10Z'::timestamptz, '2040-01-08T11:10Z'::timestamptz, true) $$, 'SIG-06, ONB-16: stored on the device');
 
 -- EXT-07: minutes.
 select public.record_budget(pg_temp.device('h2'), '2040-01-08', 12);
@@ -75,8 +90,8 @@ select throws_ok($$ select pg_temp.save(2, '{"unlock": {"id": "40000000-0000-000
 
 -- Only the API may call these.
 select is(has_function_privilege('authenticated', f, 'execute') or has_function_privilege('anon', f, 'execute'), false, f || ' is closed to clients')
-from unnest(array['public.connect_device(uuid, uuid, text, integer, timestamptz)', 'public.record_budget(uuid, date, integer)',
-  'public.load_locks(uuid, uuid, timestamptz)', 'public.save_unlock(uuid, integer, jsonb)']) f;
+from unnest(array['public.connect_device(uuid, uuid, text, text, integer, timestamptz)', 'public.record_budget(uuid, date, integer)',
+  'public.load_locks(uuid, uuid, timestamptz)', 'public.save_unlock(uuid, integer, jsonb)', 'public.device_seen(text, boolean, timestamptz)']) f;
 
 select * from finish();
 rollback;
