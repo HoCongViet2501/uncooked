@@ -364,6 +364,10 @@ export const vi = {
   "task.start": "Lên bếp",
   "task.restart": "Lên bếp lại",
   "task.starting": "Đang chuẩn bị. Có thể mất nửa phút.",
+  "app.noExtension":
+    "Trình duyệt này không có extension nên không chặn được gì ở đây. Trong ca, nếu không trình duyệt nào gửi tín hiệu từ {min} phút trở lên thì tính một vi phạm.",
+  "task.voided": "Phiên trước bị hủy vì rời bếp {max} lần. Order làm lại từ đầu. Không mất lượt.",
+  "task.violations": "Rời bếp: {count}/{max}. Tới {max} là hủy phiên.",
   "task.lapsed": "Phiên trước đã đóng mà chưa nộp. Không mất lượt. Lên bếp lại rồi mới nộp được.",
   "task.clock": "Phiên đóng sau",
   "task.overtime": "Quá {count} phút của order. Vẫn nộp được tới khi phiên đóng.",

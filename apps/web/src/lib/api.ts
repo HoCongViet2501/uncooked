@@ -280,11 +280,19 @@ const Task = z.object({
   limitMin: z.number(),
   /** The last session closed with nothing handed in (BOARD-07). */
   lapsed: z.boolean(),
+  /** Off-task visits ended the last session (BOARD-08). */
+  voided: z.boolean(),
   blocked: z.string().nullable(),
   canAppeal: z.boolean(),
   replacedBy: z.string().nullable(),
   session: z
-    .object({ startedAt: z.string(), endsAt: z.string(), code: z.string().nullable() })
+    .object({
+      startedAt: z.string(),
+      endsAt: z.string(),
+      code: z.string().nullable(),
+      /** Off-task visits that count (SIG-05). */
+      violations: z.number(),
+    })
     .nullable(),
   /** The latest one. */
   submission: Submission.nullable(),
@@ -305,7 +313,11 @@ const Quiz = z.discriminatedUnion("finished", [
 export type QuizView = z.output<typeof Quiz>;
 export type QuizAnswer = { question: number; option: number };
 export type SubmitBody = { text?: string; pastedChars?: number; imagePath?: string };
-const Device = z.object({ deviceId: z.string(), token: z.string() });
+const Device = z.object({
+  deviceId: z.string(),
+  token: z.string(),
+  uninstallToken: z.string(),
+});
 const Unlock = z.object({
   now: z.string(),
   sentence: z.string(),
@@ -375,7 +387,7 @@ export function createApiClient(
       )
     ).unlock;
   return {
-    /** A token for the extension of this browser, shown once (EXT-01). */
+    /** Tokens for the extension of this browser, shown once (EXT-01). */
     connectDevice: (deviceId: string | null) => send("POST", "/me/devices", Device, { deviceId }),
     getUnlock: () => unlockCall("GET"),
     requestUnlock: () => unlockCall("POST"),

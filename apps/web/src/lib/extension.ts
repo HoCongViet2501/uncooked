@@ -7,7 +7,9 @@ const Hello = z.object({
 });
 const Done = z.object({ ok: z.boolean() });
 type Hello = z.output<typeof Hello>;
-type Connection = { userId: string; deviceId: string; token: string };
+/** What POST /me/devices gives: the second token is for the uninstall page only (SIG-09). */
+export type DeviceTokens = { deviceId: string; token: string; uninstallToken: string };
+type Connection = DeviceTokens & { userId: string };
 
 /** The part of chrome.runtime that a web page gets when an extension listens to it. */
 type Runtime = {
@@ -25,7 +27,14 @@ export type Extension = {
   /** Something changed on the server: the extension asks for it now, not in a few minutes. False only if
    *  it says that the server does not know it any more. */
   sync: () => Promise<boolean>;
+  /** Whether this browser could have the extension at all (SIG-10). */
+  installable: () => boolean;
 };
+
+type Agent = { userAgentData?: { mobile: boolean } };
+/** Only Chrome and its relatives say this about themselves, and only on a computer they take it. */
+export const canInstall = (agent: Agent | undefined): boolean =>
+  agent?.userAgentData?.mobile === false;
 
 const HELLO_MS = 2_000;
 /** The extension calls the server before it answers, for 10 seconds at most. */
@@ -59,6 +68,7 @@ export function createExtension(
       return Done.safeParse(answer).data?.ok ?? false;
     },
     sync: async () => Done.safeParse(await ask({ type: "sync" }, WORK_MS)).data?.ok ?? true,
+    installable: () => canInstall(globalThis.navigator as Agent | undefined),
   };
 }
 
@@ -71,7 +81,7 @@ function oneAtATime<T>(work: () => Promise<T>): Promise<T> {
 /** EXT-01: gives this browser's extension a token for `userId`. False if there is no extension. */
 export function connectExtension(
   extension: Extension,
-  connectDevice: (deviceId: string | null) => Promise<{ deviceId: string; token: string }>,
+  connectDevice: (deviceId: string | null) => Promise<DeviceTokens>,
   userId: string,
 ): Promise<boolean> {
   return oneAtATime(async () => {

@@ -382,6 +382,11 @@ export const en: Record<UiKey, string> = {
   "task.start": "Start",
   "task.restart": "Start again",
   "task.starting": "Preparing. This can take half a minute.",
+  "app.noExtension":
+    "This browser has no extension, so nothing is blocked here. In a shift, {min} minutes without a signal from any browser is a violation.",
+  "task.voided":
+    "The last session was void: you left the kitchen {max} times. The order starts over. No attempt was lost.",
+  "task.violations": "Left the kitchen: {count}/{max}. At {max} the session is void.",
   "task.lapsed":
     "The last session closed without a submission. That cost no attempt. Start again to hand in.",
   "task.clock": "The session closes in",

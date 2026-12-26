@@ -21,6 +21,7 @@ const SESSION = {
   startedAt: "2026-12-07T13:00:00.000Z",
   endsAt: "2026-12-07T14:00:00.000Z",
   code: null as string | null,
+  violations: 0,
 };
 const SUBMISSION: NonNullable<TaskView["submission"]> = {
   attemptNo: 1,
@@ -49,6 +50,7 @@ const newTask = (over: Partial<TaskView> = {}): TaskView => ({
   timeboxMin: 30,
   limitMin: 60,
   lapsed: false,
+  voided: false,
   blocked: null,
   canAppeal: false,
   replacedBy: null,
@@ -201,6 +203,7 @@ describe("the extension", () => {
         synced++;
         return true;
       },
+      installable: () => true,
     });
     page.open("/app/tasks/t1");
     await see("Explain limits");
@@ -476,6 +479,20 @@ describe("working on a task", () => {
     change({ lapsed: false });
     await page.queries.invalidateQueries({ queryKey: ["task", "t1"] });
     await vi.waitFor(() => expect(text()).not.toContain("closed without a submission"));
+  });
+
+  it("BOARD-08: the visits off task in this session, and a session that they ended", async () => {
+    task = newTask({ status: "active", session: SESSION });
+    page.open("/app/tasks/t1");
+    await see("The session closes in");
+    expect(text()).not.toContain("Left the kitchen");
+    change({ session: { ...SESSION, violations: 2 } });
+    await page.queries.invalidateQueries({ queryKey: ["task", "t1"] });
+    await see("Left the kitchen: 2/3. At 3 the session is void.");
+    change({ status: "scheduled", session: null, voided: true });
+    await page.queries.invalidateQueries({ queryKey: ["task", "t1"] });
+    await see("The last session was void: you left the kitchen 3 times. The order starts over.");
+    expect(button("Start")).toBeTruthy();
   });
 
   it("a failed refresh does not take the page and its text away", async () => {
