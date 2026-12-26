@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { activeLockdown } from "./lockdown";
-import { completePlan, type RolloverInput, rolloverStep } from "./plan";
+import { completePlan, coverNow, type RolloverInput, rolloverStep } from "./plan";
 import { BASE_TERMS, makeDay, makeSettleState, makeTask, passed } from "./testing";
 import { addMillis, addMinutes } from "./time";
 
@@ -92,5 +92,18 @@ describe("rolloverStep", () => {
         addMinutes(T, 31),
       ).state.needsPlanning,
     ).toBe(true);
+  });
+});
+
+describe("coverNow", () => {
+  it.each([VN, NY])("DEBT-04: a verdict just after midnight has a day (%s)", (tz) => {
+    const input = rollover(tz);
+    const { day } = input.settle;
+    expect(coverNow(input, [day], addMillis(day.endsAt, -1))).toEqual([day]);
+    const days = coverNow(input, [day], day.endsAt);
+    expect(days.map((d) => d.date)).toEqual(["2026-12-07", "2026-12-08"]);
+    // The same day that rollover creates once the old one is settled.
+    const { next } = rolloverStep(input, day.endsAt).state;
+    expect(next).toMatchObject(days[1] ?? {});
   });
 });

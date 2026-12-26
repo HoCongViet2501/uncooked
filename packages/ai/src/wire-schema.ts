@@ -56,5 +56,5 @@ function loosen(node: Node): Node {
  * 400, "too many states"), so limits are only described here; Zod enforces them on the answer.
  */
 export function wireSchema(schema: z.ZodType): JSONSchema7 {
-  return loosen(z.toJSONSchema(schema)) as JSONSchema7;
+  return loosen(z.toJSONSchema(schema, { io: "input" })) as JSONSchema7;
 }

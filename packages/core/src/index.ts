@@ -1,4 +1,4 @@
-// Public API of @repo/core: pure rule functions (rules-spec v3.6). No I/O, no clock.
+// Public API of @repo/core: pure rule functions (rules-spec v3.10). No I/O, no clock.
 export { type AlertInput, windowAlerts } from "./alerts";
 export {
   type AppealContext,
@@ -61,6 +61,20 @@ export {
   type Feasibility,
   type FeasibilityInput,
 } from "./feasibility";
+export {
+  acceptedSince,
+  aiVerdict,
+  appealWon,
+  checkCommits,
+  checkText,
+  codeMatches,
+  decideSubmission,
+  gaveUp,
+  rubricTotal,
+  sessionCode,
+  type VerifierResult,
+  type VerifierResults,
+} from "./grading";
 export { activeLockdown, cancelLockdown, startLockdown } from "./lockdown";
 export {
   type ConfirmedGoal,
@@ -89,6 +103,7 @@ export {
   type ContractSetup,
   checkPlanMissing,
   completePlan,
+  coverNow,
   newDayPlan,
   planAfter,
   type RolloverInput,
@@ -98,12 +113,30 @@ export {
   startContract,
 } from "./plan";
 export {
+  type Candidate,
+  type Difficulty,
+  dayToPlan,
+  type GivenTask,
+  type Offer,
+  offerCandidates,
+  type PlannerContext,
+  type PlannerType,
+  planDue,
+  planSlots,
+  reviewsDue,
+  roadmapWeek,
+  type TaskPick,
+  targetDifficulty,
+  templatePicks,
+} from "./planner";
+export {
   isValidTimezone,
   type Profile,
   type ProfilePatch,
   profileReady,
   validateProfileUpdate,
 } from "./profile";
+export { answerQuiz, type QuizRun, quizTurn, quizWindowEnd, scoreQuiz } from "./quiz";
 export {
   isValidWindowTime,
   quotaForDay,
@@ -132,7 +165,6 @@ export {
   stretchRoadmap,
 } from "./schedule-step";
 export {
-  combineVerifierResults,
   openSession,
   recordOffTask,
   sessionAllowedDomains,
@@ -148,6 +180,7 @@ export {
   buildBlocklist,
   checkBlockingStep,
   checkExtension,
+  expandBlocklist,
   type SignInput,
   signContract,
   studyDomains,
@@ -165,6 +198,14 @@ export {
   type SourceState,
 } from "./sources";
 export { emergencyInDay, nextStreak, type StreakInput, streakOnEmergencyGranted } from "./streak";
-export { addDays, isValidDate, localDate, nominalMinutes, settlementInstant } from "./time";
+export {
+  addDays,
+  addMillis,
+  addMinutes,
+  isValidDate,
+  localDate,
+  nominalMinutes,
+  settlementInstant,
+} from "./time";
 export { checkTimezoneMismatch, requestTimezoneChange, timezoneAt } from "./timezone";
 export type * from "./types";

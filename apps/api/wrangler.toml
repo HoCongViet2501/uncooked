@@ -2,3 +2,8 @@ name = "uncooked-api"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
+
+# Settle, guard and plan every five minutes; finish open grading two minutes later (src/index.ts);
+# refresh the shared pools once a day (02:15 in Vietnam).
+[triggers]
+crons = ["*/5 * * * *", "2-57/5 * * * *", "15 19 * * *"]
