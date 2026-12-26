@@ -68,6 +68,10 @@ async function blocked(host: string): Promise<boolean> {
 async function catchUp() {
   for (let i = 0; i < 20; i++) {
     await runCron("tick");
+    // Planning is spread over the half hour after a day is settled (PLAN-06); that time passes too.
+    sql(
+      `update public.day_plans set plan_after = now() where user_id = '${userId}' and plan_after > now()`,
+    );
     const open = sql(
       `select date from public.day_plans where user_id = '${userId}' and settled_at is null and planned_at is not null`,
     );
