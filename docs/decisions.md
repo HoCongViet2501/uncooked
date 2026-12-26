@@ -2,6 +2,13 @@
 
 Short log of decisions: date, decision, reason. Newest first.
 
+## 2026-12-27 — Budget (user decision)
+
+| Decision | Reason |
+|---|---|
+| Billing is never enabled on an infrastructure or AI account; the project stays on free tiers | User rule. A limit that is too small is solved by design or scope, not by a paid plan |
+| GitHub sign-in is enabled in the local Supabase config; the OAuth app's id and secret live in `supabase/.env` | The user created the local OAuth app. A deployment needs its own app, because an OAuth app has one callback URL |
+
 ## 2026-12-27 — M7b blocking and signing
 
 | Decision | Reason |
@@ -73,7 +80,7 @@ Short log of decisions: date, decision, reason. Newest first.
 | A roadmap can be built until the day before the deadline (`DEADLINE_PASSED`), not only `GOAL_MIN_DAYS` ahead | A goal confirmed exactly 7 days ahead would be blocked the next morning |
 | The draft is compared again after the roadmap is saved, and the save is undone on a mismatch | Closes the gap between the check and the write without a transaction |
 | Goal field lengths live in `GOAL_LIMITS` for the AI schema, the API and the form | A sixth assumption line failed with "Something went wrong" |
-| PDF text extraction stays on the server; the Workers plan is decided at deployment (M15) | 300 simple pages took about 0.3 s in local workerd, which the free plan's CPU limit may not allow |
+| PDF text extraction stays on the server; how it fits the free Workers plan is decided at deployment (M15; no paid plan, see 2026-12-27) | 300 simple pages took about 0.3 s in local workerd, which the free plan's CPU limit may not allow |
 
 ## 2026-12-26 — M6b sources and roadmap
 
