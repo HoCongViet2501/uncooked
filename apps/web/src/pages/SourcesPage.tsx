@@ -6,7 +6,7 @@ import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
 import { useI18n } from "../i18n/I18nProvider";
 import type { SourcesView } from "../lib/api";
-import { groupWeeks, splitDomains, titleForFile } from "./sourcesView";
+import { groupWeeks, pageOpen, splitDomains, titleForFile } from "./sourcesView";
 import { useAction } from "./useAction";
 
 export type UploadInput = { file: File; title: string; domains: string[] };
@@ -399,7 +399,7 @@ function RoadmapCard({
       </Button>
       {busy && <p className="text-neutral-600 text-sm">{t("onboarding.sources.roadmap.busy")}</p>}
       <ErrorText code={error} />
-      {(view.step === "placement" || view.step === "schedule") && (
+      {pageOpen(view.step, "/onboarding/placement") && (
         <a className="self-end font-medium text-sm underline" href="/onboarding/placement">
           {t(view.step === "placement" ? "onboarding.sources.next" : "onboarding.sources.result")}
         </a>

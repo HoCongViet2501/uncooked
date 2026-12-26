@@ -183,7 +183,7 @@ export const en: Record<UiKey, string> = {
   "onboarding.placement.inTime": "Test problem: solved in time.",
   "onboarding.placement.notInTime": "Test problem: not solved in time.",
   "onboarding.placement.weak": "Weak areas:",
-  "onboarding.placement.next": "The next step (time windows) is being built.",
+  "onboarding.placement.next": "Choose working hours",
   "onboarding.placement.error.PLACEMENT_EXPIRED":
     "Too late, the test was not accepted. Start again with new questions.",
   "onboarding.placement.error.PLACEMENT_CHANGED": "This test was replaced. Take the one shown now.",
@@ -195,4 +195,71 @@ export const en: Record<UiKey, string> = {
     "LeetCode does not answer. Try again in a few minutes.",
   "onboarding.placement.error.AI_UNAVAILABLE": "The AI is overloaded. Try again in a few minutes.",
   "onboarding.placement.error.UNKNOWN": "Something went wrong. Try again.",
+
+  "weekday.1": "Mon",
+  "weekday.2": "Tue",
+  "weekday.3": "Wed",
+  "weekday.4": "Thu",
+  "weekday.5": "Fri",
+  "weekday.6": "Sat",
+  "weekday.7": "Sun",
+  "onboarding.schedule.title": "Schedule",
+  "onboarding.schedule.hint":
+    "Times are in {tz}. After saving, the hours are checked against the goal.",
+  "onboarding.schedule.back": "Back to the placement result",
+  "onboarding.schedule.windows": "Working hours per week",
+  "onboarding.schedule.windowsHint":
+    "During these hours entertainment sites are locked and tasks are due. At least 30 minutes each, at most 8 hours a day.",
+  "onboarding.schedule.protected": "Protected hours",
+  "onboarding.schedule.protectedHint":
+    "Sleep, meals, family. Working hours cannot overlap them. They may cross midnight.",
+  "onboarding.schedule.row": "Range {number}",
+  "onboarding.schedule.from": "From",
+  "onboarding.schedule.to": "To",
+  "onboarding.schedule.label": "Name",
+  "onboarding.schedule.remove": "Remove",
+  "onboarding.schedule.sleep": "Sleep",
+  "onboarding.schedule.addWindow": "Add working hours",
+  "onboarding.schedule.addProtected": "Add a range",
+  "onboarding.schedule.total": "{hours} hours and {tasks} tasks a week.",
+  "onboarding.schedule.devices":
+    "Only Chrome on a computer can be blocked for now. Phones are not.",
+  "onboarding.schedule.save": "Save and check",
+  "onboarding.schedule.saved": "Saved",
+  "onboarding.schedule.busy": "Calculating. This can take half a minute.",
+  "onboarding.schedule.check": "Feasibility",
+  "onboarding.schedule.estimate": "Estimate the hours",
+  "onboarding.schedule.needed": "This goal needs {range} hours.",
+  "onboarding.schedule.committed":
+    "This schedule has {hours} hours until {deadline}, rest days taken off.",
+  "onboarding.schedule.verdict.ok": "Enough hours.",
+  "onboarding.schedule.verdict.ok_with_warning": "Tight. A few missed sessions and it falls short.",
+  "onboarding.schedule.verdict.reject": "Not enough hours. This contract cannot be signed.",
+  "onboarding.schedule.short": "{hours} hours short. Add working hours or move the deadline.",
+  "onboarding.schedule.noDeadline":
+    "No deadline is late enough for this schedule. Add working hours or make the goal smaller.",
+  "onboarding.schedule.extendTo": "Move the deadline to {deadline}",
+  "onboarding.schedule.later": "New deadline",
+  "onboarding.schedule.extend": "Move deadline",
+  "onboarding.schedule.next": "Next step (the blocklist) is being built.",
+  "onboarding.schedule.error.SCHEDULE_EMPTY":
+    "Pick at least one day for one range of working hours.",
+  "onboarding.schedule.error.INVALID_TIME": "Invalid time.",
+  "onboarding.schedule.error.WINDOW_TOO_SHORT": "Working hours shorter than 30 minutes.",
+  "onboarding.schedule.error.WINDOW_CROSSES_MIDNIGHT":
+    "Working hours cannot cross midnight. Split them in two.",
+  "onboarding.schedule.error.WINDOW_TOO_EARLY": "Working hours start at 01:00 at the earliest.",
+  "onboarding.schedule.error.WINDOWS_OVERLAP": "Two ranges of working hours overlap.",
+  "onboarding.schedule.error.OVERLAPS_PROTECTED": "Working hours overlap protected hours.",
+  "onboarding.schedule.error.DAILY_CAP": "More than 8 hours in one day.",
+  "onboarding.schedule.error.DEADLINE_NOT_LATER":
+    "The new deadline must be later than the current one.",
+  "onboarding.schedule.error.DEADLINE_TOO_SOON": "The deadline is too close.",
+  "onboarding.schedule.error.DEADLINE_TOO_FAR": "The deadline is too far away. At most 2 years.",
+  "onboarding.schedule.error.INVALID_DEADLINE": "Invalid date.",
+  "onboarding.schedule.error.DRAFT_CHANGED":
+    "The goal or the placement changed elsewhere. Check again.",
+  "onboarding.schedule.error.AI_UNAVAILABLE":
+    "The AI is overloaded. The schedule is saved. Try again in a few minutes.",
+  "onboarding.schedule.error.UNKNOWN": "Something went wrong. Try again.",
 };

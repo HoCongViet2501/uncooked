@@ -278,7 +278,9 @@ function Result({ result }: { result: NonNullable<PlacementView["result"]> }) {
           </ul>
         </>
       )}
-      <p className="text-neutral-500">{t("onboarding.placement.next")}</p>
+      <a className="self-end font-medium underline" href="/onboarding/schedule">
+        {t("onboarding.placement.next")}
+      </a>
     </div>
   );
 }
