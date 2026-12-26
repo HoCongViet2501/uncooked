@@ -138,6 +138,22 @@ describe("snapshotDays", () => {
     expect(locked(today, "2026-12-07T13:15:01.000Z")).toBe("WINDOW_LOCK");
   });
 
+  it("EXT-05: only the late window is left out, not the later one of that day", () => {
+    const [first] = today.windows;
+    if (first === undefined) throw new Error("no window");
+    const later = {
+      ...first,
+      id: "later",
+      startsAt: "2026-12-07T15:00:00.000Z",
+      endsAt: "2026-12-07T16:00:00.000Z",
+    };
+    const day = { ...today, plannedAt: null, windows: [first, later] };
+    const days = snapshotDays(setup(VN), [day], "2026-12-07T13:20:00.000Z");
+    const status = (now: string) => enforceAt(snapshot({ days }), APP, now).status;
+    expect(status("2026-12-07T13:20:00.000Z")).toBe("FREE");
+    expect(status("2026-12-07T15:00:00.000Z")).toBe("WINDOW_LOCK");
+  });
+
   it("EXT-05: an old snapshot stays strict: only the server drops a late window", () => {
     const days = snapshotDays(setup(VN), [{ ...today, plannedAt: null }], outside);
     expect(enforceAt(snapshot({ days }), APP, inWindow).status).toBe("WINDOW_LOCK");

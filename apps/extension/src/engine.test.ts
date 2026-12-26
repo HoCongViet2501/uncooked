@@ -98,6 +98,8 @@ function browser(at: string) {
     bodies: [] as { token: string; body: SyncBody }[],
     reply: { status: 500, json: null as unknown },
     offline: false,
+    /** Holds the next answer of the server back until it resolves. */
+    wait: Promise.resolve(),
     rulesFail: false,
     log: [] as string[],
   };
@@ -123,7 +125,10 @@ function browser(at: string) {
       sync: async (token, body) => {
         b.bodies.push(structuredClone({ token, body }));
         if (b.offline) throw new Error("offline");
-        return b.reply;
+        const { reply, wait } = b;
+        b.wait = Promise.resolve();
+        await wait;
+        return reply;
       },
       blockedPage: PAGE,
       log: (m) => b.log.push(m),
@@ -190,6 +195,20 @@ describe("connection", () => {
     expect(x.stored().minutes).toHaveLength(1);
     await x.engine.outside({ ...CONNECT, deviceId: USER });
     expect(x.stored().minutes).toEqual([]);
+  });
+
+  it("a new connection is not lost to a sync that was still waiting", async () => {
+    const x = await connected(IN_WINDOW);
+    let go = () => {};
+    x.b.wait = new Promise((resolve) => {
+      go = resolve;
+    });
+    const old = x.engine.outside({ type: "sync" });
+    const next = x.engine.outside({ ...CONNECT, deviceId: USER });
+    await new Promise((r) => setTimeout(r, 5));
+    go();
+    await Promise.all([old, next]);
+    expect(x.stored().connection?.deviceId).toBe(USER);
   });
 
   it("EXT-03: no contract, no rules", async () => {
@@ -267,6 +286,19 @@ describe("minutes", () => {
     x.b.now += 20_000;
     await x.engine.tick();
     expect((await view(x)).usedMin).toBe(1);
+  });
+
+  it("EXT-07: reports the last three days, the server takes no more than four", async () => {
+    const x = await connected(IN_WINDOW, { status: "passed" });
+    const old = ["2027-01-01", "2027-01-02", "2027-01-03", "2027-01-04"];
+    x.b.stored = { ...x.stored(), minutes: old.map((date) => ({ date, minutes: 9 })) };
+    x.b.tabs = [tab("https://youtube.com/", { watching: true })];
+    await x.engine.tick();
+    expect(x.stored().minutes.map((m) => m.date)).toEqual([
+      "2027-01-03",
+      "2027-01-04",
+      "2027-01-05",
+    ]);
   });
 
   it("EXT-06: the last minute locks and moves the open page away", async () => {

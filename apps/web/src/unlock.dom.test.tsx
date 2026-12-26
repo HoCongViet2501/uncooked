@@ -121,6 +121,14 @@ describe("emergency unlock", () => {
     expect(messages).toEqual(["sync", "sync"]);
   });
 
+  it("EMG-11: the sentence appears by itself when the wait is over", async () => {
+    unlock = { ...BASE, now: "2027-01-05T13:29:59.000Z", pending: PENDING };
+    page.open("/app/unlock");
+    await see("Can be confirmed in 0:01.");
+    unlock = { ...unlock, now: PENDING.eligibleAt };
+    await see("Time left to confirm: 10:00.", 4000);
+  });
+
   it("explains a refusal of the server and reads the state again", async () => {
     unlock = { ...BASE, now: "2027-01-05T13:31:00.000Z", pending: PENDING };
     page.open("/app/unlock");
