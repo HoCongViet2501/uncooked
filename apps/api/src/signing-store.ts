@@ -1,4 +1,4 @@
-import type { BlockMode, DayPlanState, Instant } from "@repo/core";
+import { type BlockMode, buildBlocklist, type DayPlanState, type Instant } from "@repo/core";
 import type { RoadmapWeek } from "./sources-store";
 import type { ServiceClient } from "./store";
 
@@ -8,6 +8,13 @@ export type Blocklist = {
   custom: string[];
   whitelist: string[];
 };
+
+/** The lists of a saved blocklist; null if there is none or it breaks a rule that came later. */
+export function savedLists(blocklist: Blocklist | null) {
+  // The app's own hosts were checked when it was saved.
+  const lists = blocklist === null ? null : buildBlocklist(blocklist, []);
+  return lists?.ok ? lists.value : null;
+}
 
 export type SignRequest = {
   /** What the signed summary was built from; the database refuses if any of it changed. */

@@ -40,6 +40,20 @@ export function SignPage({ view, onSign }: Props) {
   const { t, locale } = useI18n();
   const { busy, error, run } = useAction();
   const [typed, setTyped] = useState("");
+  // The summary is read again when the tab gets focus: new terms have to be noticed and typed for.
+  const [read, setRead] = useState({ version: view.version, changed: false });
+  if (read.version !== view.version) {
+    setRead({ version: view.version, changed: true });
+    setTyped("");
+  }
+  const matches = sameSentence(typed, view.sentence);
+  const message =
+    error ??
+    (typed.trim() !== "" && !matches
+      ? "SENTENCE_MISMATCH"
+      : read.changed
+        ? "SUMMARY_CHANGED"
+        : null);
   const date = (iso: string) =>
     new Intl.DateTimeFormat(locale, {
       day: "2-digit",
@@ -108,6 +122,11 @@ export function SignPage({ view, onSign }: Props) {
               ...presets.map((p) => t(`onboarding.blocking.preset.${p}`)),
               ...blocklist.custom,
             ].join(", ")}
+            {presets.length > 0 && (
+              <p className="text-neutral-500 text-xs">
+                {presets.flatMap((p) => [...BLOCK_PRESETS[p]]).join(", ")}
+              </p>
+            )}
             {view.blockedStudyDomains.length > 0 && (
               <p className="text-amber-800">
                 {t("onboarding.blocking.study", { domains: view.blockedStudyDomains.join(", ") })}
@@ -142,16 +161,12 @@ export function SignPage({ view, onSign }: Props) {
             value={typed}
             onChange={(e) => setTyped(e.target.value)}
           />
-          {error !== null && (
+          {message !== null && (
             <p role="alert" className="text-red-700">
-              {t(errorKey(error))}
+              {t(errorKey(message))}
             </p>
           )}
-          <Button
-            type="submit"
-            className="self-end"
-            disabled={busy || !sameSentence(typed, view.sentence)}
-          >
+          <Button type="submit" className="self-end" disabled={busy || !matches}>
             {t("onboarding.sign.submit")}
           </Button>
         </form>

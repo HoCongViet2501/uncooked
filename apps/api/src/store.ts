@@ -2,7 +2,7 @@ import type { Profile } from "@repo/core";
 import type { Database } from "@repo/db";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { deletePlacement } from "./placement-store";
+import { clearDerived } from "./placement-store";
 
 /** Data access for profile routes; faked in unit tests (no network). */
 export type ProfileStore = {
@@ -180,16 +180,8 @@ export function supabaseOnboardingStore(db: ServiceClient): OnboardingStore {
     async saveGoal(userId, draftId, goal) {
       // Before and after: a failed delete must not leave the new goal with the old roadmap
       // or placement, and anything saved in between was built for the old goal.
-      const clearDerived = async () => {
-        const { error } = await db
-          .from("roadmap_weeks")
-          .delete()
-          .eq("contract_id", draftId)
-          .eq("user_id", userId);
-        if (error) throw error;
-        await deletePlacement(db, userId, draftId);
-      };
-      await clearDerived();
+      const clear = () => clearDerived(db, userId, draftId, true);
+      await clear();
       const { data, error } = await db
         .from("contracts")
         .update({ goal, deadline: goal.deadline })
@@ -199,7 +191,7 @@ export function supabaseOnboardingStore(db: ServiceClient): OnboardingStore {
         .select("id");
       if (error) throw error;
       if (data.length === 0) return false;
-      await clearDerived();
+      await clear();
       return true;
     },
   };

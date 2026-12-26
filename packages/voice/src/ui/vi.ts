@@ -38,6 +38,7 @@ export const vi = {
   "setup.error.TZ_CHANGE_REQUIRES_REQUEST": "Đang có hợp đồng. Đổi múi giờ trong phần hợp đồng.",
 
   "app.home.title": "Hôm nay",
+  "app.home.active": "Hợp đồng đang có hiệu lực. Bảng việc mỗi ngày đang được làm.",
   "app.home.noContract": "Chưa có hợp đồng. Chưa có order nào.",
 
   "onboarding.pick.title": "Chọn hướng",
@@ -281,6 +282,7 @@ export const vi = {
   "onboarding.blocking.error.BLACKLIST_REQUIRED": "Chọn ít nhất một nhóm hoặc thêm một site.",
   "onboarding.blocking.error.WHITELIST_REQUIRED": "Thêm ít nhất một site được cho phép.",
   "onboarding.blocking.error.DOMAIN_CONFLICT": "Có site vừa bị chặn vừa được cho phép.",
+  "onboarding.blocking.error.APP_DOMAIN": "Không chặn được chính app này.",
   "onboarding.blocking.error.INVALID_DOMAIN": "Có site không hợp lệ. Viết dạng example.com.",
   "onboarding.blocking.error.INVALID_BODY": "Danh sách quá dài hoặc có site không hợp lệ.",
   "onboarding.blocking.error.DRAFT_CHANGED": "Bản nháp vừa đổi ở nơi khác. Tải lại trang.",

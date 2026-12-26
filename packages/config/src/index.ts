@@ -8,7 +8,7 @@ export {
   type AiMode,
   type AiModelConfig,
 } from "./ai";
-export { BLOCK_PRESETS, BLOCKLIST_LIMITS, type BlockPreset } from "./blocking";
+export { BLOCK_PRESETS, BLOCKLIST_LIMITS, type BlockPreset, PUBLIC_SUFFIXES } from "./blocking";
 export { APP_NAME, APP_TAGLINE, PERSONA_NAME } from "./brand";
 export { ESTIMATE_LIMITS } from "./estimate";
 export { GOAL_LIMITS } from "./goal";

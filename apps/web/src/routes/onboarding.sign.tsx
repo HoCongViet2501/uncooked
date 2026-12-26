@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useServices } from "../app/services";
 import { useAuth } from "../auth/AuthProvider";
+import { withoutDraft } from "../auth/routing";
 import { useI18n } from "../i18n/I18nProvider";
 import { ApiError } from "../lib/api";
 import { ErrorScreen } from "../pages/ErrorScreen";
@@ -26,7 +27,7 @@ function Sign() {
     retry: (count, error) => !(error instanceof ApiError) && count < 3,
   });
 
-  if (!draft) return <Navigate to="/onboarding" replace />;
+  if (!draft) return <Navigate to={withoutDraft(me)} replace />;
   if (!ready) return <Navigate to={stepPath(draft.step)} replace />;
   const view = sign.data;
   if (view === undefined && sign.isError)

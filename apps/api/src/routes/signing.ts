@@ -16,7 +16,7 @@ import { type Context, Hono } from "hono";
 import { z } from "zod";
 import type { PlacementStore } from "../placement-store";
 import type { ScheduleStore } from "../schedule-store";
-import type { Blocklist, SigningStore } from "../signing-store";
+import { type Blocklist, type SigningStore, savedLists } from "../signing-store";
 import { accepted, assessDraft, samePhase } from "./schedule";
 import { confirmedDraft, type DraftDeps, type DraftVariables, progress } from "./sources";
 
@@ -44,11 +44,11 @@ const SignBody = z.strictObject({
 
 const WEEKDAYS: Weekday[] = [1, 2, 3, 4, 5, 6, 7];
 
-/** ONB-04: step 7 is done with a saved list and a working extension. */
+/** ONB-04: step 7 is done with a saved, valid list and a working extension. */
 export const blockingDone = (
   blocklist: Blocklist | null,
   devices: { incognitoAllowed: boolean }[],
-): boolean => blocklist !== null && checkExtension(devices).ok;
+): boolean => savedLists(blocklist) !== null && checkExtension(devices).ok;
 
 /** Everything steps 7 and 8 depend on, read together. */
 async function load(deps: SigningDeps, c: C) {
@@ -67,8 +67,7 @@ async function load(deps: SigningDeps, c: C) {
   });
   // The app's own addresses must stay reachable (ENF-15).
   const appHosts = [new URL(deps.allowedOrigin).hostname, new URL(c.req.url).hostname];
-  const lists = blocklist === null ? null : buildBlocklist(blocklist, appHosts);
-  const terms = lists?.ok ? lists.value : null;
+  const terms = savedLists(blocklist);
   const blockedStudyDomains = unique(
     studyDomains(
       sources.materials.flatMap((m) => m.domains),
@@ -170,7 +169,8 @@ export function signRoutes(deps: SigningDeps) {
     };
     return {
       summary,
-      version: await sha256(JSON.stringify(summary)),
+      // The page names the phases only; their weekly objectives count too.
+      version: await sha256(JSON.stringify([summary, sources.roadmap])),
       loaded: { ...loaded, blocklist, terms },
       level,
       goal,

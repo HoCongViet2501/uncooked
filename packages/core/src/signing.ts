@@ -1,4 +1,4 @@
-import { BLOCK_PRESETS } from "@repo/config";
+import { BLOCK_PRESETS, PUBLIC_SUFFIXES } from "@repo/config";
 import { sameSentence } from "./emergency";
 import { type BlockContract, overlaps, validateBlocklist } from "./enforcement";
 import { startContract } from "./plan";
@@ -18,16 +18,18 @@ type BlocklistError = Extract<ReturnType<typeof validateBlocklist>, { ok: false 
 export function buildBlocklist(
   input: { presets: string[]; custom: string[]; whitelist: string[]; blockMode: BlockMode },
   appHosts: string[],
-): Result<BlockContract, "UNKNOWN_PRESET" | "INVALID_DOMAIN" | BlocklistError> {
+): Result<BlockContract, "UNKNOWN_PRESET" | "INVALID_DOMAIN" | "APP_DOMAIN" | BlocklistError> {
   const lists: Record<string, readonly string[]> = BLOCK_PRESETS;
   if (input.presets.some((p) => !Object.hasOwn(lists, p))) return err("UNKNOWN_PRESET");
-  const invalid = (domain: string) =>
-    !domain.includes(".") || appHosts.some((host) => overlaps(host, domain));
-  if (input.custom.some(invalid)) return err("INVALID_DOMAIN");
+  const whitelist = input.blockMode === "whitelist" ? input.whitelist : [];
+  const isSuffix = (d: string) => !d.includes(".") || PUBLIC_SUFFIXES.includes(d.toLowerCase());
+  if ([...input.custom, ...whitelist].some(isSuffix)) return err("INVALID_DOMAIN");
+  if (input.custom.some((d) => appHosts.some((host) => overlaps(host, d))))
+    return err("APP_DOMAIN");
   const list: BlockContract = {
     blockMode: input.blockMode,
     blacklist: [...new Set([...input.presets.flatMap((p) => lists[p] ?? []), ...input.custom])],
-    whitelist: input.blockMode === "whitelist" ? [...new Set(input.whitelist)] : [],
+    whitelist: [...new Set(whitelist)],
   };
   const valid = validateBlocklist(list);
   return valid.ok ? ok(list) : valid;

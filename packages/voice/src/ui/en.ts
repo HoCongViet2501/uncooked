@@ -40,6 +40,7 @@ export const en: Record<UiKey, string> = {
     "You have a contract. Change the time zone from the contract page.",
 
   "app.home.title": "Today",
+  "app.home.active": "The contract is active. The daily board is being built.",
   "app.home.noContract": "No contract yet. No orders.",
 
   "onboarding.pick.title": "Choose a track",
@@ -296,6 +297,7 @@ export const en: Record<UiKey, string> = {
   "onboarding.blocking.error.BLACKLIST_REQUIRED": "Pick at least one group or add a site.",
   "onboarding.blocking.error.WHITELIST_REQUIRED": "Add at least one allowed site.",
   "onboarding.blocking.error.DOMAIN_CONFLICT": "A site is both blocked and allowed.",
+  "onboarding.blocking.error.APP_DOMAIN": "This app itself cannot be blocked.",
   "onboarding.blocking.error.INVALID_DOMAIN": "A site is not valid. Write it as example.com.",
   "onboarding.blocking.error.INVALID_BODY": "The list is too long or has an invalid site.",
   "onboarding.blocking.error.DRAFT_CHANGED": "The draft changed elsewhere. Reload the page.",

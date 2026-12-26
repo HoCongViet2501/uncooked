@@ -10,7 +10,6 @@ import {
 } from "@repo/ai";
 import { type Locale, MATERIAL_LIMITS } from "@repo/config";
 import {
-  buildBlocklist,
   layoutRoadmap,
   localDate,
   missingSources,
@@ -28,7 +27,7 @@ import { z } from "zod";
 import type { AuthVariables } from "../auth";
 import type { PdfText } from "../pdf";
 import type { PlacementStore } from "../placement-store";
-import type { SigningStore } from "../signing-store";
+import { type SigningStore, savedLists } from "../signing-store";
 import type { Material, SourcesStore } from "../sources-store";
 import type { Draft, OnboardingStore, ProfileStore, StoredGoal } from "../store";
 
@@ -266,8 +265,8 @@ export function sourcesRoutes(deps: SourcesDeps) {
         return c.json({ error: "TOO_MANY_MATERIALS" }, 422);
       // ONB-15: a site on the saved blocklist cannot become a study site.
       const blocklist = await deps.signing.getBlocklist(c.get("userId"), c.get("draft").id);
-      const lists = blocklist === null ? null : buildBlocklist(blocklist, []);
-      if (lists?.ok && studyDomains(body.data.domains, lists.value.blacklist).blocked.length > 0)
+      const blacklist = savedLists(blocklist)?.blacklist ?? [];
+      if (studyDomains(body.data.domains, blacklist).blocked.length > 0)
         return c.json({ error: "DOMAIN_BLOCKED" }, 422);
       const { id, path, token } = await deps.sources.addMaterial(
         c.get("userId"),
@@ -358,7 +357,7 @@ export function sourcesRoutes(deps: SourcesDeps) {
         );
       };
       if (await changed()) return c.json({ error: "DRAFT_CHANGED" }, 409);
-      await deps.sources.saveRoadmap(
+      const saved = await deps.sources.saveRoadmap(
         userId,
         draft.id,
         weeks.value.map((phase, weekIndex) => ({
@@ -369,6 +368,7 @@ export function sourcesRoutes(deps: SourcesDeps) {
         })),
         { model: result.model, promptVersion: result.promptVersion },
       );
+      if (!saved) return c.json({ error: "DRAFT_CHANGED" }, 409);
       // A change that landed between the check and the save cleared nothing, so undo the save.
       if (await changed()) {
         await deps.sources.clearRoadmap(userId, draft.id);

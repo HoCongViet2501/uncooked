@@ -24,6 +24,8 @@ describe("env", () => {
     expect(fakeExtension(env("http://127.0.0.1:54521", "true"))).toBe(true);
     expect(fakeExtension(env("http://127.0.0.1:54521", "false"))).toBe(false);
     expect(fakeExtension(env("http://127.0.0.1:54521"))).toBe(false);
+    // .env.example ships the name without a value.
+    expect(fakeExtension(env("http://127.0.0.1:54521", ""))).toBe(false);
     expect(fakeExtension(env("https://abc.supabase.co", "true"))).toBe(false);
   });
 

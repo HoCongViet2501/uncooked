@@ -90,6 +90,7 @@ beforeEach(() => {
     },
     saveRoadmap: async (_u, _d, weeks) => {
       state.roadmap = weeks;
+      return true;
     },
     clearRoadmap: async () => {
       state.roadmap = [];
@@ -413,9 +414,16 @@ describe("POST /onboarding/roadmap", () => {
     deps.sources.saveRoadmap = async (...args) => {
       await save(...args);
       if (draft) draft = { ...draft, goal: { ...GOAL, target: "9/10" } };
+      return true;
     };
     expect((await request("POST", "/roadmap")).body).toEqual({ error: "DRAFT_CHANGED" });
     expect(state.roadmap).toEqual([]);
+  });
+
+  it("answers DRAFT_CHANGED when the draft was signed or replaced before the save", async () => {
+    state.materials = [outlined()];
+    deps.sources.saveRoadmap = async () => false;
+    expect((await request("POST", "/roadmap")).body).toEqual({ error: "DRAFT_CHANGED" });
   });
 
   it("does not save a roadmap for a goal or materials that changed meanwhile", async () => {

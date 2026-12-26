@@ -57,8 +57,16 @@ describe("blocklist (ONB-14, ENF-19)", () => {
 
   it("ONB-14: refuses unknown presets, the app itself and bare suffixes", () => {
     expect(list({ presets: ["toString"] })).toEqual({ ok: false, code: "UNKNOWN_PRESET" });
-    for (const domain of ["uncooked.app", "api.uncooked.app", "app", "com", ""])
+    for (const domain of ["uncooked.app", "api.uncooked.app"])
+      expect(list({ custom: [domain] })).toEqual({ ok: false, code: "APP_DOMAIN" });
+    for (const domain of ["com", "com.vn", "co.uk", ""]) {
       expect(list({ custom: [domain] })).toEqual({ ok: false, code: "INVALID_DOMAIN" });
+      expect(list({ presets: ["video"], blockMode: "whitelist", whitelist: [domain] })).toEqual({
+        ok: false,
+        code: "INVALID_DOMAIN",
+      });
+    }
+    expect(list({ custom: ["24h.com.vn"] }).ok).toBe(true);
   });
 
   it("ONB-14: the whitelist counts only in whitelist mode", () => {
@@ -83,6 +91,12 @@ describe("blocklist (ONB-14, ENF-19)", () => {
     ] as const)
       expect(check(black, white)).toEqual({ ok: false, code: "DOMAIN_CONFLICT" });
     expect(check("youtube.com", "notyoutube.com").ok).toBe(true);
+  });
+
+  it("the shipped presets leave developer documentation open", () => {
+    const { blacklist } = { blacklist: Object.values(BLOCK_PRESETS).flat() as string[] };
+    const docs = ["docs.aws.amazon.com", "developers.facebook.com", "accounts.google.com"];
+    expect(studyDomains(docs, blacklist).blocked).toEqual([]);
   });
 
   it("the shipped presets are valid and do not repeat a domain", () => {

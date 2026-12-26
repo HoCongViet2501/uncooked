@@ -3,6 +3,7 @@ import { createFileRoute, Navigate, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useServices } from "../app/services";
 import { useAuth } from "../auth/AuthProvider";
+import { withoutDraft } from "../auth/routing";
 import { useI18n } from "../i18n/I18nProvider";
 import { ApiError } from "../lib/api";
 import { type GoalError, GoalForm } from "../pages/GoalForm";
@@ -39,7 +40,7 @@ function Goal() {
   }
 
   const draft = me?.onboarding;
-  if (!draft) return <Navigate to="/onboarding" replace />;
+  if (!draft) return <Navigate to={withoutDraft(me)} replace />;
 
   if (draft.goal && !rewriting) {
     return (

@@ -45,7 +45,9 @@ function AppHome() {
           </Button>
         </div>
       </header>
-      <p className="text-neutral-600">{t("app.home.noContract")}</p>
+      <p className="text-neutral-600">
+        {t(me?.hasActiveContract ? "app.home.active" : "app.home.noContract")}
+      </p>
     </div>
   );
 }

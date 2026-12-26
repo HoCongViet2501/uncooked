@@ -3,6 +3,7 @@ import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { useServices } from "../app/services";
 import { useAuth } from "../auth/AuthProvider";
+import { withoutDraft } from "../auth/routing";
 import { useI18n } from "../i18n/I18nProvider";
 import { ApiError, type SourcesView } from "../lib/api";
 import { ErrorScreen } from "../pages/ErrorScreen";
@@ -52,7 +53,7 @@ function Sources() {
       .catch(() => undefined);
   }, [linked, waiting, api, queryClient, draft?.contractId]);
 
-  if (!draft) return <Navigate to="/onboarding" replace />;
+  if (!draft) return <Navigate to={withoutDraft(me)} replace />;
   if (!draft.goalConfirmed) return <Navigate to="/onboarding/goal" replace />;
   // A failed background refetch keeps the page (and a chosen file); only a first load can fail.
   if (view === undefined && sources.isError)

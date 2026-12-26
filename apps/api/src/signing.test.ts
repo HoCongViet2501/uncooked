@@ -170,7 +170,7 @@ describe("blocklist", () => {
     for (const [body, code] of [
       [{ ...VIDEO, presets: [] }, "BLACKLIST_REQUIRED"],
       [{ ...VIDEO, presets: ["cats"] }, "UNKNOWN_PRESET"],
-      [{ ...VIDEO, custom: ["uncooked.app"] }, "INVALID_DOMAIN"],
+      [{ ...VIDEO, custom: ["uncooked.app"] }, "APP_DOMAIN"],
       [{ ...VIDEO, blockMode: "whitelist" }, "WHITELIST_REQUIRED"],
       [{ ...VIDEO, blockMode: "whitelist", whitelist: ["m.youtube.com"] }, "DOMAIN_CONFLICT"],
     ] as const)
@@ -186,6 +186,12 @@ describe("blocklist", () => {
       request("POST", "/onboarding/materials", { title: "Video", size: 10, domains });
     expect(await add(["youtube.com"])).toEqual({ status: 422, body: { error: "DOMAIN_BLOCKED" } });
     expect((await add(["ocw.mit.edu"])).status).toBe(200);
+  });
+
+  it("ONB-14: a saved list that breaks a newer rule has to be saved again", async () => {
+    blocklist = { ...VIDEO, blockMode: "whitelist", whitelist: ["m.youtube.com"] };
+    expect(await step()).toBe("blocking");
+    expect((await request("GET", "/onboarding/blocking")).body.step).toBe("blocking");
   });
 
   it("ONB-16: signing waits for the extension and its incognito permission", async () => {
@@ -258,6 +264,10 @@ describe("signing", () => {
       },
       () => {
         if (draft?.goal) draft.goal.target = "9/10";
+      },
+      () => {
+        const first = state.roadmap[0];
+        if (first) first.items = ["Học lại từ đầu"];
       },
       () => {
         now = "2027-01-03T17:30:00.000Z"; // past midnight: another first day

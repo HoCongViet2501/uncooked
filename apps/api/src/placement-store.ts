@@ -63,17 +63,18 @@ const KIND = "placement";
 const UNIQUE_VIOLATION = "23505";
 const FOREIGN_KEY_VIOLATION = "23503";
 
-export async function deletePlacement(
+/** Removes what was built from the old goal or material (ONB-07), only while it is a draft. */
+export async function clearDerived(
   db: ServiceClient,
   userId: string,
   draftId: string,
+  roadmap: boolean,
 ): Promise<void> {
-  const { error } = await db
-    .from("assessments")
-    .delete()
-    .eq("contract_id", draftId)
-    .eq("user_id", userId)
-    .eq("kind", KIND);
+  const { error } = await db.rpc("clear_derived", {
+    p_user_id: userId,
+    p_contract_id: draftId,
+    p_roadmap: roadmap,
+  });
   if (error) throw error;
 }
 
@@ -110,7 +111,7 @@ export function supabasePlacementStore(db: ServiceClient): PlacementStore {
       if (error) throw error;
       return true;
     },
-    deletePlacement: (userId, draftId) => deletePlacement(db, userId, draftId),
+    deletePlacement: (userId, draftId) => clearDerived(db, userId, draftId, false),
     async discardUnfinished(userId, placementId) {
       const { error } = await db
         .from("assessments")
