@@ -641,7 +641,8 @@ Mọi bảng chứa dữ liệu user đều có cột `user_id`, kể cả bản
 | POST | `/onboarding/placement` · `/placement/submit` | Bài kiểm tra đầu vào |
 | POST | `/onboarding/feasibility` | Kiểm tra tính khả thi |
 | POST | `/contracts` · PATCH `/contracts/:id` · POST `/contracts/:id/terminate` | Ký, sửa (theo cooldown), kết thúc |
-| GET | `/me/state` | Snapshot trạng thái cho extension: nợ, quota, khung giờ, ngân sách, khóa, task hôm nay |
+| GET | `/me/state` | Bảng việc hôm nay cho web và extension: nợ, quota, khung giờ, task. M11 thêm ngân sách và khóa |
+| GET | `/me/record` | Streak, nợ, nhật ký nợ, hồ sơ kỷ luật |
 | GET | `/tasks/:id` | Trạng thái một task: phiên, lần nộp, quiz |
 | POST | `/tasks/:id/start` · `/upload` · `/submit` · `/grade` · `/quiz` · `/appeal` | Phiên làm và nghiệm thu. `/upload` cấp signed URL cho ảnh; `/grade` chấm phần còn chờ; `/quiz` lấy câu đang mở hoặc trả lời |
 | POST | `/unlock/emergency` · `/unlock/emergency/confirm` | Mở khẩn cấp |

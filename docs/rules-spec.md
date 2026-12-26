@@ -1,12 +1,16 @@
 # Uncooked — Rules spec
 
-> Nguồn sự thật cho `packages/core`. Phiên bản: **v3.10** · 27/12/2026
+> Nguồn sự thật cho `packages/core`. Phiên bản: **v3.11** · 27/12/2026
 
 **Cách dùng**
 
 - Mỗi luật có một ID (ví dụ `SETTLE-02`). **Mỗi ID phải có ít nhất một test, và tên test bắt đầu bằng ID đó.**
 - Khi code và spec lệch nhau: sửa spec trước (và ghi lý do vào `docs/decisions.md`), rồi mới sửa code.
 - Ví dụ trong file dùng múi giờ `Asia/Ho_Chi_Minh` (UTC+7, không có giờ mùa hè), trừ khi ghi khác.
+
+### Thay đổi ở v3.11
+
+- Mục 21 (`BOARD-01` đến `BOARD-06`): bảng việc hôm nay, lý do chưa bắt đầu được, trang nợ và hồ sơ.
 
 ### Thay đổi ở v3.10
 
@@ -679,3 +683,18 @@ Nộp bài có hai chặng. **Chặng bằng chứng** chạy trước khi nhậ
 | VER-12 | Event `TASK_VARIANT_REQUESTED` | Tạo task tương đương | Cùng loại task, candidate khác theo thứ tự của `PLAN-07`; chỉ còn một candidate thì dùng lại. Nội dung lấy từ task mẫu, không gọi AI |
 | VER-13 | User đã nộp `ATTEMPTS_PER_DAY` (30) lần trong 24 giờ qua | Bắt đầu task | Từ chối `ATTEMPT_LIMIT`. Giới hạn này giữ phần quota AI dùng chung, cao hơn mức mà một ngày 8 giờ cần tới |
 | VER-14 | Nộp bài hoặc bắt đầu làm server phải gọi dịch vụ ngoài | Gọi lại khi lần trước chưa xong, hoặc chưa qua `EVIDENCE_WAIT_S` giây | Từ chối `TOO_SOON` (nộp bài) hoặc `QUIZ_NOT_READY` (bắt đầu); không mất lượt. Mỗi task xin tối đa `UPLOADS_MAX` ảnh, quá thì `UPLOAD_LIMIT` |
+
+---
+
+## 21. Bảng việc (`BOARD`)
+
+Web và extension chỉ hiển thị kết quả của core, không tự suy ra luật.
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| BOARD-01 | Có task nợ, task hôm nay, task đã xong | Mở bảng việc | Thứ tự: nợ đang mở theo `DEBT-02`; task của ngày đang mở theo khung giờ rồi theo `created_at`; cuối cùng là task đã đóng trong ngày. Task `cancelled` không hiện |
+| BOARD-02 | — | Mở bảng việc | Số task đạt tính như `ENF-08` (`countQuotaMet` tại `now`), số nợ là số task nợ đang mở |
+| BOARD-03 | Một task chưa đóng | Mở bảng việc | Kèm lý do mà lệnh bắt đầu sẽ trả về lúc này, hoặc không có lý do nào nếu bắt đầu được. Task nên làm tiếp là task đang trong phiên, không có thì là task đầu tiên bắt đầu được |
+| BOARD-04 | Lần nộp gần nhất bị trượt | Mở task | Cho biết khiếu nại lúc này có được nhận không (`APL-01` đến `APL-04`) |
+| BOARD-05 | — | Mở trang nợ và hồ sơ | Streak, nợ đang mở, ngưỡng phá sản của ngày đang mở, nhật ký nợ mới nhất trước (tối đa `RECORD_LIMIT` dòng) và mọi bản ghi kỷ luật của user, kể cả của hợp đồng cũ. Không có cách xóa |
+| BOARD-06 | Ngày đang mở chưa bắt đầu, hoặc chưa có kế hoạch | Mở bảng việc | Nói rõ ngày bắt đầu hoặc là đang lập kế hoạch, thay vì một danh sách trống |
