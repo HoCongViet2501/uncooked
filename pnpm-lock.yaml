@@ -38,12 +38,18 @@ importers:
       '@repo/playbooks':
         specifier: workspace:*
         version: link:../../packages/playbooks
+      '@repo/verifiers':
+        specifier: workspace:*
+        version: link:../../packages/verifiers
       '@supabase/supabase-js':
         specifier: ^2.121.0
         version: 2.121.0
       hono:
         specifier: ^4.13.23
         version: 4.13.23
+      unpdf:
+        specifier: ^3.1.0
+        version: 3.1.0
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -2345,6 +2351,17 @@ packages:
       rolldown:
         optional: true
 
+  unpdf@3.1.0:
+    resolution: {integrity: sha512-QR8UEfSvfKoj6dJ94p9Ao91ozcyGQlUHwYs3/ev0fYXW++WMBo7KFQYQ9VAvnDzbx+WHeaf/ZsacUaUqnWfhYg==}
+    peerDependencies:
+      '@napi-rs/canvas': ^0.1.69 || ^1.0.0
+      pdfjs-dist: '*'
+    peerDependenciesMeta:
+      '@napi-rs/canvas':
+        optional: true
+      pdfjs-dist:
+        optional: true
+
   unplugin-utils@0.3.2:
     resolution: {integrity: sha512-xVToRh2CTmLk2HnEG7ac4rl1MJTT3RFkpS8B++/SnB0kXvuaavD+n3m/vrzyWQOdJNSZQACnbz01pnppbwV5BA==}
     engines: {node: '>=20.19.0'}
@@ -4368,6 +4385,8 @@ snapshots:
       - unloader
       - vite
       - webpack
+
+  unpdf@3.1.0: {}
 
   unplugin-utils@0.3.2:
     dependencies:

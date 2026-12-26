@@ -3,6 +3,7 @@ import type { Profile } from "@repo/core";
 import { describe, expect, it } from "vitest";
 import { createApp, type Deps } from "./app";
 import type { Draft, OnboardingStore, ProfileStore, StoredGoal } from "./store";
+import { step3 } from "./test-stubs";
 
 const USER = "00000000-0000-0000-0000-00000000000a";
 const NOW = "2026-12-25T02:00:00.000Z"; // 25/12 in Vietnam
@@ -61,6 +62,7 @@ function setup(opts: { ready?: boolean; active?: boolean; ai?: Ai; draft?: boole
     onboarding,
     normalizeGoal,
     now: () => NOW,
+    ...step3,
   });
   return { app, current: () => draft, drafts: () => drafts, calls };
 }
@@ -82,6 +84,7 @@ describe("POST /onboarding/start", () => {
         playbookSlug: "student-exam",
         step: "goal",
         goal: null,
+        goalConfirmed: false,
       },
     });
   });
@@ -124,7 +127,7 @@ describe("POST /onboarding/goal", () => {
     expect(s.current()?.goal).toBeNull();
   });
 
-  it("ONB-01: a valid goal is saved with its source; the AI sees the profile's today and zone", async () => {
+  it("ONB-01, ONB-03: a valid goal is saved as a proposal with its source; the AI sees the profile's today and zone", async () => {
     const s = setup({ draft: true });
     const res = await s.app.request(
       "/onboarding/goal",
@@ -132,11 +135,12 @@ describe("POST /onboarding/goal", () => {
     );
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({
-      status: "accepted",
+      status: "review",
       goal: { deadline: "2027-03-15" },
     });
     expect(s.current()?.goal).toMatchObject({
       deadline: "2027-03-15",
+      confirmed: false,
       source: { model: "gemini-3.8-flash", promptVersion: "goal-normalize@1" },
     });
     expect(s.calls[0]).toMatchObject({
@@ -217,7 +221,7 @@ describe("GET /me onboarding fields", () => {
     });
   });
 
-  it("returns the accepted goal (without its source) once it is saved", async () => {
+  it("ONB-03: returns the proposed goal without its source; the step stays goal until confirmed", async () => {
     const s = setup({ draft: true });
     await s.app.request(
       "/onboarding/goal",
@@ -225,11 +229,13 @@ describe("GET /me onboarding fields", () => {
     );
     const res = await s.app.request("/me", { headers: { Authorization: "Bearer good" } });
     const body = (await res.json()) as {
-      onboarding: { step: string; goal: Record<string, unknown> };
+      onboarding: { step: string; goalConfirmed: boolean; goal: Record<string, unknown> };
     };
-    expect(body.onboarding.step).toBe("sources");
+    expect(body.onboarding.step).toBe("goal");
+    expect(body.onboarding.goalConfirmed).toBe(false);
     expect(body.onboarding.goal).toMatchObject({ deadline: "2027-03-15" });
     expect(body.onboarding.goal).not.toHaveProperty("source");
+    expect(body.onboarding.goal).not.toHaveProperty("confirmed");
   });
 
   it("ONB-02: questions after the last answered round end in CLARIFY_LIMIT, not unanswerable questions", async () => {
@@ -283,6 +289,7 @@ describe("GET /me onboarding fields", () => {
       },
       normalizeGoal: async () => ({ value: goal(), model: "m", promptVersion: "p" }),
       now: () => NOW,
+      ...step3,
     });
     const res = await app.request(
       "/onboarding/goal",

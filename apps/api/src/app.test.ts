@@ -2,6 +2,7 @@ import type { Profile } from "@repo/core";
 import { describe, expect, it } from "vitest";
 import { createApp, type Deps } from "./app";
 import type { ProfileStore } from "./store";
+import { step3 } from "./test-stubs";
 
 const ORIGIN = "http://localhost:5173";
 const USER = "00000000-0000-0000-0000-00000000000a";
@@ -34,6 +35,7 @@ function setup(initial: Partial<Profile> = {}, activeContract = false) {
       throw new Error("unused");
     },
     now: () => "2026-12-25T02:00:00.000Z",
+    ...step3,
   };
   return { app: createApp(deps), profiles };
 }

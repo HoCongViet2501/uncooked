@@ -70,13 +70,17 @@ export function supabaseTokenVerifier(
   };
 }
 
-/** A goal as stored on the draft contract, with the model and prompt that produced it (rule 5). */
+/**
+ * A goal as stored on the draft contract, with the model and prompt that produced it (rule 5).
+ * `confirmed` is false while it is only the AI's proposal (ONB-03).
+ */
 export type StoredGoal = {
   statement: string;
   metric: string;
   target: string;
   deadline: string;
   assumptions: string[];
+  confirmed: boolean;
   source: { model: string; promptVersion: string };
 };
 
@@ -92,7 +96,10 @@ export type OnboardingStore = {
   getDraft(userId: string): Promise<Draft | null>;
   /** Replaces any existing draft (its onboarding data cascades away). */
   startDraft(userId: string, playbookSlug: string, playbookVersion: number): Promise<Draft>;
-  /** False if no draft row matched (it was replaced or signed meanwhile). */
+  /**
+   * Also removes the roadmap, which was built for the old goal (ONB-03). False if no draft row
+   * matched (it was replaced or signed meanwhile).
+   */
   saveGoal(userId: string, draftId: string, goal: StoredGoal): Promise<boolean>;
 };
 
@@ -102,6 +109,8 @@ const StoredGoalSchema = z.object({
   target: z.string(),
   deadline: z.string(),
   assumptions: z.array(z.string()),
+  // Goals saved before the review step count as proposals.
+  confirmed: z.boolean().default(false),
   source: z.object({ model: z.string(), promptVersion: z.string() }),
 });
 
@@ -109,6 +118,13 @@ const StoredGoalSchema = z.object({
 function storedGoal(value: unknown): StoredGoal | null {
   const parsed = StoredGoalSchema.safeParse(value);
   return parsed.success ? parsed.data : null;
+}
+
+/** Best effort: a leftover private file must not block the user (M15 cleans up by folder). */
+export async function removeFiles(db: ServiceClient, paths: string[]): Promise<void> {
+  if (paths.length === 0) return;
+  const { error } = await db.storage.from("materials").remove(paths);
+  if (error) console.warn("storage cleanup failed", { files: paths.length, reason: error.name });
 }
 
 export function supabaseOnboardingStore(db: ServiceClient): OnboardingStore {
@@ -130,12 +146,23 @@ export function supabaseOnboardingStore(db: ServiceClient): OnboardingStore {
       };
     },
     async startDraft(userId, playbookSlug, playbookVersion) {
+      const files = await db
+        .from("materials")
+        .select("storage_path, contracts!inner(status)")
+        .eq("user_id", userId)
+        .eq("contracts.status", "draft");
+      if (files.error) throw files.error;
       const removed = await db
         .from("contracts")
         .delete()
         .eq("user_id", userId)
         .eq("status", "draft");
       if (removed.error) throw removed.error;
+      // Rows cascade with the draft, stored files do not.
+      await removeFiles(
+        db,
+        files.data.map((f) => f.storage_path),
+      );
       const { data, error } = await db
         .from("contracts")
         .insert({
@@ -158,7 +185,10 @@ export function supabaseOnboardingStore(db: ServiceClient): OnboardingStore {
         .eq("status", "draft")
         .select("id");
       if (error) throw error;
-      return data.length > 0;
+      if (data.length === 0) return false;
+      const roadmap = await db.from("roadmap_weeks").delete().eq("contract_id", draftId);
+      if (roadmap.error) throw roadmap.error;
+      return true;
     },
   };
 }

@@ -1,12 +1,10 @@
-import {
-  buildGoalPrompt,
-  createModelChain,
-  GOAL_PROMPT_VERSION,
-  generateStructured,
-  NormalizedGoal,
-} from "@repo/ai";
+import { fetchLeetcodeProfile, fetchPublicRepo } from "@repo/verifiers";
+import { createAi } from "./ai";
 import { createApp } from "./app";
+import { newOwnershipCode } from "./code";
 import { parseEnv } from "./env";
+import { readPdf } from "./pdf";
+import { supabaseGithubUsername, supabaseSourcesStore } from "./sources-store";
 import {
   serviceClient,
   supabaseOnboardingStore,
@@ -35,22 +33,13 @@ export default {
       verifyToken: supabaseTokenVerifier(db),
       store: supabaseProfileStore(db),
       onboarding: supabaseOnboardingStore(db),
-      normalizeGoal: (input) => {
-        const { system, prompt } = buildGoalPrompt(input);
-        return generateStructured({
-          chain: createModelChain({
-            gemini: env.GEMINI_API_KEY,
-            openrouter: env.OPENROUTER_API_KEY,
-          }),
-          schema: NormalizedGoal,
-          system,
-          prompt,
-          locale: input.locale,
-          promptVersion: GOAL_PROMPT_VERSION,
-          mode: "interactive",
-          onResult: (info) => console.info("ai", GOAL_PROMPT_VERSION, info),
-        });
-      },
+      sources: supabaseSourcesStore(db),
+      ...createAi(env),
+      leetcodeProfile: (username) => fetchLeetcodeProfile(username),
+      publicRepo: (fullName) => fetchPublicRepo(fullName),
+      githubUsername: supabaseGithubUsername(db),
+      readPdf: (bytes) => readPdf(bytes),
+      newCode: newOwnershipCode,
       now: () => new Date().toISOString(),
     });
     return app.fetch(request, bindings, ctx);

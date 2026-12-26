@@ -3,6 +3,7 @@ import { profileReady, validateProfileUpdate } from "@repo/core";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { AuthVariables } from "../auth";
+import type { SourcesStore } from "../sources-store";
 import type { OnboardingStore, ProfileStore } from "../store";
 import { onboardingView } from "./onboarding";
 
@@ -20,7 +21,7 @@ const STATUS = {
 } as const;
 
 /** Profile routes: parse, call core, write, respond (CLAUDE.md rule 2). */
-export function meRoutes(store: ProfileStore, onboarding: OnboardingStore) {
+export function meRoutes(store: ProfileStore, onboarding: OnboardingStore, sources: SourcesStore) {
   return new Hono<{ Variables: AuthVariables }>()
     .get("/", async (c) => {
       const userId = c.get("userId");
@@ -34,7 +35,7 @@ export function meRoutes(store: ProfileStore, onboarding: OnboardingStore) {
         profile,
         ready: profileReady(profile),
         hasActiveContract,
-        onboarding: onboardingView(draft),
+        onboarding: await onboardingView(sources, userId, draft),
       });
     })
     .put("/profile", async (c) => {

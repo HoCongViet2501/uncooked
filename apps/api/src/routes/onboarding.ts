@@ -1,36 +1,41 @@
-import {
-  AiUnavailableError,
-  type GoalPromptInput,
-  type NormalizedGoal,
-  type StructuredResult,
-} from "@repo/ai";
-import { canAskAgain, checkClarifyRound, localDate, validateGoal } from "@repo/core";
+import type { GoalPromptInput, NormalizedGoal, StructuredResult } from "@repo/ai";
+import { canAskAgain, checkClarifyRound, confirmGoal, localDate, validateGoal } from "@repo/core";
 import { getPlaybook, latestPlaybook } from "@repo/playbooks";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { AuthVariables } from "../auth";
+import type { SourcesStore } from "../sources-store";
 import type { Draft, OnboardingStore, ProfileStore, StoredGoal } from "../store";
+import { outsideFailure, progress } from "./sources";
 
 export type OnboardingDeps = {
   store: ProfileStore;
   onboarding: OnboardingStore;
+  sources: SourcesStore;
   normalizeGoal: (input: GoalPromptInput) => Promise<StructuredResult<NormalizedGoal>>;
   now: () => string;
 };
 
-/** Onboarding progress as the web app sees it (M6a: goal; M6b adds sources and placement). */
-export function onboardingView(draft: Draft | null) {
+type GoalView = Omit<StoredGoal, "source" | "confirmed">;
+
+/** Onboarding progress as the web app sees it: the step (ONB-04) and the goal to review. */
+export async function onboardingView(sources: SourcesStore, userId: string, draft: Draft | null) {
   if (draft === null) return null;
-  let goal: Omit<StoredGoal, "source"> | null = null;
+  let goal: GoalView | null = null;
+  let step = "goal";
   if (draft.goal !== null) {
-    const { source: _source, ...rest } = draft.goal;
+    const { source: _source, confirmed, ...rest } = draft.goal;
     goal = rest;
+    const playbook = getPlaybook(draft.playbookSlug, draft.playbookVersion);
+    if (confirmed && playbook !== undefined)
+      step = progress(draft, playbook, await sources.getSources(userId, draft.id)).step;
   }
   return {
     contractId: draft.id,
     playbookSlug: draft.playbookSlug,
-    step: draft.goal === null ? "goal" : "sources",
+    step,
     goal,
+    goalConfirmed: draft.goal?.confirmed ?? false,
   };
 }
 
@@ -43,14 +48,16 @@ const GoalBody = z.strictObject({
   round: z.number().int().min(0),
 });
 
-const GOAL_STATUS = {
-  DEADLINE_TOO_SOON: 422,
-  DEADLINE_TOO_FAR: 422,
-  INVALID_DEADLINE: 422,
-  GOAL_NEEDS_ANSWERS: 422,
-} as const;
+/** The user's reviewed goal; same length limits as the AI output. Core checks the rest (ONB-03). */
+const ConfirmBody = z.strictObject({
+  statement: z.string().max(160),
+  metric: z.string().max(120),
+  target: z.string().max(160),
+  deadline: z.string().max(10),
+  assumptions: z.array(z.string().max(120)).max(5),
+});
 
-/** Plan §7 steps 1–2. Handlers parse, call core or packages/ai, write (rule 2). */
+/** Plan §7 step 2 (goal) and the playbook choice. Handlers parse, call core or packages/ai, write (rule 2). */
 export function onboardingRoutes(deps: OnboardingDeps) {
   return new Hono<{ Variables: AuthVariables }>()
     .post("/start", async (c) => {
@@ -62,7 +69,7 @@ export function onboardingRoutes(deps: OnboardingDeps) {
       if (await deps.store.hasActiveContract(userId))
         return c.json({ error: "CONTRACT_ACTIVE" }, 409);
       const draft = await deps.onboarding.startDraft(userId, playbook.slug, playbook.version);
-      return c.json({ onboarding: onboardingView(draft) });
+      return c.json({ onboarding: await onboardingView(deps.sources, userId, draft) });
     })
     .post("/goal", async (c) => {
       const body = GoalBody.safeParse(await c.req.json().catch(() => undefined));
@@ -101,12 +108,7 @@ export function onboardingRoutes(deps: OnboardingDeps) {
           locale,
         });
       } catch (error) {
-        if (error instanceof AiUnavailableError) {
-          // Model ids and failure reasons only; never prompt or user content.
-          console.warn("ai unavailable", { attempts: error.attempts });
-          return c.json({ error: "AI_UNAVAILABLE" }, 503);
-        }
-        throw error;
+        return c.json(outsideFailure(error), 503);
       }
       const { questions, ...rest } = result.value;
       if (questions.length > 0) {
@@ -115,15 +117,37 @@ export function onboardingRoutes(deps: OnboardingDeps) {
         return c.json({ status: "questions", questions });
       }
       const checked = validateGoal(result.value, { now, tz });
-      if (!checked.ok)
-        return c.json({ error: checked.code, goal: rest }, GOAL_STATUS[checked.code]);
+      if (!checked.ok) return c.json({ error: checked.code, goal: rest }, 422);
       const goal = {
         ...rest,
+        confirmed: false,
         source: { model: result.model, promptVersion: result.promptVersion },
       };
       const saved = await deps.onboarding.saveGoal(userId, draft.id, goal);
       // The draft was replaced (playbook switched in another tab) while the AI was answering.
       if (!saved) return c.json({ error: "DRAFT_CHANGED" }, 409);
-      return c.json({ status: "accepted", goal: rest });
+      return c.json({ status: "review", goal: rest });
+    })
+    .put("/goal", async (c) => {
+      const body = ConfirmBody.safeParse(await c.req.json().catch(() => undefined));
+      if (!body.success) return c.json({ error: "INVALID_BODY" }, 400);
+      const userId = c.get("userId");
+      const [draft, profile, active] = await Promise.all([
+        deps.onboarding.getDraft(userId),
+        deps.store.getProfile(userId),
+        deps.store.hasActiveContract(userId),
+      ]);
+      if (active) return c.json({ error: "CONTRACT_ACTIVE" }, 409);
+      if (draft === null || profile === null) return c.json({ error: "NO_DRAFT" }, 409);
+      if (draft.goal === null) return c.json({ error: "NO_GOAL" }, 409);
+      const checked = confirmGoal(body.data, { now: deps.now(), tz: profile.timezone });
+      if (!checked.ok) return c.json({ error: checked.code }, 422);
+      const saved = await deps.onboarding.saveGoal(userId, draft.id, {
+        ...checked.value,
+        confirmed: true,
+        source: draft.goal.source,
+      });
+      if (!saved) return c.json({ error: "DRAFT_CHANGED" }, 409);
+      return c.json({ goal: checked.value });
     });
 }
