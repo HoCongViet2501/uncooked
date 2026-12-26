@@ -27,13 +27,16 @@ export type EnforcementInput = {
   contractStatus: ContractStatus;
 };
 
-function emergencyActive(unlocks: Unlock[], now: Instant): boolean {
-  return unlocks.some(
-    (u) =>
-      u.status === "granted" &&
-      u.grantedAt !== null &&
-      u.expiresAt !== null &&
-      inHalfOpen(now, u.grantedAt, u.expiresAt),
+/** The emergency unlock that is running at `now`. */
+export function openUnlock(unlocks: Unlock[], now: Instant): Unlock | null {
+  return (
+    unlocks.find(
+      (u) =>
+        u.status === "granted" &&
+        u.grantedAt !== null &&
+        u.expiresAt !== null &&
+        inHalfOpen(now, u.grantedAt, u.expiresAt),
+    ) ?? null
   );
 }
 
@@ -43,7 +46,7 @@ export function computeEnforcement(input: EnforcementInput, now: Instant): Enfor
   const lockdown = activeLockdown(input.lockdowns, now);
   if (lockdown?.kind === "voluntary") return "LOCKDOWN_WHITELIST";
   if (lockdown?.kind === "bankrupt") return "LOCKDOWN_BANKRUPT";
-  if (emergencyActive(input.unlocks, now)) return "EMERGENCY";
+  if (openUnlock(input.unlocks, now) !== null) return "EMERGENCY";
   const hasDebt = openDebts(input.tasks).length > 0;
   const { today } = input;
   const inWindow =
