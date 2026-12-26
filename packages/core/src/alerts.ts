@@ -59,6 +59,7 @@ export function windowAlerts(input: AlertInput, now: Instant): CoreEvent[] {
         date,
         windowId: w.id,
         key: `${key}:${lastEnd}`,
+        since: lastEnd,
       });
   }
   return events;

@@ -24,6 +24,9 @@ export default defineBackground(() => {
   });
 
   browser.tabs.onActivated.addListener(() => void engine.activated());
+  browser.windows.onFocusChanged.addListener((windowId) => {
+    if (windowId !== browser.windows.WINDOW_ID_NONE) void engine.activated();
+  });
   browser.notifications.onClicked.addListener((key) => {
     void browser.notifications.clear(key);
     void browser.tabs.create({ url: `${origins.app}/app` });

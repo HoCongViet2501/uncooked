@@ -228,6 +228,7 @@ test("EXT-10: only the web app can talk to it", async () => {
     userId: null,
     deviceId: null,
     incognitoAllowed: false,
+    canExit: false,
   });
   const other = await context.newPage();
   for (const url of ["http://open.test/", "http://127.0.0.1:4317/"]) {
@@ -293,6 +294,24 @@ test("SIG-02, SIG-03, SIG-05: opening a listed site during a session counts once
   const [id] = [...visits.keys()];
   const shown = () => worker.evaluate(() => chrome.notifications.getAll());
   await expect.poll(async () => Object.keys(await shown())).toContain(`off_task:${id}`);
+});
+
+test("SIG-02: a listed site in the background counts only when the user turns to it", async () => {
+  visits.clear();
+  await serverSays({ now: OUTSIDE });
+  const listed = await context.newPage();
+  await listed.goto("http://listed.test/1");
+  const work = await context.newPage();
+  await work.goto("http://study.test/");
+  await serverSays({ now: OUTSIDE, allowed: ["study.test"] });
+  await listed.evaluate(() => history.pushState(null, "", "/2"));
+  await listed.goto("http://www.listed.test/3");
+  await work.waitForTimeout(500);
+  expect([...visits.values()]).toEqual([]);
+  await listed.bringToFront();
+  await expect.poll(() => [...visits.values()]).toEqual(["listed.test"]);
+  await listed.close();
+  await work.close();
 });
 
 test("EXT-08: a page that is open already moves when the lock starts", async () => {

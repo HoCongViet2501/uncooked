@@ -194,6 +194,15 @@ describe("the extension under the app", () => {
     page.open("/app/unlock");
     await see(NO_INCOGNITO);
     expect(text()).not.toContain(MISSING);
+    // Coming back asks the extension only: every sync is a request to the server.
+    const before = messages.length;
+    window.dispatchEvent(new Event("focus"));
+    await settle();
+    expect(messages).toHaveLength(before);
+    hello = { ...hello, incognitoAllowed: true };
+    window.dispatchEvent(new Event("focus"));
+    await vi.waitFor(() => expect(text()).not.toContain(NO_INCOGNITO));
+    expect(messages).toHaveLength(before);
   });
 
   it("SIG-10: not on a phone, where nobody can install it", async () => {

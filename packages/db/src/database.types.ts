@@ -570,6 +570,9 @@ isOneToOne: false
 "day_json":
 { Args: { "d": Omit<Database["public"]['Tables']["day_plans"]['Row'], Database["public"]['Tables']["day_plans"]['ComputedFields']> }; Returns: Json
                            },
+"device_beat":
+{ Args: { "p_device_id": string,"p_gap_started_at": string,"p_now": string }; Returns: undefined
+                           },
 "device_seen":
 { Args: { "p_incognito": boolean,"p_now": string,"p_token_hash": string }; Returns: {
               "device_id": string,"heartbeat_before": string,"user_id": string

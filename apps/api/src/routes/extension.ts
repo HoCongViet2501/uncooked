@@ -69,14 +69,22 @@ export function extensionRoutes({ devices, locks, tasks }: ExtensionDeps) {
 
     const nothing: SyncAnswer = { now: at, locale: null, snapshot: null, board: null };
     let loaded = await work.loadWork(device.userId);
-    if (loaded === null) return c.json(nothing);
+    if (loaded === null) {
+      await devices.beat(device.id, null, at);
+      return c.json(nothing);
+    }
     // A window without orders is the fault of the planner, so nobody had to be there (EXT-05).
     const days = loaded.days.filter((d) => d.plannedAt !== null);
     const [gap] = heartbeatGap({ lastHeartbeatAt: device.heartbeatBefore, days }, at);
-    if (gap !== undefined && device.heartbeatBefore !== null)
-      await devices.recordGap(device.userId, device.heartbeatBefore, at);
+    await devices.beat(device.id, gap === undefined ? null : device.heartbeatBefore, at);
     if (body.data.offTask.length > 0) {
-      const result = await recordOffTask(tasks, device.userId, body.data.offTask);
+      const known = await locks.loadLocks(device.userId, device.id, locksSince(at));
+      const result = await recordOffTask(
+        tasks,
+        device.userId,
+        body.data.offTask,
+        known?.unlocks ?? [],
+      );
       // The browser keeps its reports until they are taken.
       if (!result.ok)
         return result.code === "NO_CONTRACT"

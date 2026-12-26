@@ -35,11 +35,22 @@ create function pg_temp.seen(p_hash text, p_now text) returns text language sql 
     || coalesce(to_char(s.heartbeat_before at time zone 'UTC', 'HH24:MI'), 'none')
   from public.device_seen(p_hash, true, p_now::timestamptz) s
 $$;
+create function pg_temp.beat(p_hash text, p_now text, p_gap text default null) returns void language sql as $$
+  select public.device_beat(pg_temp.device(p_hash), p_gap::timestamptz, p_now::timestamptz)
+$$;
 select is(pg_temp.seen('h2', '2040-01-08T11:00Z'), 'true e1 none', 'SIG-06: the first heartbeat has none before it');
+select is(pg_temp.seen('h2', '2040-01-08T11:01Z'), 'true e1 none', 'SIG-06: being seen alone is no heartbeat yet');
+select pg_temp.beat('h2', '2040-01-08T11:00Z');
 select is(pg_temp.seen('h3', '2040-01-08T11:05Z'), 'true e1 11:00', 'SIG-06: another browser of the same user was there');
+select pg_temp.beat('h3', '2040-01-08T11:05Z');
 select is(pg_temp.seen('h3', '2040-01-08T11:10Z'), 'true e1 11:05', 'SIG-06: the latest one counts');
 select is(pg_temp.seen('other', '2040-01-08T11:12Z'), 'true e2 none', 'SIG-06: other users do not');
 select is(pg_temp.seen('nobody', '2040-01-08T11:12Z'), null, 'EXT-10: nobody has this token');
+select pg_temp.beat('h3', '2040-01-08T11:10Z', '2040-01-08T10:00Z');
+select pg_temp.beat('h2', '2040-01-08T11:15Z', '2040-01-08T10:00Z');
+select results_eq($$ select kind::text, gap_started_at, at from public.violations where user_id = '00000000-0000-0000-0000-0000000000e1' $$,
+  $$ values ('heartbeat_gap', '2040-01-08T10:00Z'::timestamptz, '2040-01-08T11:10Z'::timestamptz) $$, 'HB-05: the gap comes with the heartbeat, once');
+select lives_ok($$ select public.device_beat('90000000-0000-0000-0000-0000000000e9', '2040-01-08T10:00Z', '2040-01-08T11:10Z') $$, 'a device that is gone is ignored');
 select results_eq($$ select last_heartbeat_at, last_sync_at, incognito_allowed from public.devices where token_hash = 'h3' $$,
   $$ values ('2040-01-08T11:10Z'::timestamptz, '2040-01-08T11:10Z'::timestamptz, true) $$, 'SIG-06, ONB-16: stored on the device');
 
@@ -91,7 +102,8 @@ select throws_ok($$ select pg_temp.save(2, '{"unlock": {"id": "40000000-0000-000
 -- Only the API may call these.
 select is(has_function_privilege('authenticated', f, 'execute') or has_function_privilege('anon', f, 'execute'), false, f || ' is closed to clients')
 from unnest(array['public.connect_device(uuid, uuid, text, text, integer, timestamptz)', 'public.record_budget(uuid, date, integer)',
-  'public.load_locks(uuid, uuid, timestamptz)', 'public.save_unlock(uuid, integer, jsonb)', 'public.device_seen(text, boolean, timestamptz)']) f;
+  'public.load_locks(uuid, uuid, timestamptz)', 'public.save_unlock(uuid, integer, jsonb)', 'public.device_seen(text, boolean, timestamptz)',
+  'public.device_beat(uuid, timestamptz, timestamptz)']) f;
 
 select * from finish();
 rollback;

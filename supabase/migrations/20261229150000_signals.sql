@@ -43,9 +43,28 @@ begin
     return;
   end if;
   select max(d.last_heartbeat_at) into heartbeat_before from public.devices d where d.user_id = device_seen.user_id;
-  update public.devices d set incognito_allowed = p_incognito, last_sync_at = p_now, last_heartbeat_at = p_now
+  update public.devices d set incognito_allowed = p_incognito, last_sync_at = p_now
     where d.id = device_seen.device_id;
   return next;
+end
+$$;
+
+-- The heartbeat, and the gap before it if that is a violation: stored together, because once the
+-- heartbeat is there nobody finds the gap again (HB-05).
+create function public.device_beat(p_device_id uuid, p_gap_started_at timestamptz, p_now timestamptz)
+returns void
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_user uuid;
+begin
+  update public.devices set last_heartbeat_at = p_now where id = p_device_id returning user_id into v_user;
+  if v_user is not null and p_gap_started_at is not null then
+    insert into public.violations (user_id, kind, gap_started_at, at)
+      values (v_user, 'heartbeat_gap', p_gap_started_at, p_now)
+      on conflict (user_id, gap_started_at) do nothing;
+  end if;
 end
 $$;
 
@@ -147,5 +166,7 @@ $$;
 
 revoke all on function public.connect_device(uuid, uuid, text, text, integer, timestamptz) from public, anon, authenticated;
 revoke all on function public.device_seen(text, boolean, timestamptz) from public, anon, authenticated;
+revoke all on function public.device_beat(uuid, timestamptz, timestamptz) from public, anon, authenticated;
 grant execute on function public.connect_device(uuid, uuid, text, text, integer, timestamptz) to service_role;
 grant execute on function public.device_seen(text, boolean, timestamptz) to service_role;
+grant execute on function public.device_beat(uuid, timestamptz, timestamptz) to service_role;

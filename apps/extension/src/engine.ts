@@ -13,6 +13,7 @@ import {
   type OpenTab,
   offTask,
   tickBudget,
+  voidedSince,
 } from "@repo/core";
 import { noticeText, type Shown } from "./notice";
 import { buildRules, hostOf, movedTo, openedHost, type Rule } from "./rules";
@@ -121,8 +122,8 @@ export function createEngine(platform: Platform, alwaysAllow: string[]) {
   async function minute(s: Stored): Promise<Stored> {
     const minuted = { ...(await counted(s)), tickedAt: platform.now() };
     const next = visited(minuted, await watchedHosts());
-    // A visit is reported at once (SIG-05).
-    return next !== minuted || age(next) >= SYNC_MS - SLACK_MS ? synced(next) : next;
+    if (next !== minuted) return reported(next);
+    return age(next) >= SYNC_MS - SLACK_MS ? synced(next) : next;
   }
 
   const watchedHosts = async () =>
@@ -150,7 +151,13 @@ export function createEngine(platform: Platform, alwaysAllow: string[]) {
     return { ...s, offTask: [...s.offTask, ...found].slice(-EXTENSION.OFFTASK_BATCH) };
   }
 
-  /** Visits that count, reported at once (SIG-05). */
+  /** A visit is reported at once (SIG-05), and kept first: the browser may close meanwhile. */
+  async function reported(s: Stored): Promise<Stored> {
+    await platform.save(s);
+    return synced(s);
+  }
+
+  /** Counts visits to these hosts, if they are any. */
   async function look(hosts: string[]): Promise<void> {
     // Most tabs are none, and need no write.
     if (hosts.length === 0 || offTaskNow(await load(), hosts).length === 0) return;
@@ -158,7 +165,7 @@ export function createEngine(platform: Platform, alwaysAllow: string[]) {
       async (s) => {
         // Another event may have been faster.
         const next = visited(s, hosts);
-        return next === s ? s : synced(next);
+        return next === s ? s : reported(next);
       },
       () => undefined,
     );
@@ -261,12 +268,17 @@ export function createEngine(platform: Platform, alwaysAllow: string[]) {
   }
 
   /** SIG-07: what is due and was not shown yet. */
-  async function announced(s: Stored): Promise<Stored> {
+  async function announced(s: Stored, before: Stored): Promise<Stored> {
     const snapshot = current(s);
     if (snapshot === null) return s;
     const now = serverTime(s);
-    const due: Shown[] = [...counts(s, snapshot), ...notices(snapshot, now)].filter(
-      (n) => !s.noticed.includes(n.key),
+    const found = [
+      ...counts(s, snapshot),
+      ...voidedSince(before.snapshot, snapshot),
+      ...notices(snapshot, now),
+    ];
+    const due = found.filter(
+      ({ key }, i) => !s.noticed.includes(key) && found.findIndex((n) => n.key === key) === i,
     );
     if (due.length === 0) return s;
     const around = { board: s.board, now, tz: snapshot.days[0]?.tz ?? "UTC" };
@@ -279,11 +291,13 @@ export function createEngine(platform: Platform, alwaysAllow: string[]) {
 
   /** The visits of the open session, with the count that the server knows or will know. */
   function counts(s: Stored, snapshot: EnforcementSnapshot): Shown[] {
-    return s.offTask.flatMap(({ id, domain, sessionId }) => {
+    return s.offTask.flatMap(({ id, domain, sessionId, sent }, i) => {
       const session = snapshot.sessions.find((x) => x.id === sessionId && x.endedAt === null);
       if (session === undefined) return [];
-      const waiting = s.offTask.filter((v) => !v.sent && v.sessionId === sessionId).length;
-      const count = Math.min(session.violationCount + waiting, RULES.OFFTASK_VOID_THRESHOLD);
+      const waiting = s.offTask.slice(0, i + 1).filter((v) => !v.sent).length;
+      const count = session.violationCount + (sent ? 0 : waiting);
+      // The server took none, or the session is lost already.
+      if (count === 0 || count > RULES.OFFTASK_VOID_THRESHOLD) return [];
       return [{ kind: "off_task" as const, key: `off_task:${id}`, domain, count }];
     });
   }
@@ -306,7 +320,7 @@ export function createEngine(platform: Platform, alwaysAllow: string[]) {
         // Tried again in a minute, because `applied` was not changed.
         failed("rules", error);
       }
-      after = await announced(after);
+      after = await announced(after, before);
       await platform.save(after);
       return result(after);
     };
@@ -351,6 +365,7 @@ export function createEngine(platform: Platform, alwaysAllow: string[]) {
             userId: connection?.userId ?? null,
             deviceId: connection?.deviceId ?? null,
             incognitoAllowed: await platform.incognitoAllowed(),
+            canExit: connection?.uninstallToken != null,
           };
         }
         case "connect": {
@@ -388,9 +403,12 @@ export function createEngine(platform: Platform, alwaysAllow: string[]) {
       await wake();
       await move(tabId, url, enforce(await load()).policy);
       const host = openedHost(url, platform.blockedPage);
-      await look(host === null ? [] : [host]);
+      if (host === null) return;
+      // A video list in the background goes from one address to the next by itself (SIG-02).
+      const watching = (await platform.tabs()).some((t) => t.id === tabId && t.watching);
+      if (watching) await look([host]);
     },
-    /** Another tab came to the front (SIG-02). */
+    /** Another tab or window came to the front (SIG-02). */
     activated: async (): Promise<void> => {
       await wake();
       await look(await watchedHosts());

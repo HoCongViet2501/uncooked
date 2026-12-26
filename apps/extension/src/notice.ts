@@ -8,6 +8,10 @@ import { untilText } from "./until";
 export type Shown = Notice | { kind: "off_task"; key: string; domain: string; count: number };
 type Around = { board: SyncAnswer["board"]; now: string; tz: string };
 
+/** A computer that slept shows a notice later than it was due (SIG-08). */
+const minutesSince = (since: string, now: string) =>
+  Math.floor((Date.parse(now) - Date.parse(since)) / 60_000);
+
 /** Plan §14: what happened, in numbers, and what follows. */
 export function noticeText(locale: Locale, notice: Shown, { board, now, tz }: Around): string {
   const say = (key: UiKey, params?: Record<string, string | number>) => t(locale, key, params);
@@ -24,15 +28,14 @@ export function noticeText(locale: Locale, notice: Shown, { board, now, tz }: Ar
             quota: board.quota,
           });
     }
-    case "remind_start":
-      return say("notice.remind_start", {
-        late: RULES.START_REMIND_MIN,
-        left: RULES.START_VIOLATION_MIN - RULES.START_REMIND_MIN,
-      });
+    case "remind_start": {
+      const late = minutesSince(notice.since, now);
+      return say("notice.remind_start", { late, left: RULES.START_VIOLATION_MIN - late });
+    }
     case "late_start":
-      return say("notice.late_start", { late: RULES.START_VIOLATION_MIN });
+      return say("notice.late_start", { late: minutesSince(notice.since, now) });
     case "idle":
-      return say("notice.idle", { minutes: RULES.IDLE_REMIND_MIN });
+      return say("notice.idle", { minutes: minutesSince(notice.since, now) });
     case "off_task": {
       const { domain, count } = notice;
       const max = RULES.OFFTASK_VOID_THRESHOLD;

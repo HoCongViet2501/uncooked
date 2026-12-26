@@ -16,8 +16,12 @@ import {
 
 type X = Awaited<ReturnType<typeof connected>>;
 const REDIRECTED = `${PAGE}?d=www.youtube.com`;
-const working = (o: Parameters<typeof connected>[1] = {}) =>
-  connected(IN_WINDOW, { session: {}, ...o });
+const working = async (o: Parameters<typeof connected>[1] = {}) => {
+  const x = await connected(IN_WINDOW, { session: {}, ...o });
+  // What the user looks at.
+  x.b.tabs = [tab("about:blank", { watching: true })];
+  return x;
+};
 const sent = (x: X) => x.b.bodies.flatMap((b) => b.body.offTask);
 const later = async (x: X, minutes: number) => {
   x.b.now += minutes * MIN;
@@ -86,9 +90,68 @@ describe("off-task visits", () => {
     expect(new Set(sent(x).map((v) => v.id)).size).toBe(2);
   });
 
+  it("SIG-02: a tab in the background that changes its address by itself never counts", async () => {
+    const session = { startedAt: "2027-01-05T15:50:00.000Z" };
+    const x = await connected("2027-01-05T16:00:00Z", { session });
+    x.b.tabs = [
+      tab("https://docs.test/", { watching: true }),
+      tab("https://youtube.com/watch?v=1", { id: 2, audible: true }),
+    ];
+    for (let i = 0; i < 3; i++) {
+      await x.engine.navigated(2, `https://youtube.com/watch?v=${i}`);
+      await later(x, 5);
+    }
+    expect(kept(x)).toEqual([]);
+    expect(x.b.notified.filter(([key]) => key.startsWith("off_task"))).toEqual([]);
+  });
+
+  it("SIG-04: a visit is kept before it is sent, in case the browser closes", async () => {
+    const x = await working();
+    let before: unknown;
+    x.b.wait = new Promise((resolve) => {
+      setTimeout(() => {
+        before = structuredClone(x.b.stored);
+        resolve();
+      }, 5);
+    });
+    await x.engine.navigated(1, REDIRECTED);
+    expect(before).toMatchObject({ offTask: [{ id: "id1", sent: false }] });
+  });
+
+  it("SIG-07: no count that makes no sense: refused by the server, or past the limit", async () => {
+    const refused = await working();
+    refused.say(answer({ now: "2027-01-05T13:30:00.000Z", session: {} }));
+    await refused.engine.navigated(1, REDIRECTED);
+    expect(refused.b.notified).toEqual([]);
+
+    const offline = await working({ session: { violations: 2 } });
+    offline.b.offline = true;
+    for (let i = 0; i < 3; i++) {
+      await offline.engine.navigated(1, REDIRECTED);
+      await later(offline, 5);
+    }
+    const off = offline.b.notified.filter(([key]) => key.startsWith("off_task"));
+    expect(off).toHaveLength(1);
+    expect(off[0]?.[1]).toContain("3/3");
+  });
+
+  it("SIG-08: a session that was voided by a late report is told", async () => {
+    const x = await working();
+    x.b.now += 45 * MIN;
+    x.say(
+      answer({
+        now: new Date(x.b.now).toISOString(),
+        session: { violations: 3, endedAt: "2027-01-05T13:31:00.000Z" },
+      }),
+    );
+    await x.engine.outside({ type: "sync" });
+    await x.engine.outside({ type: "sync" });
+    expect(x.b.notified.filter(([key]) => key === "session_voided:s1")).toHaveLength(1);
+  });
+
   it("SIG-03: the same site twice in 5 minutes is one visit", async () => {
     const x = await working();
-    await Promise.all([x.engine.navigated(1, REDIRECTED), x.engine.navigated(2, REDIRECTED)]);
+    await Promise.all([x.engine.navigated(1, REDIRECTED), x.engine.navigated(1, REDIRECTED)]);
     await later(x, 4);
     await x.engine.navigated(1, REDIRECTED);
     expect(kept(x)).toHaveLength(1);
@@ -99,6 +162,7 @@ describe("off-task visits", () => {
 
   it("SIG-01, SESS-06: not without a session, not on what the task needs", async () => {
     const idle = await connected(IN_WINDOW);
+    idle.b.tabs = [tab("about:blank", { watching: true })];
     await idle.engine.navigated(1, REDIRECTED);
     const allowed = await working({ allowed: ["youtube.com"] });
     await allowed.engine.navigated(1, REDIRECTED);
@@ -219,6 +283,23 @@ describe("uninstall page", () => {
     x.say(answer({ now: "2027-01-05T13:32:00.000Z", active: false }));
     await x.engine.outside({ type: "sync" });
     expect(x.b.exits.at(-1)).toBeNull();
+  });
+
+  it("SIG-09, EXT-01: an update from a version without this token keeps the lock", async () => {
+    const x = await connected(IN_WINDOW);
+    const { uninstallToken: _, ...connection } = x.stored().connection ?? { uninstallToken: "" };
+    const { snapshot, applied } = x.stored();
+    x.b.stored = { connection, snapshot, applied };
+    x.b.rules = [];
+    await x.engine.start();
+    expect(x.stored().connection).toMatchObject({ deviceId: DEVICE });
+    expect(x.b.rules).toHaveLength(2);
+    expect(x.b.exits.at(-1)).toBeNull();
+    // So the web app knows that it has to connect again.
+    expect(await x.engine.outside({ type: "hello" })).toMatchObject({ canExit: false });
+    await x.engine.outside(CONNECT);
+    expect(x.b.exits.at(-1)).toBe(BYE);
+    expect(await x.engine.outside({ type: "hello" })).toMatchObject({ canExit: true });
   });
 
   it("SIG-09: taken away when the server does not know the device any more", async () => {

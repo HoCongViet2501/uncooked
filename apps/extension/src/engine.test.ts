@@ -28,6 +28,7 @@ describe("connection", () => {
       userId: USER,
       deviceId: DEVICE,
       incognitoAllowed: true,
+      canExit: true,
     });
   });
 

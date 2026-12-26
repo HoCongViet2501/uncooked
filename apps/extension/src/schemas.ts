@@ -123,7 +123,8 @@ export const Stored = z.object({
       userId: z.string(),
       deviceId: z.string(),
       token: z.string(),
-      uninstallToken: z.string(),
+      /** Null if an older version connected (SIG-09). */
+      uninstallToken: z.string().nullable().default(null),
     })
     .nullable()
     .default(null),
@@ -162,7 +163,7 @@ export const OutsideMessage = z.discriminatedUnion("type", [
     deviceId: z.uuid(),
     token,
     /** Opens the uninstall page only (SIG-09). */
-    uninstallToken: token,
+    uninstallToken: token.nullable().default(null),
   }),
   /** Something changed on the server: a task, an unlock. */
   z.strictObject({ type: z.literal("sync") }),

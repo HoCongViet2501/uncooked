@@ -4,12 +4,17 @@ const Hello = z.object({
   userId: z.string().nullable(),
   deviceId: z.string().nullable(),
   incognitoAllowed: z.boolean(),
+  /** Whether it has a token for the uninstall page (SIG-09); missing in versions without one. */
+  canExit: z.boolean().optional(),
 });
 const Done = z.object({ ok: z.boolean() });
 type Hello = z.output<typeof Hello>;
 /** What POST /me/devices gives: the second token is for the uninstall page only (SIG-09). */
 export type DeviceTokens = { deviceId: string; token: string; uninstallToken: string };
-type Connection = DeviceTokens & { userId: string };
+type Connection = Omit<DeviceTokens, "uninstallToken"> & {
+  userId: string;
+  uninstallToken?: string;
+};
 
 /** The part of chrome.runtime that a web page gets when an extension listens to it. */
 type Runtime = {
@@ -78,6 +83,10 @@ function oneAtATime<T>(work: () => Promise<T>): Promise<T> {
   return locks === undefined ? work() : locks.request("extension", work);
 }
 
+/** Whether the extension belongs to `userId` and has all it needs. */
+export const isConnected = (hello: Hello, userId: string): boolean =>
+  hello.userId === userId && hello.canExit !== false;
+
 /** EXT-01: gives this browser's extension a token for `userId`. False if there is no extension. */
 export function connectExtension(
   extension: Extension,
@@ -88,7 +97,10 @@ export function connectExtension(
     const hello = await extension.hello();
     if (hello === null) return false;
     const mine = hello.userId === userId;
-    if (mine && (await extension.sync())) return true;
-    return extension.connect({ userId, ...(await connectDevice(mine ? hello.deviceId : null)) });
+    if (isConnected(hello, userId) && (await extension.sync())) return true;
+    const { uninstallToken, ...device } = await connectDevice(mine ? hello.deviceId : null);
+    // An older extension refuses a message with something it does not know.
+    const exit = hello.canExit === undefined ? {} : { uninstallToken };
+    return extension.connect({ userId, ...device, ...exit });
   });
 }

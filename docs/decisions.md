@@ -18,6 +18,11 @@ Short log of decisions: date, decision, reason. Newest first.
 | Verdict notices also show when the web page is open | The grade may come minutes later from the cron, when the user is elsewhere |
 | The uninstall link carries its token after `#`; the page itself comes in M14 | Whoever hosts the web app gets no token in its logs. Until M14 the link opens the "not found" page |
 | New permission `notifications` | Needed for `chrome.notifications`. Chrome adds "Display notifications" to the list at install time |
+| Review: only the tab the user looks at counts as opening (`SIG-02`) | A video list that plays on in the background changes its address by itself and would void the session |
+| Review: an unattended second computer that shows a listed site in front still counts every 5 minutes | `chrome.idle` cannot tell somebody who watches a video from somebody who left |
+| Review: the server drops visits made during an emergency unlock | Another browser learns of the unlock up to 5 minutes later |
+| Review: a heartbeat and the gap before it are stored by one function, after the contract was read | An error in between lost the gap for good |
+| Review: `uninstallToken` may be missing, in what is stored and in the message | An update from M11 threw the connection away and with it every lock. The web app connects again when `hello` says that it is missing. The API must still be deployed before the extension: an older one refuses the new body |
 
 ## 2026-12-27 — M11 extension core (provisional, taken during the overnight run)
 

@@ -52,7 +52,9 @@ describe("messages to the extension", () => {
 });
 
 describe("connecting", () => {
-  function setup(hello: Awaited<ReturnType<Extension["hello"]>>, known = true) {
+  type Hello = NonNullable<Awaited<ReturnType<Extension["hello"]>>>;
+  function setup(answer: (Omit<Hello, "canExit"> & { canExit?: boolean }) | null, known = true) {
+    const hello = answer === null ? null : { canExit: true, ...answer };
     const extension = {
       hello: vi.fn(async () => hello),
       connect: vi.fn(async () => true),
@@ -88,6 +90,25 @@ describe("connecting", () => {
     expect(await soon(x.run())).toBe(true);
     expect(x.connectDevice.mock.calls).toEqual([[DEVICE]]);
     expect(x.extension.connect).toHaveBeenCalledOnce();
+  });
+
+  it("SIG-09: connects again when it has no token for the uninstall page", async () => {
+    const x = setup({ userId: ME, deviceId: DEVICE, incognitoAllowed: true, canExit: false });
+    await soon(x.run());
+    expect(x.connectDevice.mock.calls).toEqual([[DEVICE]]);
+    expect(x.extension.connect).toHaveBeenCalledOnce();
+  });
+
+  it("an older extension, which refuses the second token, does not get it", async () => {
+    const old = { userId: null, deviceId: null, incognitoAllowed: true };
+    const { api, sent } = runtime(({ type }) => (type === "hello" ? old : { ok: true }));
+    const extension = createExtension("abc", () => api);
+    const { connectDevice } = setup(null);
+    expect(await soon(connectExtension(extension, connectDevice, ME))).toBe(true);
+    expect(sent.at(-1)).toEqual([
+      "abc",
+      { type: "connect", userId: ME, deviceId: DEVICE, token: TOKEN },
+    ]);
   });
 
   it("a slow extension is not a lost connection", async () => {

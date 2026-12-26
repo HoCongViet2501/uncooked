@@ -90,6 +90,7 @@ type Device = { id: string; userId: string; hash: string; incognito: boolean; by
 let devices: Device[];
 let reports: unknown[];
 let gaps: unknown[];
+let beats: string[];
 /** The latest heartbeat of any browser of the user before this one. */
 let heartbeat: string | null;
 let locks: Record<string, LoadedLocks>;
@@ -110,8 +111,9 @@ const deviceStore: DeviceStore = {
     device.incognito = incognito;
     return { id: device.id, userId: device.userId, heartbeatBefore: heartbeat };
   },
-  async recordGap(...args) {
-    gaps.push(args);
+  async beat(deviceId, gapStartedAt, at) {
+    beats.push(at);
+    if (gapStartedAt !== null) gaps.push([deviceId, gapStartedAt, at]);
   },
   async recordBudget(...args) {
     reports.push(args);
@@ -190,6 +192,7 @@ beforeEach(() => {
   devices = [];
   reports = [];
   gaps = [];
+  beats = [];
   heartbeat = null;
   saves = [];
   beforeSave = null;
@@ -506,10 +509,45 @@ describe("POST /ext/sync: signals", () => {
     expect(gaps).toEqual([]);
     heartbeat = "2026-12-07T12:00:00.000Z";
     await sync(token);
-    expect(gaps).toEqual([[USER, heartbeat, now]]);
+    expect(gaps).toEqual([["d1", heartbeat, now]]);
     heartbeat = null;
     await sync(token);
     expect(gaps).toHaveLength(1);
+  });
+
+  it("SIG-06, HB-05: no heartbeat is stored if the work cannot be read, so the gap is found again", async () => {
+    const { store } = setup();
+    const { loadWork } = store;
+    const { token } = await connect();
+    store.loadWork = async () => {
+      throw new Error("down");
+    };
+    // Answered with a 500 that has no JSON.
+    await expect(sync(token)).rejects.toThrow();
+    expect(beats).toEqual([]);
+    store.loadWork = loadWork;
+    await sync(token);
+    expect(beats).toEqual([now]);
+    delete locks[OTHER];
+    await sync((await connect(null, "other")).token);
+    expect(beats).toHaveLength(2);
+  });
+
+  it("SIG-01, SIG-04: a visit during an emergency unlock that this browser did not know", async () => {
+    const { db } = working();
+    const { token } = await connect();
+    locks[USER]?.unlocks.push({
+      id: T1,
+      status: "granted",
+      requestedAt: "2026-12-07T12:33:00.000Z",
+      eligibleAt: "2026-12-07T13:03:00.000Z",
+      grantedAt: "2026-12-07T13:04:00.000Z",
+      expiresAt: "2026-12-07T13:19:00.000Z",
+    });
+    await sync(token, { offTask: [visit(1, "13:05")] });
+    expect(db.violations).toEqual([]);
+    await sync(token, { offTask: [visit(2, "13:03")] });
+    expect(db.violations).toHaveLength(1);
   });
 
   it("SIG-06: not in a window that got no orders, nor without a contract", async () => {

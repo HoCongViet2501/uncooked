@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isRepeat, type Notice, notices, offTask, reportOffTask } from "./signals";
+import { isRepeat, type Notice, notices, offTask, reportOffTask, voidedSince } from "./signals";
 import type { EnforcementSnapshot } from "./snapshot";
 import { makeDay, makeTask, passed } from "./testing";
 import { addHours, addMinutes } from "./time";
@@ -11,6 +11,7 @@ const START = "2026-12-07T13:00:00.000Z"; // 20:00 in Vietnam, window until 21:0
 const at = (min: number) => addMinutes(START, min);
 const APP = ["app.test"];
 const LIST = ["youtube.com", "reddit.com"];
+const ON = { blacklist: LIST, unlocks: [] };
 
 const active = (over: Partial<Task> = {}) => makeTask({ id: "t", status: "active", ...over });
 const session = (over: Partial<Session> = {}): Session => ({
@@ -87,13 +88,7 @@ describe("reportOffTask", () => {
   const visit = (id: string, min: number, domain = "youtube.com") => ({ id, domain, at: at(min) });
 
   it("SIG-04: counts new visits of the open session, oldest first", () => {
-    const out = reportOffTask(
-      state(),
-      LIST,
-      [],
-      [visit("b", 6, "reddit.com"), visit("a", 5)],
-      at(7),
-    );
+    const out = reportOffTask(state(), ON, [], [visit("b", 6, "reddit.com"), visit("a", 5)], at(7));
     expect(out.accepted).toEqual([
       { ...visit("a", 5), sessionId: "s" },
       { ...visit("b", 6, "reddit.com"), sessionId: "s" },
@@ -105,16 +100,16 @@ describe("reportOffTask", () => {
   it("SIG-04: the same id counts once, whether it was stored or comes twice", () => {
     const known = { ...visit("a", 1) };
     const s = state();
-    const again = reportOffTask(s, LIST, [known], [known], at(20));
+    const again = reportOffTask(s, ON, [known], [known], at(20));
     expect(again).toEqual({ state: s, events: [], accepted: [] });
     // The same id with another time and site is no new visit either.
     const twice = [visit("x", 10), visit("x", 18, "reddit.com")];
-    expect(reportOffTask(s, LIST, [], twice, at(20)).accepted).toHaveLength(1);
+    expect(reportOffTask(s, ON, [], twice, at(20)).accepted).toHaveLength(1);
   });
 
   it("SIG-04: not before this session, not another site, not without a session", () => {
     const none = (s: ReturnType<typeof state>, v: ReturnType<typeof visit>) =>
-      expect(reportOffTask(s, LIST, [], [v], at(20))).toEqual({
+      expect(reportOffTask(s, ON, [], [v], at(20))).toEqual({
         state: s,
         events: [],
         accepted: [],
@@ -126,8 +121,21 @@ describe("reportOffTask", () => {
     none(state({ tasks: [active({ allowedDomains: ["youtube.com"] })] }), visit("a", 5));
   });
 
+  it("SIG-01, SIG-04: not while an emergency unlock ran, which the browser may not know", () => {
+    const visits = [visit("a", 1), visit("b", 9), visit("c", 14), visit("d", 20)];
+    const open = { ...unlock, grantedAt: at(2), expiresAt: at(14) };
+    const waiting = { ...unlock, status: "pending" as const, grantedAt: null, expiresAt: null };
+    const taken = (unlocks: Unlock[]) =>
+      reportOffTask(state(), { blacklist: LIST, unlocks }, [], visits, at(21)).accepted.map(
+        (v) => v.id,
+      );
+    expect(taken([open])).toEqual(["a", "c", "d"]);
+    expect(taken([{ ...open, status: "expired" }])).toEqual(["a", "c", "d"]);
+    expect(taken([waiting])).toEqual(["a", "b", "c"]);
+  });
+
   it("SIG-04: a time in the future counts as now", () => {
-    const { accepted } = reportOffTask(state(), LIST, [], [visit("a", 30)], at(5));
+    const { accepted } = reportOffTask(state(), ON, [], [visit("a", 30)], at(5));
     expect(accepted[0]?.at).toBe(at(5));
   });
 
@@ -142,7 +150,7 @@ describe("reportOffTask", () => {
     expect(isRepeat([visit("a", 0)], { ...soon, at: "2026-12-07T13:00:30.000Z" })).toBe(false);
     const out = reportOffTask(
       state({ sessions: [session({ violationCount: 1 })] }),
-      LIST,
+      ON,
       [visit("a", 0)],
       [visit("b", 4), visit("c", 6), visit("d", 8)],
       at(9),
@@ -153,7 +161,7 @@ describe("reportOffTask", () => {
   it("SIG-05, SESS-05: the third visit voids the session at that moment; later ones are dropped", () => {
     const out = reportOffTask(
       state({ sessions: [session({ violationCount: 2 })] }),
-      LIST,
+      ON,
       [],
       [visit("c", 12), visit("d", 13, "reddit.com")],
       at(20),
@@ -177,9 +185,11 @@ describe("notices", () => {
     ]);
     expect(kinds(waiting(), at(14))).toEqual(["window_start"]);
     expect(notices(waiting(), at(15))).toEqual([
-      { kind: "remind_start", key: "remind_start:2026-12-07:d1" },
+      { kind: "remind_start", key: "remind_start:2026-12-07:d1", since: START },
     ]);
-    expect(kinds(waiting(), at(30))).toEqual(["late_start"]);
+    expect(notices(waiting(), at(30))).toEqual([
+      { kind: "late_start", key: "late_start:2026-12-07:d1", since: START },
+    ]);
     expect(kinds(waiting(), at(60))).toEqual([]);
   });
 
@@ -206,7 +216,9 @@ describe("notices", () => {
   it("SIG-07, SESS-10: idle since the last session", () => {
     const s = waiting({ sessions: [session({ endedAt: at(20) })] });
     expect(kinds(s, at(34))).toEqual([]);
-    expect(notices(s, at(35))).toEqual([{ kind: "idle", key: `idle:2026-12-07:d1:${at(20)}` }]);
+    expect(notices(s, at(35))).toEqual([
+      { kind: "idle", key: `idle:2026-12-07:d1:${at(20)}`, since: at(20) },
+    ]);
   });
 
   it("SIG-07, SIG-08: a voided session, for half an hour", () => {
@@ -218,6 +230,22 @@ describe("notices", () => {
     expect(kinds(s, at(-10))).toEqual([]);
     const two = { ...s, sessions: s.sessions.map((x) => ({ ...x, violationCount: 2 })) };
     expect(kinds(two, at(-39))).toEqual([]);
+  });
+
+  it("SIG-08: a session that this browser still saw open is told as voided, however late", () => {
+    const open = snapshot();
+    const over = (o: Partial<Session>) =>
+      snapshot({ sessions: [session({ endedAt: at(10), violationCount: 3, ...o })] });
+    expect(voidedSince(open, over({}))).toEqual([
+      { kind: "session_voided", key: "session_voided:s" },
+    ]);
+    expect(voidedSince(open, over({ violationCount: 2 }))).toEqual([]);
+    expect(voidedSince(open, over({ id: "other" }))).toEqual([]);
+    expect(voidedSince(open, open)).toEqual([]);
+    expect(voidedSince(over({}), over({}))).toEqual([]);
+    expect(voidedSince(null, over({}))).toEqual([]);
+    expect(voidedSince(open, null)).toEqual([]);
+    expect(voidedSince(open, { ...over({}), contractStatus: "terminated" })).toEqual([]);
   });
 
   it("SIG-07, SIG-08: a verdict, with what is left", () => {

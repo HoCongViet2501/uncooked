@@ -7,7 +7,7 @@ import type { Output } from "./result";
 import { openSession, recordOffTask, type WorkState } from "./session";
 import { type EnforcementSnapshot, enforceAt } from "./snapshot";
 import { addHours, addMinutes, inHalfOpen, isBefore, toMillis } from "./time";
-import type { CoreEvent, Instant, LocalTime } from "./types";
+import type { CoreEvent, Instant, LocalTime, Session, Unlock } from "./types";
 
 /** An off-task visit as a browser reports it. `domain` is an entry of the user's own list. */
 export type OffTaskReport = { id: string; domain: string; at: Instant };
@@ -44,11 +44,11 @@ export function isRepeat(
 
 /**
  * SIG-04, SIG-05: takes the visits that belong to the session open at `now`. `seen` are those that
- * were stored for it before.
+ * were stored for it before. A browser may not know yet that an emergency unlock runs (SIG-01).
  */
 export function reportOffTask<S extends WorkState>(
   state: S,
-  blacklist: string[],
+  { blacklist, unlocks }: { blacklist: string[]; unlocks: Unlock[] },
   seen: OffTaskReport[],
   reports: OffTaskReport[],
   now: Instant,
@@ -57,6 +57,11 @@ export function reportOffTask<S extends WorkState>(
   const accepted: (OffTaskReport & { sessionId: string })[] = [];
   let next = state;
   const known = [...seen];
+  const unlocked = (at: Instant) =>
+    unlocks.some(
+      (u) =>
+        u.grantedAt !== null && u.expiresAt !== null && inHalfOpen(at, u.grantedAt, u.expiresAt),
+    );
   const visits = reports
     .map((r) => (isBefore(now, r.at) ? { ...r, at: now } : r))
     .sort((a, b) => toMillis(a.at) - toMillis(b.at));
@@ -67,6 +72,7 @@ export function reportOffTask<S extends WorkState>(
     if (
       isBefore(visit.at, session.startedAt) ||
       !blacklist.includes(visit.domain) ||
+      unlocked(visit.at) ||
       allowed.some((d) => matchesDomain(visit.domain, d)) ||
       known.some((k) => k.id === visit.id) ||
       isRepeat(known, visit)
@@ -84,12 +90,31 @@ export function reportOffTask<S extends WorkState>(
 /** What the user is told on the device. A key is shown once (SIG-07). */
 export type Notice = { key: string } & (
   | { kind: "window_start"; start: LocalTime }
-  | { kind: "remind_start" | "late_start" | "idle" | "session_voided" }
+  /** `since`: the start of the window, or the end of the last session. */
+  | { kind: "remind_start" | "late_start" | "idle"; since: Instant }
+  | { kind: "session_voided" }
   /** `left`: orders to do after a pass, attempts after a fail. */
   | { kind: "verdict"; verdict: "pass" | "fail"; left: number }
   | { kind: "day_settled"; missed: number; debts: number }
   | { kind: "bankrupt"; endsAt: Instant }
 );
+
+const isVoided = (s: Session) =>
+  s.endedAt !== null && s.violationCount >= RULES.OFFTASK_VOID_THRESHOLD;
+const voidNotice = (s: Session): Notice => ({
+  kind: "session_voided",
+  key: `session_voided:${s.id}`,
+});
+
+/** SIG-08: sessions that were open when this browser last heard of them and are void now. */
+export function voidedSince(
+  before: EnforcementSnapshot | null,
+  after: EnforcementSnapshot | null,
+): Notice[] {
+  if (before === null || after?.contractStatus !== "active") return [];
+  const open = new Set(before.sessions.filter((s) => s.endedAt === null).map((s) => s.id));
+  return after.sessions.filter((s) => open.has(s.id) && isVoided(s)).map(voidNotice);
+}
 
 const DONE = new Set(["passed", "failed", "cancelled"]);
 
@@ -131,13 +156,13 @@ export function notices(snapshot: EnforcementSnapshot, now: Instant): Notice[] {
     }
 
   for (const s of sessions)
-    if (s.endedAt !== null && s.violationCount >= RULES.OFFTASK_VOID_THRESHOLD && fresh(s.endedAt))
-      due.push({ kind: "session_voided", key: `session_voided:${s.id}` });
+    if (s.endedAt !== null && isVoided(s) && fresh(s.endedAt)) due.push(voidNotice(s));
 
   if (enforceAt(snapshot, [], now).status === "EMERGENCY") return due;
   const duty = windowDuty({ today, tasks, sessions }, now);
+  if (duty === null) return due;
+  const since = duty.window.startsAt;
   if (
-    duty !== null &&
     isBefore(now, addMinutes(duty.window.startsAt, RULES.START_REMIND_MIN)) &&
     openSession(snapshot, now) === null &&
     !duty.startedBefore(now)
@@ -148,10 +173,11 @@ export function notices(snapshot: EnforcementSnapshot, now: Instant): Notice[] {
       start: duty.window.start,
     });
   for (const e of windowAlerts({ today, tasks, sessions }, now)) {
-    if (e.type === "REMIND_START") due.push({ kind: "remind_start", key: `remind_start:${e.key}` });
-    if (e.type === "IDLE_REMIND") due.push({ kind: "idle", key: `idle:${e.key}` });
+    if (e.type === "REMIND_START")
+      due.push({ kind: "remind_start", key: `remind_start:${e.key}`, since });
+    if (e.type === "IDLE_REMIND") due.push({ kind: "idle", key: `idle:${e.key}`, since: e.since });
     if (e.type === "VIOLATION" && e.kind === "late_start")
-      due.push({ kind: "late_start", key: `late_start:${e.key}` });
+      due.push({ kind: "late_start", key: `late_start:${e.key}`, since });
   }
   return due;
 }

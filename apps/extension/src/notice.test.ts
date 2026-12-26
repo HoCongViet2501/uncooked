@@ -23,7 +23,7 @@ describe("words of the notices", () => {
     expect(text({ kind: "window_start", key, start: "20:00" }, null)).toBe(
       "20:00. Vào ca. Lên bếp.",
     );
-    expect(text({ kind: "remind_start", key })).toBe(
+    expect(text({ kind: "remind_start", key, since: "2026-12-07T12:45:00.000Z" })).toBe(
       "15 phút. Bếp vẫn nguội. 15 phút nữa tính vi phạm.",
     );
     expect(text({ kind: "off_task", key, domain: "youtube.com", count: 1 })).toBe(
@@ -45,12 +45,23 @@ describe("words of the notices", () => {
     );
   });
 
+  it("SIG-08: the minutes are those at the time it is shown", () => {
+    const ago = (minutes: number) =>
+      new Date(Date.parse(at.now) - minutes * 60_000 - 30_000).toISOString();
+    const key = "k";
+    expect(text({ kind: "remind_start", key, since: ago(28) })).toBe(
+      "28 phút. Bếp vẫn nguội. 2 phút nữa tính vi phạm.",
+    );
+    expect(text({ kind: "late_start", key, since: ago(110) })).toMatch(/^110 phút/);
+    expect(text({ kind: "idle", key, since: ago(33) })).toMatch(/33 phút/);
+  });
+
   it("SIG-07: every notice has words in every language, with nothing left to fill in", () => {
     const all: Shown[] = [
       { kind: "window_start", key: "k", start: "20:00" },
-      { kind: "remind_start", key: "k" },
-      { kind: "late_start", key: "k" },
-      { kind: "idle", key: "k" },
+      { kind: "remind_start", key: "k", since: at.now },
+      { kind: "late_start", key: "k", since: at.now },
+      { kind: "idle", key: "k", since: at.now },
       { kind: "session_voided", key: "k" },
       { kind: "off_task", key: "k", domain: "a.com", count: 2 },
       { kind: "verdict", key: "k", verdict: "pass", left: 1 },

@@ -25,10 +25,13 @@ export type DeviceStore = {
     hashes: DeviceHashes,
     now: Instant,
   ): Promise<string>;
-  /** Null for a token nobody has. Keeps when and how the device was seen (ONB-16, SIG-06). */
+  /** Null for a token nobody has. Keeps when and how the device was seen (ONB-16). */
   seen(tokenHash: string, incognitoAllowed: boolean, now: Instant): Promise<SeenDevice | null>;
-  /** A gap that is stored already stays as it is (HB-05). */
-  recordGap(userId: string, gapStartedAt: Instant, now: Instant): Promise<void>;
+  /**
+   * The heartbeat, with the gap that it ends if that is a violation (SIG-06, HB-05). Stored
+   * together: once the heartbeat is there, nobody finds the gap again. A known gap stays as it is.
+   */
+  beat(deviceId: string, gapStartedAt: Instant | null, now: Instant): Promise<void>;
   /** The minutes this device counted on a day so far (EXT-07). */
   recordBudget(deviceId: string, date: LocalDate, minutes: number): Promise<void>;
 };
@@ -67,13 +70,13 @@ export function supabaseDeviceStore(db: ServiceClient): DeviceStore {
       if (error) throw error;
       return Seen.parse(data)[0] ?? null;
     },
-    async recordGap(userId, gapStartedAt, now) {
-      const { error } = await db
-        .from("violations")
-        .upsert(
-          { user_id: userId, kind: "heartbeat_gap", gap_started_at: gapStartedAt, at: now },
-          { onConflict: "user_id,gap_started_at", ignoreDuplicates: true },
-        );
+    async beat(deviceId, gapStartedAt, now) {
+      const { error } = await db.rpc("device_beat", {
+        p_device_id: deviceId,
+        // The generated type does not know that the function takes null.
+        p_gap_started_at: gapStartedAt as string,
+        p_now: now,
+      });
       if (error) throw error;
     },
     async recordBudget(deviceId, date, minutes) {
