@@ -87,7 +87,7 @@ declare
   v_count integer;
 begin
   insert into public.weekly_reports (user_id, week_start, stats, forecast)
-    select c.user_id, r."weekStart", r.stats, nullif(r.forecast, 'null'::jsonb)
+    select c.user_id, r."weekStart", r.stats, r.forecast
     from jsonb_to_recordset(p_rows) as r("contractId" uuid, "weekStart" date, stats jsonb, forecast jsonb)
     join public.contracts c on c.id = r."contractId" and c.status = 'active'
     on conflict (user_id, week_start) do nothing;
