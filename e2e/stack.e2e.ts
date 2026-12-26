@@ -117,6 +117,10 @@ test.beforeAll(async () => {
       `--host-resolver-rules=MAP *.test 127.0.0.1:${OUTSIDE_PORT}`,
     ],
   });
+  context.setDefaultTimeout(20_000);
+  await context.addInitScript((app) => {
+    if (location.origin === app) localStorage.setItem("locale", "en");
+  }, APP);
   page = context.pages()[0] ?? (await context.newPage());
   await page.goto("chrome://extensions");
   await page.evaluate(async (extensionId) => {
