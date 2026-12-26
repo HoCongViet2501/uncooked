@@ -5,11 +5,13 @@ import { requireReady, requireUser } from "./auth";
 import { meRoutes } from "./routes/me";
 import { type OnboardingDeps, onboardingRoutes } from "./routes/onboarding";
 import { type PlacementDeps, placementRoutes } from "./routes/placement";
+import { type ScheduleDeps, scheduleRoutes } from "./routes/schedule";
 import { type SourcesDeps, sourcesRoutes } from "./routes/sources";
 
 export type Deps = OnboardingDeps &
   SourcesDeps &
-  PlacementDeps & {
+  PlacementDeps &
+  ScheduleDeps & {
     /** The web app origin; the only one allowed by CORS (Review Focus 5). */
     allowedOrigin: string;
     verifyToken: (token: string) => Promise<string | null>;
@@ -29,11 +31,12 @@ export function createApp(deps: Deps) {
   app.get("/health", (c) => c.json({ ok: true, app: APP_NAME }));
   app.use("/me/*", requireUser(deps.verifyToken));
   app.use("/me", requireUser(deps.verifyToken));
-  app.route("/me", meRoutes(deps.store, deps.onboarding, deps.sources));
+  app.route("/me", meRoutes(deps));
   app.use("/onboarding/*", requireUser(deps.verifyToken), requireReady(deps.store));
   app.route("/onboarding", onboardingRoutes(deps));
   // Before the step 3 routes, whose middleware covers every later /onboarding path.
   app.route("/onboarding/placement", placementRoutes(deps));
+  app.route("/onboarding/schedule", scheduleRoutes(deps));
   // After the goal routes: these require a confirmed goal (ONB-03).
   app.route("/onboarding", sourcesRoutes(deps));
   return app;

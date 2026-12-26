@@ -3,13 +3,20 @@ import { checkFeasibility, earliestDeadline, type Feasibility } from "./feasibil
 import { checkDeadline } from "./onboarding";
 import { isValidWindowTime, type ScheduleError, validateSchedule } from "./quota";
 import { err, ok, type Result } from "./result";
-import { layoutRoadmap } from "./sources";
+import { layoutRoadmap, type OnboardingStep } from "./sources";
 import { addDays, localDate } from "./time";
 import type { Instant, LocalDate, ProtectedBlock, ScheduleWindow, Weekday } from "./types";
 
 type Clock = { now: Instant; tz: string };
 
 const nextDay = (d: Weekday): Weekday => ((d % 7) + 1) as Weekday;
+
+/** ONB-11: the schedule opens once the placement has a result, and stays open for changes. */
+export function checkScheduleStep(step: OnboardingStep): Result<undefined, "PLACEMENT_REQUIRED"> {
+  return step === "goal" || step === "sources" || step === "placement"
+    ? err("PLACEMENT_REQUIRED")
+    : ok(undefined);
+}
 
 /** ONB-11: protected hours such as sleep may cross midnight; they become one block per day. */
 export function splitOvernight<T extends ProtectedBlock>(blocks: T[]): Result<T[], "INVALID_TIME"> {

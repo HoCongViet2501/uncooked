@@ -4,6 +4,7 @@ import { checkPlacementStep } from "./placement";
 import {
   assessPlan,
   checkSchedule,
+  checkScheduleStep,
   extendDeadline,
   splitOvernight,
   stretchRoadmap,
@@ -42,6 +43,13 @@ describe("step order with the schedule (ONB-04)", () => {
 });
 
 describe("saving the schedule (ONB-11)", () => {
+  it("ONB-11: opens after the placement and stays open at later steps", () => {
+    for (const step of ["goal", "sources", "placement"] as const)
+      expect(checkScheduleStep(step)).toEqual({ ok: false, code: "PLACEMENT_REQUIRED" });
+    for (const step of ["schedule", "blocking"] as const)
+      expect(checkScheduleStep(step).ok).toBe(true);
+  });
+
   it("ONB-11: protected hours over midnight become two blocks on neighbouring days", () => {
     expect(splitOvernight([b(7, "23:00", "06:00", "sleep"), b(3, "12:00", "13:00")])).toEqual({
       ok: true,

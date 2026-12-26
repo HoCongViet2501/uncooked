@@ -1,4 +1,5 @@
 import type { PlacementStore } from "./placement-store";
+import type { ScheduleStore } from "./schedule-store";
 import type { SourcesStore } from "./sources-store";
 
 const unused = async () => {
@@ -21,10 +22,18 @@ const placements: PlacementStore = {
   discardUnfinished: unused,
   saveResult: unused,
 };
-/** Step 3 and 4 dependencies for tests that do not reach them (sources.test.ts and placement.test.ts cover them). */
+const schedules: ScheduleStore = {
+  getSchedule: async () => ({ windows: [], protectedBlocks: [], estimate: null }),
+  saveSchedule: unused,
+  saveEstimate: unused,
+  extendDeadline: unused,
+};
+/** Step 3 to 6 dependencies for tests that do not reach them (sources, placement and schedule tests cover them). */
 export const step3 = {
   sources,
   placements,
+  schedules,
+  estimateHours: unused,
   random: () => 0,
   writePlacement: unused,
   leetcodeStats: unused,

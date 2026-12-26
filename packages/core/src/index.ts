@@ -123,6 +123,7 @@ export type { Output, Result } from "./result";
 export {
   assessPlan,
   checkSchedule,
+  checkScheduleStep,
   extendDeadline,
   type PlanAssessment,
   splitOvernight,

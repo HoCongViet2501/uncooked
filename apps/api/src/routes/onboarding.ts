@@ -5,14 +5,17 @@ import { getPlaybook, latestPlaybook } from "@repo/playbooks";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { AuthVariables } from "../auth";
+import type { ScheduleStore } from "../schedule-store";
 import type { SourcesStore } from "../sources-store";
 import type { Draft, OnboardingStore, ProfileStore, StoredGoal } from "../store";
+import { accepted, assessDraft } from "./schedule";
 import { outsideFailure, progress } from "./sources";
 
 export type OnboardingDeps = {
   store: ProfileStore;
   onboarding: OnboardingStore;
   sources: SourcesStore;
+  schedules: ScheduleStore;
   normalizeGoal: (input: GoalPromptInput) => Promise<StructuredResult<NormalizedGoal>>;
   now: () => string;
 };
@@ -20,7 +23,12 @@ export type OnboardingDeps = {
 type GoalView = Omit<StoredGoal, "source" | "confirmed">;
 
 /** Onboarding progress as the web app sees it: the step (ONB-04) and the goal to review. */
-export async function onboardingView(sources: SourcesStore, userId: string, draft: Draft | null) {
+export async function onboardingView(
+  deps: Pick<OnboardingDeps, "sources" | "schedules" | "now">,
+  userId: string,
+  draft: Draft | null,
+  tz: string,
+) {
   if (draft === null) return null;
   let goal: GoalView | null = null;
   let step = "goal";
@@ -28,8 +36,14 @@ export async function onboardingView(sources: SourcesStore, userId: string, draf
     const { source: _source, confirmed, ...rest } = draft.goal;
     goal = rest;
     const playbook = getPlaybook(draft.playbookSlug, draft.playbookVersion);
-    if (confirmed && playbook !== undefined)
-      step = progress(draft, playbook, await sources.getSources(userId, draft.id)).step;
+    if (confirmed && playbook !== undefined) {
+      const [sources, schedule] = await Promise.all([
+        deps.sources.getSources(userId, draft.id),
+        deps.schedules.getSchedule(userId, draft.id),
+      ]);
+      const assessment = assessDraft(goal.deadline, schedule, { now: deps.now(), tz });
+      step = progress(draft, playbook, sources, accepted(assessment)).step;
+    }
   }
   return {
     contractId: draft.id,
@@ -70,7 +84,8 @@ export function onboardingRoutes(deps: OnboardingDeps) {
       if (await deps.store.hasActiveContract(userId))
         return c.json({ error: "CONTRACT_ACTIVE" }, 409);
       const draft = await deps.onboarding.startDraft(userId, playbook.slug, playbook.version);
-      return c.json({ onboarding: await onboardingView(deps.sources, userId, draft) });
+      const tz = (await deps.store.getProfile(userId))?.timezone ?? "UTC";
+      return c.json({ onboarding: await onboardingView(deps, userId, draft, tz) });
     })
     .post("/goal", async (c) => {
       const body = GoalBody.safeParse(await c.req.json().catch(() => undefined));

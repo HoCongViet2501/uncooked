@@ -10,6 +10,7 @@ import { newOwnershipCode, randomUnit } from "./code";
 import { parseEnv } from "./env";
 import { readPdf } from "./pdf";
 import { supabasePlacementStore } from "./placement-store";
+import { supabaseScheduleStore } from "./schedule-store";
 import { supabaseGithubUsername, supabaseSourcesStore } from "./sources-store";
 import {
   serviceClient,
@@ -41,6 +42,7 @@ export default {
       onboarding: supabaseOnboardingStore(db),
       sources: supabaseSourcesStore(db),
       placements: supabasePlacementStore(db),
+      schedules: supabaseScheduleStore(db),
       ...createAi(env),
       leetcodeProfile: (username) => fetchLeetcodeProfile(username),
       leetcodeStats: (username) => fetchLeetcodeStats(username),
