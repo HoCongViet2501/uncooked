@@ -615,6 +615,9 @@ isOneToOne: false
 "load_silent":
 { Args: { "p_abandon_since": string,"p_gap_since": string,"p_limit": number,"p_missed": number,"p_now": string }; Returns: Json
                            },
+"load_terms":
+{ Args: { "p_now": string,"p_user_id": string }; Returns: Json
+                           },
 "load_work":
 { Args: { "p_user_id": string }; Returns: Json
                            },
@@ -640,6 +643,9 @@ isOneToOne: false
 { Args: { "p_blocks": Json,"p_contract_id": string,"p_user_id": string,"p_windows": Json }; Returns: boolean
                            },
 "save_settlement":
+{ Args: { "p_contract_id": string,"p_patch": Json,"p_revision": number }; Returns: boolean
+                           },
+"save_terms":
 { Args: { "p_contract_id": string,"p_patch": Json,"p_revision": number }; Returns: boolean
                            },
 "save_unlock":
