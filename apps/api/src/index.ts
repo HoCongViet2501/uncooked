@@ -17,8 +17,11 @@ import { type Env, parseEnv } from "./env";
 import { supabaseDeviceStore } from "./extension/device-store";
 import { supabaseLockStore } from "./extension/lock-store";
 import { supabaseEngineStore } from "./jobs/engine-store";
+import { runHourly } from "./jobs/hourly";
+import { recordLateStarts } from "./jobs/late-start";
 import { refreshPools } from "./jobs/refresh-pools";
 import { runTick } from "./jobs/run";
+import { supabaseWatchStore } from "./jobs/watch-store";
 import { readPdf } from "./pdf";
 import { supabasePlacementStore } from "./placement-store";
 import { supabaseScheduleStore } from "./schedule-store";
@@ -38,6 +41,7 @@ import { supabaseWorkStore } from "./work/work-store";
 /** The crons of wrangler.toml besides the five-minute planner. */
 const DAILY_CRON = "15 19 * * *";
 const GRADING_CRON = "2-57/5 * * * *";
+const HOURLY_CRON = "7 * * * *";
 const now = () => new Date().toISOString();
 // Ids and counts only: no user text and no secrets in the logs.
 const log = (message: string, info: Record<string, unknown>) => console.info(message, info);
@@ -66,8 +70,15 @@ export default {
   async scheduled(controller: ScheduledController, bindings: unknown): Promise<void> {
     const env = parseEnv(bindings);
     const db = serviceClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY);
+    const watch = { store: supabaseWatchStore(db, log), now, emit, log };
     if (controller.cron === GRADING_CRON) {
+      // First, because grading can take minutes and a late start is only due for a while.
+      await recordLateStarts(watch);
       await sweepGrading(workDeps(env, db));
+      return;
+    }
+    if (controller.cron === HOURLY_CRON) {
+      await runHourly(watch);
       return;
     }
     const store = supabaseEngineStore(db);

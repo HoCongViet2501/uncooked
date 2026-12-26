@@ -3,7 +3,8 @@ main = "src/index.ts"
 compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
 
-# Settle, guard and plan every five minutes; finish open grading two minutes later (src/index.ts);
-# refresh the shared pools once a day (02:15 in Vietnam).
+# Settle, guard and plan every five minutes; two minutes later late starts, and finish open grading
+# (src/index.ts); due changes and silent browsers every hour; refresh the shared pools once a day
+# (02:15 in Vietnam). The free plan has five triggers per account.
 [triggers]
-crons = ["*/5 * * * *", "2-57/5 * * * *", "15 19 * * *"]
+crons = ["*/5 * * * *", "2-57/5 * * * *", "7 * * * *", "15 19 * * *"]

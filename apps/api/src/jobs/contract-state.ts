@@ -21,6 +21,9 @@ export const instant = z.string().transform((s, ctx) => {
 const localTime = z.string().regex(/^\d\d:\d\d$/) as unknown as z.ZodType<ScheduleWindow["start"]>;
 const weekday = z.number().int().min(1).max(7) as unknown as z.ZodType<Weekday>;
 
+/** Hours of a weekday. */
+export const Span = z.object({ weekday, start: localTime, end: localTime });
+
 export const Day = z.object({
   date: z.string(),
   tz: z.string(),
@@ -66,7 +69,7 @@ export const Contract = z.object({
       whitelist: z.array(z.string()),
     })
     .nullable(),
-  schedule: z.array(z.object({ id: z.string(), weekday, start: localTime, end: localTime })),
+  schedule: z.array(Span.extend({ id: z.string() })),
   // Written only by the API from core's own output, so the ops are not checked again here.
   changes: z.array(
     z.object({

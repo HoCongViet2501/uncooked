@@ -10,7 +10,7 @@ Short log of decisions: date, decision, reason. Newest first.
 | `applied_at` only marks a change; the signed terms are never rewritten (`JOB-01`) | Core derives the terms in force from both (`CHG-11`). Rewriting would lose what was signed |
 | The feasibility check after a change reuses the estimate of the onboarding (`JOB-02`) | No AI call, and nobody can retry until the number suits (`ONB-12`) |
 | Nobody is abandoned while the contract has no day that contains now (`JOB-03`) | After an outage of three days every heartbeat is old, and the first day of it may have two planned windows. The days are settled one per five minutes, so browsers get time to sync first |
-| `late_start` is written by the five-minute cron, not by the hourly one (`JOB-05`) | A window can be 30 minutes long; the violation is due only between minute 30 and its end |
+| `late_start` is written by the grading cron, every five minutes, not by the hourly one (`JOB-05`) | The violation is due only from minute 30 to the end of the window, which may be minutes later. The planner cron has no subrequests left: a test counted 51 of 50 |
 | The outbox holds email only (`JOB-06`). Notices on the device come from the snapshot (`SIG-07`) | Two sources for one notice would show it twice |
 | The filter is in the database function that adds a row; sending in M14 filters again | A contract can end between the two |
 | A fourth cron trigger, `7 * * * *` | The account has five. Minute 7 is also a minute of the grading cron, which runs as an invocation of its own |
