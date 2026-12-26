@@ -2,6 +2,22 @@
 
 Short log of decisions: date, decision, reason. Newest first.
 
+## 2026-12-26 — M6b sources and roadmap
+
+| Decision | Reason |
+|---|---|
+| The AI's goal is a proposal; the user reviews, edits and confirms it (`ONB-03`, user decision) | Flash-Lite misread "8/10 điểm" as "8/10 chương" in the M6a manual run; every later step builds on the goal |
+| Placement (step 4) moves to its own PR, M6c | Step 3 alone adds connections, uploads, two prompts and a page; one reviewable PR each |
+| The roadmap prompt returns phases with a length in weeks; core lays them out to exactly `ceil(days / 7)` weeks (`ONB-05`) | A 2-year goal has 104 weeks, too much output for one interactive call, and week arithmetic belongs in core |
+| Outline chapter ids are assigned by code; the roadmap may only reference ids from the outlines; page ranges outside the document are dropped | Architecture rule 4 |
+| LeetCode ownership: a random code in About Me, read with the raw GraphQL query (S1); no `leetcode-query` yet | One small query; the library is for the problem list in M8 |
+| GitHub: Supabase `linkIdentity` in the web app, then the API reads the identity from the auth user; the learning-log repo must be public | The username comes from Supabase, never from the client; no GitHub token is stored |
+| HTTP clients for LeetCode and GitHub live in `packages/verifiers` with an injected `fetch` | M9 verifiers use the same clients |
+| Materials: PDF only, 10 MB, 600 pages, 5 per draft; the AI sees a condensed text (first pages in full, then the start of every page) of at most 60,000 characters | Worker memory (128 MB) and prompt size; tables of contents are at the front |
+| The Vietnamese check takes a minimum share of marked fields; outlines and roadmaps use 50% | Lists legitimately contain English terms ("Binary search tree"); one such field failed the whole output |
+| Outlines keep the document's language; the check applies only if the document reads as Vietnamese | English textbooks are normal for Vietnamese users |
+| Dependency: `unpdf` 3 in `apps/api` | Chosen for M6 (2026-12-25) |
+
 ## 2026-12-25 — M6a review fixes
 
 | Decision | Reason |

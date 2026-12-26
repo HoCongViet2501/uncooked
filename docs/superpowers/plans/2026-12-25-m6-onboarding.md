@@ -100,3 +100,40 @@
 ### Task 7: Hoàn tất M6a
 - [ ] Chép key AI sang `.dev.vars` (không in ra). Chạy thử tay: magic link → setup → chọn `dev-leetcode` → mục tiêu mơ hồ (AI hỏi lại) → trả lời → mục tiêu được lưu.
 - [ ] `pnpm typecheck && pnpm lint && pnpm test && pnpm db:test`. Reviewer độc lập, sửa lỗi, PR, CI.
+
+---
+
+## M6b — Xác nhận mục tiêu và bước 3 (nguồn, lộ trình)
+
+Chốt ngày 26/12/2026: thêm bước user xem và sửa mục tiêu; placement tách sang M6c. Luật: `ONB-03` đến `ONB-06`. Các quyết định khác nằm trong `decisions.md` cùng ngày.
+
+### Review Focus (M6b)
+
+1. **Đụng dữ liệu của user khác** qua `materials/:id`. Kỳ vọng 404, vì mọi truy vấn lọc theo `user_id` và hợp đồng nháp.
+2. **AI trả `chapterIds` lạ hoặc trang ngoài tài liệu.** Kỳ vọng không bao giờ ghi vào DB.
+3. **PDF hỏng, có mật khẩu, scan không có chữ, quá nhiều trang.** Kỳ vọng mã lỗi riêng, không 500, user xóa được tài liệu.
+4. **LeetCode hoặc GitHub không trả lời.** Kỳ vọng 503 riêng, không đổi trạng thái xác minh.
+5. **Mục tiêu đổi trong lúc AI đang dựng lộ trình.** Kỳ vọng `DRAFT_CHANGED`, không ghi lộ trình của mục tiêu cũ.
+
+### Task 8: Core và config
+- [ ] `confirmGoal`, `missingSources`, `onboardingStep`, `roadmapWeekCount`, `layoutRoadmap`, `ownershipProven` (test `ONB-03`–`ONB-06`, hai múi giờ). `MATERIAL_LIMITS`, `EXTERNAL_API_TIMEOUT_MS`, `AI_DOCUMENT_*`. `sourceNeeds(playbook)` và `Hostname` trong `packages/playbooks`.
+
+### Task 9: `packages/verifiers` và `packages/ai`
+- [ ] `fetchLeetcodeProfile`, `fetchPublicRepo` (fetch tiêm vào; không tìm thấy trả `null`, lỗi mạng hoặc sai schema ném `ExternalApiError`).
+- [ ] `looksVietnamese(value, minShare)`; prompt `material-outline@1` (`condensePages`, `toOutline`), `roadmap@1` (`roadmapSchema(totalWeeks, chapterIds)`).
+
+### Task 10: DB
+- [ ] pgTAP RED rồi migration: cột mới của `connections`, `materials`, `roadmap_weeks`; giới hạn bucket `materials` (PDF, 10 MB). Sinh type.
+
+### Task 11: API
+- [ ] `PUT /onboarding/goal`; router nguồn (`GET /sources`, connections, materials, roadmap); `GET /me` trả `step` theo `ONB-04`. Đọc PDF bằng `unpdf` (test bằng PDF thật cỡ nhỏ).
+
+### Task 12: Web
+- [ ] Màn xem và sửa mục tiêu; `/onboarding/sources` (kết nối, tài liệu, lộ trình). `linkIdentity` và cấu hình Supabase (`enable_manual_linking`, redirect).
+
+### Task 13: Hoàn tất M6b
+- [ ] Chạy thử tay với Supabase local và AI thật; toàn bộ test; reviewer độc lập; PR; CI.
+
+## M6c — Bước 4 (bài kiểm tra đầu vào)
+
+Lập kế hoạch chi tiết khi M6b xong.

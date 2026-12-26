@@ -1,12 +1,17 @@
 # Uncooked — Rules spec
 
-> Nguồn sự thật cho `packages/core`. Phiên bản: **v3.4** · 25/12/2026
+> Nguồn sự thật cho `packages/core`. Phiên bản: **v3.5** · 26/12/2026
 
 **Cách dùng**
 
 - Mỗi luật có một ID (ví dụ `SETTLE-02`). **Mỗi ID phải có ít nhất một test, và tên test bắt đầu bằng ID đó.**
 - Khi code và spec lệch nhau: sửa spec trước (và ghi lý do vào `docs/decisions.md`), rồi mới sửa code.
 - Ví dụ trong file dùng múi giờ `Asia/Ho_Chi_Minh` (UTC+7, không có giờ mùa hè), trừ khi ghi khác.
+
+### Thay đổi ở v3.5
+
+- `ONB-03`: mục tiêu do AI chuẩn hóa chỉ là đề xuất; user xem, sửa và xác nhận thì mới được dùng.
+- `ONB-04` đến `ONB-06`: thứ tự các bước onboarding, điều kiện xong bước nguồn, số tuần của lộ trình, xác minh chủ tài khoản.
 
 ### Thay đổi ở v3.4
 
@@ -602,3 +607,7 @@ Mục tiêu do AI chuẩn hóa (plan §7 bước 2) có dạng `{statement, metr
 |---|---|---|---|
 | ONB-01 | Mục tiêu có deadline D | Nhận mục tiêu | D trước `hôm nay + GOAL_MIN_DAYS`: `DEADLINE_TOO_SOON`. D sau `hôm nay + GOAL_MAX_DAYS`: `DEADLINE_TOO_FAR`. Hai biên đều hợp lệ |
 | ONB-02 | AI còn câu hỏi (`questions` không rỗng) | Nhận mục tiêu | Chưa nhận: `GOAL_NEEDS_ANSWERS`. User được trả lời và gửi lại tối đa `GOAL_CLARIFY_ROUNDS` lần. Nếu AI vẫn hỏi sau lần trả lời cuối (không còn lượt) thì trả `CLARIFY_LIMIT` ngay thay vì hiện câu hỏi không trả lời được; user viết lại mục tiêu |
+| ONB-03 | AI trả mục tiêu hợp lệ (`ONB-01`, `ONB-02`) | Lưu, sửa, xác nhận | AI trả về: lưu ở dạng đề xuất (chưa xác nhận). User được sửa mọi field rồi xác nhận; bản xác nhận phải qua lại `ONB-01`, và `statement`, `metric`, `target` không được rỗng (`GOAL_INCOMPLETE`). Chưa xác nhận thì các bước sau từ chối `GOAL_NOT_CONFIRMED`. Mỗi lần lưu hoặc xác nhận mục tiêu, lộ trình cũ bị xóa |
+| ONB-04 | Hợp đồng nháp | Tính bước hiện tại | Thứ tự `goal` → `sources` → `placement`. Xong `sources` khi: mọi connection playbook cần đã xác minh (playbook có `github_commit` thì phải chọn thêm repo); playbook có task nguồn `user_materials` thì có ít nhất 1 tài liệu đã trích dàn ý; đã có lộ trình. Dựng lộ trình khi còn thiếu nguồn: `SOURCES_INCOMPLETE` |
+| ONB-05 | Mục tiêu đã xác nhận với deadline D | Dựng lộ trình | Số tuần = `ceil((D − hôm nay) / 7)`. AI trả các giai đoạn có số tuần; core chia lại cho tổng đúng bằng số tuần, mỗi giai đoạn ít nhất 1 tuần. Nhiều giai đoạn hơn số tuần, hoặc không có giai đoạn nào: `INVALID_PHASES` |
+| ONB-06 | User khai báo tài khoản LeetCode | Xác minh | Chỉ `verified` khi `aboutMe` của profile chứa mã ngẫu nhiên do server cấp (không phân biệt hoa thường); không thì `CODE_NOT_FOUND`. Khai báo username khác thì mất trạng thái đã xác minh và nhận mã mới |
