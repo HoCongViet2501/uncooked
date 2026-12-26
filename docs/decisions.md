@@ -2,6 +2,19 @@
 
 Short log of decisions: date, decision, reason. Newest first.
 
+## 2026-12-26 — M7a schedule and feasibility
+
+| Decision | Reason |
+|---|---|
+| M7 is two PRs: M7a (steps 5 and 6: schedule, feasibility) and M7b (steps 7 and 8: blocking, signing) | Same split as M6; each is reviewable alone |
+| The AI estimates the hours once per placement result and never sees the schedule or the deadline (`ONB-12`) | A new estimate per save would let the user retry until a low number comes up; knowing the committed hours would pull the estimate towards them |
+| The estimate is a column on the placement row (`assessments.estimate`) | Goal, material and account changes already delete that row, so a stale estimate cannot survive, and writing it fails if the row is gone |
+| The deadline can be moved later on the schedule page without losing the roadmap, placement or estimate (`ONB-13`) | Plan §7 step 6 tells the user to move the deadline when hours are short; confirming the goal again would make them redo the test |
+| Protected hours may cross midnight and are split in core | Sleep is the main example of protected time, and it crosses midnight |
+| `tasksPerHour` is the playbook's default; it is shown but not editable in onboarding | The user commits hours; the playbook knows how long its tasks take |
+| No question about distracting devices (plan §7 step 5) | Phase 1 blocks only Chrome on a computer and nothing would use the answer; the page says so instead |
+| Schedule and deadline are written by SQL functions that only store data | Several tables change together; rules stay in core |
+
 ## 2026-12-26 — AI chains and blocked study sites (user decisions)
 
 | Decision | Reason |
