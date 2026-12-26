@@ -203,6 +203,16 @@ describe("apply-changes", () => {
     expect(all.committedHours - feasibility.committedHours).toBeCloseTo(24);
   });
 
+  it("JOB-02: counts from tomorrow in the zone of the user", async () => {
+    now = "2026-12-08T17:07:00.000Z"; // already the 9th in Vietnam
+    raw.due = [due()];
+    await runHourly(deps);
+    // 112 days without Tuesdays, 1.5 hours each, less 2 rest days in 30.
+    expect(called("saveChanges")[0]?.[4]).toMatchObject({
+      committedHours: expect.closeTo(144 - 11.2),
+    });
+  });
+
   it("JOB-02: too few hours are stored, never refused; without an estimate there is no result", async () => {
     raw.due = [due({ estimate: { minHours: 4000, maxHours: 5000 } })];
     await runHourly(deps);

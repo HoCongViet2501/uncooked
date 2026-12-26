@@ -72,6 +72,13 @@ for (const tz of ["Asia/Ho_Chi_Minh", "America/New_York"]) {
       expect(watchContract(state(), { lastHeartbeatAt: last, days }, now).state).toEqual(state());
     });
 
+    it("JOB-03: the day of today may still wait for its plan", () => {
+      const last = addHours(start(mon), -1);
+      const days = [day(mon), day(tue), day(wed), day(thu, null)];
+      const out = watchContract(state(), { lastHeartbeatAt: last, days }, addHours(last, 72));
+      expect(out.state.contract.status).toBe("abandoned");
+    });
+
     it("JOB-07: nothing for a contract that is over", () => {
       const last = addHours(start(mon), -1);
       const over = state({ status: "terminated" });

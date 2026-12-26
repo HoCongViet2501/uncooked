@@ -317,10 +317,14 @@ Chia làm **M7a** (bước 5 và 6) và **M7b** (bước 7 và 8), mỗi phần 
 
 **Tách làm hai PR:** M13a (job và hàng đợi) và M13b (endpoint và trang web).
 
-- [ ] Nối phần quyết toán của `rollover-day` với core (`SETTLE-*`, `BANK-*`, `STREAK-*`); các job `apply-changes`, `heartbeat-watchdog`; tất cả idempotent
-- [ ] Outbox `notifications` và bộ lọc thông báo (`EXIT-04`, `EXIT-06`)
+- [x] Nối phần quyết toán của `rollover-day` với core (`SETTLE-*`, `BANK-*`, `STREAK-*`); các job `apply-changes`, `heartbeat-watchdog`; tất cả idempotent
+- [x] Outbox `notifications` và bộ lọc thông báo (`EXIT-04`, `EXIT-06`)
 - [ ] Endpoint mở khẩn cấp, ngày nghỉ, ngày ốm, phiên nhốt, sửa hợp đồng, đổi múi giờ
 - [ ] UI tương ứng trên web
+
+**Kết quả M13a (27/12/2026):** luật `JOB-01` đến `JOB-07` (rules-spec v3.14). Giả lập 13 ngày với store và DB thật ở hai múi giờ (có ngày đổi giờ mùa hè), mỗi job chạy hai bản cùng lúc: nợ, hai lần phá sản, streak, thay đổi hợp đồng, mất tín hiệu, bỏ cuộc với đúng một email chờ gửi.
+
+**Ghi chú cho milestone sau:** M14 gửi các dòng `pending` trong `notifications` và lọc lại lúc gửi. Cron 5 phút đã dùng hết subrequest, việc mới phải vào cron mỗi giờ (`7 * * * *`) hoặc cron chấm bài.
 
 ---
 

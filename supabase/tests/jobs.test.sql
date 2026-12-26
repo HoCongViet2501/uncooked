@@ -47,6 +47,7 @@ select is(pg_temp.save(0), true, 'JOB-01: stored');
 select is(pg_temp.save(0), false, 'and it is a new revision');
 select results_eq($$ select right(id::text, 2), applied_at, feasibility ->> 'verdict' from public.contract_changes where id::text like '30000000-%' and applied_at > '2040-01-03Z' $$,
   $$ values ('a1', '2040-01-04T17:07Z'::timestamptz, 'ok') $$, 'JOB-01, JOB-02: only the change of this contract');
+select is_empty($$ select pg_temp.changes('2040-01-04T17:10Z') $$, 'JOB-01: a cancelled change, or one that is marked, is not due');
 select is(public.save_changes(pg_temp.c('f1'), 1, '{30000000-0000-0000-0000-0000000000a1}', '2040-01-04T18:07Z', null), true, 'marking it again');
 select is((select applied_at from public.contract_changes where id = '30000000-0000-0000-0000-0000000000a1'), '2040-01-04T17:07Z', 'changes nothing');
 select is(public.save_changes(pg_temp.c('f3'), 0, '{30000000-0000-0000-0000-0000000000a5}', '2040-01-04T17:07Z', null), false, 'JOB-07: never for an ended contract');
@@ -91,6 +92,11 @@ select is(pg_temp.abandon('f1', 1, '2040-01-03T14:30Z'), false, 'JOB-04: refused
 select is(pg_temp.abandon('f1', 2, '2040-01-02T12:00Z'), false, 'JOB-04: refused if a heartbeat came meanwhile');
 select is(pg_temp.abandon('f1', 2, null), false, 'also if it was the first one');
 select is((select count(*)::int from public.discipline_records where user_id = pg_temp.u('f1')), 0, 'and nothing was written');
+savepoint warned;
+update public.contracts set last_warning_sent_at = '2040-01-05T00:00Z' where id = pg_temp.c('f1');
+select is(pg_temp.abandon('f1', 2, '2040-01-03T14:30Z'), false, 'EXIT-03: not if the last warning was given');
+rollback to savepoint warned;
+select is(pg_temp.abandon('f3', 0, '2040-01-02T12:00Z'), false, 'JOB-07: never a contract that ended another way');
 select is(pg_temp.abandon('f1', 2, '2040-01-03T14:30Z'), true, 'JOB-04: given up');
 select is(pg_temp.abandon('f1', 3, '2040-01-03T14:30Z'), false, 'JOB-07: once');
 select results_eq($$ select c.status::text, c.last_warning_sent_at, r.kind::text, r.at, n.kind, n.status::text
@@ -122,6 +128,8 @@ select is((select jsonb_array_length(x -> 'sessions') from pg_temp.late('2040-01
 update public.sessions set started_at = '2040-01-05T13:29Z' where user_id = pg_temp.u('f2');
 select is_empty($$ select pg_temp.late('2040-01-05T13:35Z') $$, 'JOB-05: one in time does');
 rollback to savepoint before;
+insert into public.violations (user_id, kind, window_date, window_id, at) values (pg_temp.u('f2'), 'late_start', '2040-01-04', '20000000-0000-0000-0000-0000000000f1', '2040-01-04T13:30Z');
+select is((select count(*)::int from pg_temp.late('2040-01-05T13:35Z')), 1, 'JOB-05: the same window of another day is another one');
 insert into public.violations (user_id, kind, window_date, window_id, at) values (pg_temp.u('f2'), 'late_start', '2040-01-05', '20000000-0000-0000-0000-0000000000f1', '2040-01-05T13:30Z');
 select is_empty($$ select pg_temp.late('2040-01-05T13:35Z') $$, 'JOB-05: once per window');
 rollback to savepoint before;
