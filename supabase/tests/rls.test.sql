@@ -69,7 +69,7 @@ insert into readable
 select table_name, case when table_name = 'profiles' then 'id' else 'user_id' end
 from information_schema.columns
 where table_schema = 'public' and column_name in ('user_id', 'id')
-  and table_name not in ('quizzes', 'assessments')
+  and table_name not in ('quizzes', 'assessments', 'device_usage')
   and (column_name = 'user_id' or table_name = 'profiles');
 grant select on readable to authenticated, anon;
 
@@ -98,6 +98,9 @@ select throws_ok($$ update public.profiles set timezone = 'UTC' where id = '0000
 -- Quiz answers and placement items never reach a client, not even the owner's (rule 6).
 select throws_ok($$ select * from public.quizzes $$, '42501', null, 'quizzes are not readable by clients');
 select throws_ok($$ select * from public.assessments $$, '42501', null, 'assessments are not readable by clients');
+select throws_ok($$ select * from public.device_usage $$, '42501', null, 'device_usage is not readable by clients');
+select throws_ok($$ select token_hash from public.devices $$, '42501', null, 'EXT-01: the hash of a device token is not readable by clients');
+select throws_ok($$ select uninstall_token_hash from public.devices $$, '42501', null, 'the hash of an uninstall token is not readable by clients');
 
 -- Storage: own folder only, no direct upload (Q3).
 select is((select count(*)::int from storage.objects where bucket_id in ('materials', 'submissions')
