@@ -30,8 +30,10 @@ begin
       jsonb_build_object('sub', u.id::text, 'email', u.email, 'email_verified', true),
       'email', now(), now(), now());
 
-    insert into public.profiles (id, display_name, timezone, age_confirmed)
-    values (u.id, split_part(u.email, '@', 1), tz, true);
+    -- The sign-up trigger created the profile; complete it as the setup page would.
+    update public.profiles
+    set display_name = split_part(u.email, '@', 1), timezone = tz, age_confirmed = true
+    where id = u.id;
 
     insert into public.contracts (id, user_id, playbook_slug, playbook_version, goal, level, deadline,
       commitment_sentence, tasks_per_hour, budget_min, block_mode, status, signed_at)

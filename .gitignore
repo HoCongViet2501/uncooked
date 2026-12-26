@@ -27,3 +27,4 @@ supabase/.temp/
 
 # Build output
 .wxt/
+.playwright-mcp/

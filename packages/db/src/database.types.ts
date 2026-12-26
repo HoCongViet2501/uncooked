@@ -261,14 +261,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "age_confirmed": boolean,"created_at": string,"display_name": string | null,"id": string,"timezone": string
+                    "age_confirmed": boolean,"created_at": string,"display_name": string | null,"id": string,"locale": Database["public"]['Enums']["locale"],"timezone": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "age_confirmed"?: boolean,"created_at"?: string,"display_name"?: string | null,"id": string,"timezone": string
+                    "age_confirmed"?: boolean,"created_at"?: string,"display_name"?: string | null,"id": string,"locale"?: Database["public"]['Enums']["locale"],"timezone": string
                   }
                   Update: {
-                    "age_confirmed"?: boolean,"created_at"?: string,"display_name"?: string | null,"id"?: string,"timezone"?: string
+                    "age_confirmed"?: boolean,"created_at"?: string,"display_name"?: string | null,"id"?: string,"locale"?: Database["public"]['Enums']["locale"],"timezone"?: string
                   }
                   Relationships: [
                     
@@ -524,7 +524,7 @@ isOneToOne: false
             [_ in never]: never
           }
           Enums: {
-            "appeal_result": "won"|"lost","block_mode": "blacklist"|"whitelist","cancel_reason": "sick"|"bankrupt"|"appeal","change_group": "schedule"|"blocking","change_kind": "tighten"|"relax","connection_provider": "leetcode"|"github"|"codeforces","contract_status": "draft"|"active"|"terminated"|"abandoned","device_kind": "extension","difficulty": "easy"|"medium"|"hard","discipline_kind": "bankruptcy"|"emergency_unlock"|"abandoned"|"sick_day","ledger_reason": "unfinished"|"failed"|"paid"|"bankrupt"|"appeal","lockdown_kind": "bankrupt"|"voluntary","notification_status": "pending"|"sent"|"failed"|"suppressed","rest_kind": "planned"|"sick","rest_status": "approved"|"cancelled","task_status": "scheduled"|"active"|"submitted"|"passed"|"failed"|"cancelled","unlock_kind": "emergency","unlock_status": "pending"|"granted"|"expired","verdict": "pass"|"fail","violation_kind": "off_task"|"late_start"|"heartbeat_gap"
+            "appeal_result": "won"|"lost","block_mode": "blacklist"|"whitelist","cancel_reason": "sick"|"bankrupt"|"appeal","change_group": "schedule"|"blocking","change_kind": "tighten"|"relax","connection_provider": "leetcode"|"github"|"codeforces","contract_status": "draft"|"active"|"terminated"|"abandoned","device_kind": "extension","difficulty": "easy"|"medium"|"hard","discipline_kind": "bankruptcy"|"emergency_unlock"|"abandoned"|"sick_day","ledger_reason": "unfinished"|"failed"|"paid"|"bankrupt"|"appeal","locale": "vi"|"en","lockdown_kind": "bankrupt"|"voluntary","notification_status": "pending"|"sent"|"failed"|"suppressed","rest_kind": "planned"|"sick","rest_status": "approved"|"cancelled","task_status": "scheduled"|"active"|"submitted"|"passed"|"failed"|"cancelled","unlock_kind": "emergency","unlock_status": "pending"|"granted"|"expired","verdict": "pass"|"fail","violation_kind": "off_task"|"late_start"|"heartbeat_gap"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -644,7 +644,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "appeal_result": ["won", "lost"],"block_mode": ["blacklist", "whitelist"],"cancel_reason": ["sick", "bankrupt", "appeal"],"change_group": ["schedule", "blocking"],"change_kind": ["tighten", "relax"],"connection_provider": ["leetcode", "github", "codeforces"],"contract_status": ["draft", "active", "terminated", "abandoned"],"device_kind": ["extension"],"difficulty": ["easy", "medium", "hard"],"discipline_kind": ["bankruptcy", "emergency_unlock", "abandoned", "sick_day"],"ledger_reason": ["unfinished", "failed", "paid", "bankrupt", "appeal"],"lockdown_kind": ["bankrupt", "voluntary"],"notification_status": ["pending", "sent", "failed", "suppressed"],"rest_kind": ["planned", "sick"],"rest_status": ["approved", "cancelled"],"task_status": ["scheduled", "active", "submitted", "passed", "failed", "cancelled"],"unlock_kind": ["emergency"],"unlock_status": ["pending", "granted", "expired"],"verdict": ["pass", "fail"],"violation_kind": ["off_task", "late_start", "heartbeat_gap"]
+            "appeal_result": ["won", "lost"],"block_mode": ["blacklist", "whitelist"],"cancel_reason": ["sick", "bankrupt", "appeal"],"change_group": ["schedule", "blocking"],"change_kind": ["tighten", "relax"],"connection_provider": ["leetcode", "github", "codeforces"],"contract_status": ["draft", "active", "terminated", "abandoned"],"device_kind": ["extension"],"difficulty": ["easy", "medium", "hard"],"discipline_kind": ["bankruptcy", "emergency_unlock", "abandoned", "sick_day"],"ledger_reason": ["unfinished", "failed", "paid", "bankrupt", "appeal"],"locale": ["vi", "en"],"lockdown_kind": ["bankrupt", "voluntary"],"notification_status": ["pending", "sent", "failed", "suppressed"],"rest_kind": ["planned", "sick"],"rest_status": ["approved", "cancelled"],"task_status": ["scheduled", "active", "submitted", "passed", "failed", "cancelled"],"unlock_kind": ["emergency"],"unlock_status": ["pending", "granted", "expired"],"verdict": ["pass", "fail"],"violation_kind": ["off_task", "late_start", "heartbeat_gap"]
           }
         }
 } as const

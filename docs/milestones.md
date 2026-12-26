@@ -143,10 +143,23 @@ Xong thì chạy typecheck, lint, test, đánh dấu checklist của M<x> và t�
 
 **Phụ thuộc:** M4
 
-- [ ] Supabase Auth: magic link email, GitHub, Google
-- [ ] Layout web, routing, trạng thái đăng nhập
-- [ ] i18n vi/en (key dùng chung với `packages/voice`); mặc định vi
-- [ ] Xác nhận đủ 18 tuổi; hồ sơ tự nhận múi giờ (cho sửa)
+- [x] Supabase Auth: magic link email (GitHub, Google: code và cấu hình sẵn, chờ OAuth app, xem ghi chú)
+- [x] Layout web, routing, trạng thái đăng nhập
+- [x] i18n vi/en (key dùng chung với `packages/voice`); mặc định vi
+- [x] Xác nhận đủ 18 tuổi; hồ sơ tự nhận múi giờ (cho sửa)
+
+**Ghi chú (kết quả M5):** luật `PROF-01/02` (rules-spec v3.3); hồ sơ tạo bằng trigger trong schema `private`; API `GET /me`, `PUT /me/profile`; web có `/`, `/login`, `/setup`, `/app`. Đã chạy thử trọn luồng magic link với Supabase local (email trong Mailpit `http://127.0.0.1:54524`).
+
+**Việc user cần làm để bật GitHub và Google** (code và cấu hình đã có sẵn):
+1. GitHub → Settings → Developer settings → OAuth Apps → New: callback `http://127.0.0.1:54521/auth/v1/callback` (local) và `https://<project>.supabase.co/auth/v1/callback` (cloud).
+2. Google Cloud Console → Credentials → OAuth client ID (Web application): cùng callback như trên.
+3. Local: đặt `SUPABASE_AUTH_EXTERNAL_GITHUB_CLIENT_ID`, `SUPABASE_AUTH_EXTERNAL_GITHUB_SECRET`, `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID`, `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET` trong `supabase/.env` (gitignore), đổi `enabled` thành `true` trong `supabase/config.jsonc`, `pnpm db:stop && pnpm db:start`. Cloud: nhập trong Dashboard → Authentication → Providers.
+4. Web: `VITE_AUTH_PROVIDERS=github,google`.
+
+**Việc phát sinh:**
+- M6: dùng `/setup` làm bước 1 của onboarding; thêm middleware `requireReady` ở API cho mọi route sau cổng vào (PROF-01 phía server).
+- M13: endpoint đổi múi giờ khi có hợp đồng (`TZ-01`).
+- M15: test E2E Playwright cho luồng đăng nhập; xóa file storage khi xóa tài khoản; khi triển khai cloud: bật "Confirm email", whitelist redirect đúng URL `https://<app>/app` (không wildcard), cân nhắc tắt đăng ký bằng mật khẩu (app chỉ dùng magic link/OAuth), SMTP riêng (mặc định chỉ khoảng 2 email/giờ).
 
 ---
 

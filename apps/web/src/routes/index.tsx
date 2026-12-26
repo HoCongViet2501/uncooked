@@ -1,4 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { HomePage } from "../home/HomePage";
+import { useAuth } from "../auth/AuthProvider";
+import { GatePage } from "../pages/GatePage";
 
-export const Route = createFileRoute("/")({ component: HomePage });
+function Gate() {
+  const { session } = useAuth();
+  return <GatePage signedIn={session != null} />;
+}
+
+export const Route = createFileRoute("/")({ component: Gate });

@@ -1,4 +1,5 @@
 export { APP_NAME, APP_TAGLINE, PERSONA_NAME } from "./brand";
+export { DEFAULT_LOCALE, LOCALES, type Locale } from "./i18n";
 export { type LocalTime, RULES, type Rules } from "./rules";
 export { TASK_LIMITS } from "./tasks";
 export { APPEALABLE_VERIFIERS, AUTOMATIC_VERIFIERS, VERIFIER_DEFAULTS } from "./verifiers";
