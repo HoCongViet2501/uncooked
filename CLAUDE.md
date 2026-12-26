@@ -49,6 +49,7 @@ pnpm --filter @repo/core test
 pnpm --filter api dev             # wrangler dev
 pnpm --filter web dev             # vite
 pnpm --filter extension dev       # wxt; Chrome 137+ không tự load extension: load .output/chrome-mv3-dev bằng tay
+pnpm --filter extension e2e        # extension đã build, chạy trong Chromium thật (lần đầu: pnpm --filter extension exec playwright install chromium)
 pnpm db:start | pnpm db:stop       # Supabase local (project uncooked, cổng 545xx; cần Docker)
 pnpm db:reset                     # áp lại migrations + seed (user dev: a@uncooked.local / b@uncooked.local, mật khẩu uncooked-dev)
 pnpm db:test                      # pgTAP: ràng buộc, RLS, seed
@@ -111,6 +112,8 @@ GITHUB_TOKEN=            # tùy chọn, token không có quyền gì, chỉ đ�
 VITE_SUPABASE_URL=
 VITE_SUPABASE_ANON_KEY=
 VITE_API_ORIGIN=
+VITE_APP_ORIGIN=         # extension: origin của web app mà nó nghe
+VITE_EXTENSION_ID=       # web: chỉ cần khi id khác EXTENSION_ID trong packages/config
 APP_ORIGIN=
 EXTENSION_ID=
 ```

@@ -17,6 +17,9 @@ Short log of decisions: date, decision, reason. Newest first.
 | Signing out of the web app leaves the extension connected | The contract still runs. It lets go when the contract ends |
 | The manifest has a fixed public `key`, so the extension id is the same on every machine; the web app reads `VITE_EXTENSION_ID` and falls back to that id | An unpacked extension gets its id from its folder otherwise. The store gives another id later (M15). The key is public by design; the private half was thrown away |
 | `minutes` are kept per device in a table without client access; `usage_daily` only ever grows | Makes repeated and late reports harmless (`EXT-07`), also after a device is removed |
+| Incognito uses the one shared background (`spanning`) | Checked in Chromium 161: sites are locked in incognito windows and open tabs are moved, but Chrome shows its own "blocked" error there instead of our page. The other mode (`split`) would show our page and run a second background, which would count leisure minutes twice |
+| The extension also looks at every new tab address, besides the redirect rules | The rules may not see a page that comes from the back/forward cache or from the site's own service worker |
+| If another user signs in on the web, the extension moves to that user | A browser serves one contract at a time. For the first user it is the same as removing the extension: no more heartbeats, which M12 handles |
 | Dependencies of `apps/extension`: `zod` and the workspace packages. `@playwright/test` for `pnpm --filter extension e2e`, which loads the built extension into Chromium | Playwright is on the list of chosen libraries. Redirect rules cannot be tested without a browser. It is not part of `pnpm test` |
 
 ## 2026-12-27 — M10 review fixes (provisional, taken during the overnight run)
