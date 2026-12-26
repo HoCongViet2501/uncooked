@@ -3,6 +3,7 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { I18nProvider } from "../i18n/I18nProvider";
 import { GoalForm } from "./GoalForm";
+import { GoalReview } from "./GoalReview";
 import { nextGoalRequest } from "./goalFlow";
 import { PlaybookPicker } from "./PlaybookPicker";
 
@@ -27,7 +28,6 @@ describe("onboarding pages", () => {
         examples={["70% medium trước 15/03"]}
         questions={["Ngôn ngữ nào?", "Đã giải bao nhiêu bài?"]}
         error={null}
-        accepted={null}
         onSubmit={sent}
       />,
     );
@@ -39,63 +39,55 @@ describe("onboarding pages", () => {
 
   it("the goal form explains errors in the user's language", () => {
     const soon = render(
-      <GoalForm
-        examples={[]}
-        questions={[]}
-        error="DEADLINE_TOO_SOON"
-        accepted={null}
-        onSubmit={sent}
-      />,
+      <GoalForm examples={[]} questions={[]} error="DEADLINE_TOO_SOON" onSubmit={sent} />,
       "en",
     );
     expect(soon).toContain("at least 7 days");
     const limit = render(
-      <GoalForm
-        examples={[]}
-        questions={[]}
-        error="CLARIFY_LIMIT"
-        accepted={null}
-        onSubmit={sent}
-      />,
+      <GoalForm examples={[]} questions={[]} error="CLARIFY_LIMIT" onSubmit={sent} />,
       "en",
     );
     expect(limit).toContain("3 rounds");
     const down = render(
-      <GoalForm
-        examples={[]}
-        questions={[]}
-        error="AI_UNAVAILABLE"
-        accepted={null}
-        onSubmit={sent}
-      />,
+      <GoalForm examples={[]} questions={[]} error="AI_UNAVAILABLE" onSubmit={sent} />,
     );
     expect(down).toContain("thử lại");
   });
 
-  it("an accepted goal is shown back with its deadline", () => {
-    const html = render(
-      <GoalForm
-        examples={[]}
-        questions={[]}
-        error={null}
-        accepted={{
-          statement: "Sẵn sàng phỏng vấn",
-          metric: "m",
-          target: "70%",
-          deadline: "2027-03-15",
-          assumptions: [],
-        }}
-        onSubmit={sent}
-      />,
-    );
-    expect(html).toContain("Sẵn sàng phỏng vấn");
-    expect(html).toContain("2027-03-15");
+  it("ONB-03: the proposed goal is shown in editable fields before it is confirmed", () => {
+    const goal = {
+      statement: "Thi cuối kỳ",
+      metric: "điểm",
+      target: "8/10 chương",
+      deadline: "2027-03-15",
+      assumptions: ["a", "b"],
+    };
+    const review = (over: object = {}) =>
+      render(
+        <GoalReview
+          goal={goal}
+          confirmed={false}
+          hasRoadmap={false}
+          error={null}
+          onConfirm={noop}
+          onRewrite={() => {}}
+          {...over}
+        />,
+      );
+    const html = review();
+    expect(html).toContain('value="8/10 chương"');
+    expect(html).toContain('value="2027-03-15"');
+    expect(html).toContain("Chốt mục tiêu");
+    expect(html).not.toContain("Giữ nguyên");
+    expect(html).not.toContain("lộ trình hiện tại bị xóa");
+    const again = review({ confirmed: true, hasRoadmap: true, error: "GOAL_INCOMPLETE" });
+    expect(again).toContain("Giữ nguyên");
+    expect(again).toContain("lộ trình hiện tại bị xóa");
+    expect(again).toContain("không được để trống");
   });
 
   it("plan §20: the goal page says the text goes to a free-tier AI provider", () => {
-    const html = render(
-      <GoalForm examples={[]} questions={[]} error={null} accepted={null} onSubmit={sent} />,
-    );
+    const html = render(<GoalForm examples={[]} questions={[]} error={null} onSubmit={sent} />);
     expect(html).toContain("free tier");
   });
 });

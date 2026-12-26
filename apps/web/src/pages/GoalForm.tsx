@@ -4,12 +4,12 @@ import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
 import { Label } from "../components/ui/label";
 import { useI18n } from "../i18n/I18nProvider";
-import type { AcceptedGoal } from "../lib/api";
 
 export type GoalError =
   | "DEADLINE_TOO_SOON"
   | "DEADLINE_TOO_FAR"
   | "INVALID_DEADLINE"
+  | "GOAL_INCOMPLETE"
   | "CLARIFY_LIMIT"
   | "AI_UNAVAILABLE"
   | "UNKNOWN";
@@ -19,7 +19,6 @@ type Props = {
   /** Open questions from the AI for this round (ONB-02). */
   questions: string[];
   error: GoalError | null;
-  accepted: AcceptedGoal | null;
   /** Resolves true when the request went through; answers are kept for a retry otherwise. */
   onSubmit: (text: string, answers: string[]) => Promise<boolean>;
 };
@@ -27,7 +26,7 @@ type Props = {
 const area = "min-h-20 w-full rounded-md border border-neutral-300 bg-white p-2 text-sm";
 
 /** Plan §7 step 2: free text in, a measurable goal out; the AI may ask back (ONB-02). */
-export function GoalForm({ examples, questions, error, accepted, onSubmit }: Props) {
+export function GoalForm({ examples, questions, error, onSubmit }: Props) {
   const { t } = useI18n();
   const [text, setText] = useState("");
   const [answers, setAnswers] = useState<string[]>([]);
@@ -45,24 +44,6 @@ export function GoalForm({ examples, questions, error, accepted, onSubmit }: Pro
     } finally {
       setBusy(false);
     }
-  }
-
-  if (accepted !== null) {
-    return (
-      <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center p-6">
-        <Card className="flex flex-col gap-2">
-          <h1 className="text-xl font-semibold">{t("onboarding.goal.accepted")}</h1>
-          <p className="font-medium">{accepted.statement}</p>
-          <p className="text-sm text-neutral-700">
-            {accepted.metric}: {accepted.target}
-          </p>
-          <p className="text-sm text-neutral-700">
-            {t("onboarding.goal.deadline", { date: accepted.deadline })}
-          </p>
-          <p className="text-sm text-neutral-500">{t("onboarding.goal.next")}</p>
-        </Card>
-      </main>
-    );
   }
 
   return (

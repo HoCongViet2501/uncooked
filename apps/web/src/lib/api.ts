@@ -7,19 +7,20 @@ const Profile = z.object({
   ageConfirmed: z.boolean(),
   locale: z.enum(LOCALES),
 });
-export const AcceptedGoal = z.object({
+export const ReviewedGoal = z.object({
   statement: z.string(),
   metric: z.string(),
   target: z.string(),
   deadline: z.string(),
   assumptions: z.array(z.string()),
 });
-export type AcceptedGoal = z.output<typeof AcceptedGoal>;
+export type ReviewedGoal = z.output<typeof ReviewedGoal>;
 const Onboarding = z.object({
   contractId: z.string(),
   playbookSlug: z.string(),
   step: z.string(),
-  goal: AcceptedGoal.nullable().optional(),
+  goal: ReviewedGoal.nullable(),
+  goalConfirmed: z.boolean(),
 });
 const MeResponse = z.object({
   profile: Profile,
@@ -31,8 +32,61 @@ const ProfileResponse = z.object({ profile: Profile, ready: z.boolean() });
 const StartResponse = z.object({ onboarding: Onboarding });
 const GoalResponse = z.discriminatedUnion("status", [
   z.object({ status: z.literal("questions"), questions: z.array(z.string()) }),
-  z.object({ status: z.literal("accepted"), goal: AcceptedGoal }),
+  z.object({ status: z.literal("review"), goal: ReviewedGoal }),
 ]);
+const Provider = z.enum(["leetcode", "github", "codeforces"]);
+const Sources = z.object({
+  step: z.string(),
+  missing: z.array(z.enum([...Provider.options, "repo", "materials"])),
+  needs: z.object({
+    connections: z.array(Provider),
+    repo: z.boolean(),
+    materials: z.boolean(),
+  }),
+  connections: z.array(
+    z.object({
+      provider: Provider,
+      username: z.string(),
+      verified: z.boolean(),
+      code: z.string().nullable(),
+      repo: z.string().nullable(),
+    }),
+  ),
+  materials: z.array(
+    z.object({
+      id: z.string(),
+      title: z.string(),
+      domains: z.array(z.string()),
+      pageCount: z.number().nullable(),
+      outline: z
+        .object({
+          chapters: z.array(
+            z.object({
+              id: z.string(),
+              title: z.string(),
+              topics: z.array(z.string()),
+              pages: z.tuple([z.number(), z.number()]).nullable(),
+            }),
+          ),
+        })
+        .nullable(),
+    }),
+  ),
+  roadmap: z.array(
+    z.object({
+      weekIndex: z.number(),
+      title: z.string(),
+      items: z.array(z.string()),
+      chapterIds: z.array(z.string()),
+    }),
+  ),
+});
+/** State of onboarding step 3 (ONB-04). */
+export type SourcesView = z.output<typeof Sources>;
+const UploadResponse = z.object({
+  materialId: z.string(),
+  upload: z.object({ path: z.string(), token: z.string() }),
+});
 export type GoalResponse = z.output<typeof GoalResponse>;
 export type MeResponse = z.output<typeof MeResponse>;
 export type ProfileBody = Partial<z.output<typeof Profile>>;
@@ -74,6 +128,8 @@ export function createApiClient(
     }
     return schema.parse(json);
   }
+  const send = <T>(method: string, path: string, schema: z.ZodType<T>, body?: unknown) =>
+    call(path, schema, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
   return {
     getMe: () => call("/me", MeResponse),
     saveProfile: (body: ProfileBody) =>
@@ -88,6 +144,22 @@ export function createApiClient(
       answers: { question: string; answer: string }[];
       round: number;
     }) => call("/onboarding/goal", GoalResponse, { method: "POST", body: JSON.stringify(body) }),
+    confirmGoal: (goal: ReviewedGoal) =>
+      send("PUT", "/onboarding/goal", z.object({ goal: ReviewedGoal }), goal),
+    getSources: () => call("/onboarding/sources", Sources),
+    startLeetcode: (username: string) =>
+      send("POST", "/onboarding/connections/leetcode", Sources, { username }),
+    verifyLeetcode: () => send("POST", "/onboarding/connections/leetcode/verify", Sources),
+    connectGithub: () => send("POST", "/onboarding/connections/github", Sources),
+    saveRepo: (repo: string) =>
+      send("PUT", "/onboarding/connections/github/repo", Sources, { repo }),
+    addMaterial: (body: { title: string; size: number; domains: string[] }) =>
+      send("POST", "/onboarding/materials", UploadResponse, body),
+    outlineMaterial: (id: string) =>
+      send("POST", `/onboarding/materials/${encodeURIComponent(id)}/outline`, Sources),
+    removeMaterial: (id: string) =>
+      send("DELETE", `/onboarding/materials/${encodeURIComponent(id)}`, Sources),
+    buildRoadmap: () => send("POST", "/onboarding/roadmap", Sources),
   };
 }
 export type ApiClient = ReturnType<typeof createApiClient>;

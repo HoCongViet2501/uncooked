@@ -5,6 +5,7 @@ import { useServices } from "../app/services";
 import { useAuth } from "../auth/AuthProvider";
 import { useI18n } from "../i18n/I18nProvider";
 import { PlaybookPicker } from "../pages/PlaybookPicker";
+import { stepPath } from "../pages/sourcesView";
 
 function Pick() {
   const { api } = useServices();
@@ -20,12 +21,17 @@ function Pick() {
         onPick={async (slug) => {
           setFailed(false);
           try {
-            if (me?.onboarding?.playbookSlug !== slug) await api.startOnboarding(slug);
-            await navigate({ to: "/onboarding/goal" });
+            const current = me?.onboarding;
+            if (current?.playbookSlug === slug) await navigate({ to: stepPath(current.step) });
+            else {
+              await api.startOnboarding(slug);
+              // The goal page reads the draft from /me, so load the new one first.
+              await refreshMe();
+              await navigate({ to: "/onboarding/goal" });
+            }
           } catch {
             setFailed(true);
-          } finally {
-            // Always resync: a failed start may still have removed the previous draft.
+            // A failed start may still have removed the previous draft.
             await refreshMe();
           }
         }}
