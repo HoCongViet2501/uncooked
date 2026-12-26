@@ -121,6 +121,14 @@ export {
 } from "./rest";
 export type { Output, Result } from "./result";
 export {
+  assessPlan,
+  checkSchedule,
+  extendDeadline,
+  type PlanAssessment,
+  splitOvernight,
+  stretchRoadmap,
+} from "./schedule-step";
+export {
   combineVerifierResults,
   openSession,
   recordOffTask,

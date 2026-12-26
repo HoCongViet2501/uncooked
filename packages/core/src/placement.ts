@@ -17,7 +17,7 @@ export function checkPlacementStep(
   step: OnboardingStep,
 ): Result<undefined, "SOURCES_INCOMPLETE" | "PLACEMENT_DONE"> {
   if (step === "placement") return ok(undefined);
-  return err(step === "schedule" ? "PLACEMENT_DONE" : "SOURCES_INCOMPLETE");
+  return err(step === "goal" || step === "sources" ? "SOURCES_INCOMPLETE" : "PLACEMENT_DONE");
 }
 
 /** ONB-08: `now` is within the time limit and its grace period. */

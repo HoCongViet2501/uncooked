@@ -185,6 +185,7 @@ Chia làm **M6a** (`packages/ai`, hợp đồng nháp, chọn playbook, bước 
 
 - M7: khi ký, chép `level` từ `assessments.result` sang `contracts.level`; bước `schedule` hiện dừng ở trang kết quả bài đầu vào.
 - ~~M7: quyết định user có được khai báo site đang bị chặn làm domain tài liệu hay không.~~ Đã chốt 26/12/2026: không; danh sách chặn thắng domain tài liệu.
+- M8: Gemini Helium và 3.8 Flash chỉ có 20 lượt/ngày cho cả project ở gói free (đo 26/12/2026). Soạn kế hoạch ban đêm phải tính theo Flash-Lite; cần đọc giới hạn/ngày của Flash-Lite trong AI Studio.
 - M9: API công khai của GitHub giới hạn 60 lượt/giờ theo IP, mà IP của Workers dùng chung; cân nhắc token phía server.
 - M15: đọc PDF có thể vượt giới hạn CPU của Workers gói free, chọn gói khi triển khai; dọn file mồ côi khi upload xong sau lúc bản nháp đã đổi.
 

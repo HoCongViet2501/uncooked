@@ -20,6 +20,7 @@ Short log of decisions: date, decision, reason. Newest first.
 | Decision | Reason |
 |---|---|
 | Two model orders in config (`AI_CHAINS`): `interactive` is Gemini Helium (10 s) → 3.1 Flash-Lite (12 s) → 3.5 Flash-Lite → OpenRouter; `batch` is 3.8 Flash → 3.6 Flash → the same models | Measured with the app's Vietnamese prompts: 3.8 Flash failed 4 of 4 and made every user wait; Helium wrote the best quizzes but failed 5 of 14, usually within seconds; 3.1 and 3.5 Flash-Lite answered 14 and 13 of 14 in 1–6 s. The new chain answered 8 of 8 documents and roadmaps in under 6 s. Small samples from one evening; the batch order is measured again in M8 |
+| Helium and 3.8 Flash allow 20 requests per day per project on the free tier (read from the 429 answer, `GenerateRequestsPerDayPerProjectPerModel-FreeTier`) | They help only the first few users of a day; after that they refuse within 0.1 s and Flash-Lite answers. M8 must size the nightly plan on Flash-Lite, whose daily limit is still unknown |
 | Retries belong to the chain entry; `interactiveRetries503` is gone | Each order now lists its own models and limits |
 | `roadmap@2` tells the model to name chapters by title, and code replaces leftover short ids with titles | Helium and 3.1 Flash-Lite wrote "Đọc chương c1 và c2" into the objectives the user reads |
 | No other provider for now (Groq, Cloudflare Workers AI) | The Gemini free tier has enough models; look again in M8 when the calls per day are known |

@@ -16,26 +16,46 @@ function hoursOn(schedule: ScheduleWindow[], weekday: Weekday): number {
   );
 }
 
-/**
- * FEAS-07 (rules-spec §15): scheduled hours from `from` to `deadline` (both included), minus
- * REST_DAYS_PER_MONTH × days / 30 rest days at the average working-day length.
- */
+/** FEAS-07 (rules-spec §15): committed hours after each day from `from` to `to`, both included. */
+function* committedByDay(
+  schedule: ScheduleWindow[],
+  from: LocalDate,
+  to: LocalDate,
+): Generator<{ date: LocalDate; hours: number }> {
+  const hours = new Map(WEEKDAYS.map((d) => [d, hoursOn(schedule, d)]));
+  const working = [...hours.values()].filter((h) => h > 0);
+  const avgWorkDayHours =
+    working.length === 0 ? 0 : working.reduce((sum, h) => sum + h, 0) / working.length;
+  let days = 0;
+  let scheduledHours = 0;
+  for (let date = from; date <= to; date = addDays(date, 1)) {
+    days += 1;
+    scheduledHours += hours.get(weekdayOf(date)) ?? 0;
+    const restDays = (RULES.REST_DAYS_PER_MONTH * days) / DAYS_PER_MONTH;
+    yield { date, hours: scheduledHours - restDays * avgWorkDayHours };
+  }
+}
+
+/** Scheduled hours minus REST_DAYS_PER_MONTH × days / 30 rest days of average length (FEAS-07). */
 export function committedHours(
   schedule: ScheduleWindow[],
   from: LocalDate,
   deadline: LocalDate,
 ): number {
-  let days = 0;
-  let scheduledHours = 0;
-  for (let d = from; d <= deadline; d = addDays(d, 1)) {
-    days += 1;
-    scheduledHours += hoursOn(schedule, weekdayOf(d));
-  }
-  const workDays = WEEKDAYS.filter((d) => hoursOn(schedule, d) > 0);
-  const weeklyHours = WEEKDAYS.reduce((sum, d) => sum + hoursOn(schedule, d), 0);
-  const avgWorkDayHours = workDays.length === 0 ? 0 : weeklyHours / workDays.length;
-  const restDays = (RULES.REST_DAYS_PER_MONTH * days) / DAYS_PER_MONTH;
-  return scheduledHours - restDays * avgWorkDayHours;
+  let total = 0;
+  for (const { hours } of committedByDay(schedule, from, deadline)) total = hours;
+  return total;
+}
+
+/** ONB-12: the first deadline in [earliest, latest] with at least `needed` committed hours. */
+export function earliestDeadline(
+  schedule: ScheduleWindow[],
+  needed: number,
+  range: { from: LocalDate; earliest: LocalDate; latest: LocalDate },
+): LocalDate | null {
+  for (const { date, hours } of committedByDay(schedule, range.from, range.latest))
+    if (date >= range.earliest && hours >= needed) return date;
+  return null;
 }
 
 export type FeasibilityInput = {

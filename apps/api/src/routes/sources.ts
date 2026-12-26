@@ -73,6 +73,7 @@ export function progress(draft: Draft, playbook: Playbook, sources: Sources) {
     missing,
     roadmapWeeks: sources.roadmap.length,
     placementDone: sources.placementDone,
+    scheduleAccepted: false,
   });
   return { missing, step };
 }
