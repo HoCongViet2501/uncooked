@@ -34,7 +34,7 @@ export function browser(api: Api, storage: object = {}, extension = NO_EXTENSION
   document.body.innerHTML = '<div id="root"></div>';
   const root: Root = createRoot(document.getElementById("root") as HTMLElement);
 
-  function open(path: string) {
+  function open(path: string, signedIn = true) {
     history.replaceState(null, "", path);
     const router = createRouter({ routeTree });
     router.subscribe("onBeforeNavigate", (e) => {
@@ -42,7 +42,7 @@ export function browser(api: Api, storage: object = {}, extension = NO_EXTENSION
       // A redirect loop would otherwise run until the process is out of memory.
       if (navigations.length > 30) root.unmount();
     });
-    const session = { user: { id: "u" }, access_token: "t" };
+    const session = signedIn ? { user: { id: "u" }, access_token: "t" } : null;
     const supabase = {
       auth: {
         getSession: async () => ({ data: { session } }),
@@ -83,8 +83,8 @@ export function button(name: string): HTMLButtonElement {
   return found;
 }
 export function type(id: string, value: string) {
-  const field = document.getElementById(id) as HTMLTextAreaElement;
-  const setValue = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
+  const field = document.getElementById(id) as HTMLTextAreaElement | HTMLInputElement;
+  const setValue = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), "value")?.set;
   setValue?.call(field, value);
   field.dispatchEvent(new Event("input", { bubbles: true }));
 }

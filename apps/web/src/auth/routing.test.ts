@@ -36,6 +36,19 @@ describe("routeFor", () => {
     expect(routeFor("/", loading)).toBeNull();
   });
 
+  it("OUT-06: the record stays open without a contract, but not without a session or the gate", () => {
+    expect(routeFor("/app/record", onboarding)).toBeNull();
+    expect(routeFor("/app/record", ready)).toBeNull();
+    expect(routeFor("/app/records", onboarding)).toBe("/onboarding");
+    expect(routeFor("/app/record", anon)).toBe("/login");
+    expect(routeFor("/app/record", fresh)).toBe("/setup");
+  });
+
+  it("OUT-05: the page after an uninstall is for everybody", () => {
+    for (const state of [anon, fresh, ready, onboarding, { ...ready, ready: null }])
+      expect(routeFor("/exit", state)).toBeNull();
+  });
+
   it("without an active contract the app leads to onboarding, and onboarding needs the gate", () => {
     expect(routeFor("/app", onboarding)).toBe("/onboarding");
     expect(routeFor("/onboarding", onboarding)).toBeNull();

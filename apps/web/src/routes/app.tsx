@@ -14,7 +14,9 @@ const ACTIVE = { className: "font-semibold text-neutral-900" };
 function AppLayout() {
   const { api } = useServices();
   const { signOut, me, refreshMe, session } = useAuth();
-  const problem = useExtension(session?.user.id);
+  // Without a contract only the record is open, and no browser has to watch anything (OUT-06).
+  const active = me?.hasActiveContract === true;
+  const problem = useExtension(active ? session?.user.id : undefined);
   const { t, locale, setLocale } = useI18n();
 
   async function changeLocale(value: string) {
@@ -31,18 +33,28 @@ function AppLayout() {
     <div className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 p-4 sm:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <nav className="flex flex-wrap gap-x-4 gap-y-1">
-          <Link to="/app" activeOptions={{ exact: true }} className={NAV} activeProps={ACTIVE}>
-            {t("nav.today")}
-          </Link>
+          {active && (
+            <Link to="/app" activeOptions={{ exact: true }} className={NAV} activeProps={ACTIVE}>
+              {t("nav.today")}
+            </Link>
+          )}
           <Link to="/app/record" className={NAV} activeProps={ACTIVE}>
             {t("nav.record")}
           </Link>
-          <Link to="/app/contract" className={NAV} activeProps={ACTIVE}>
-            {t("nav.contract")}
-          </Link>
-          <Link to="/app/time-off" className={NAV} activeProps={ACTIVE}>
-            {t("nav.timeOff")}
-          </Link>
+          {active ? (
+            <>
+              <Link to="/app/contract" className={NAV} activeProps={ACTIVE}>
+                {t("nav.contract")}
+              </Link>
+              <Link to="/app/time-off" className={NAV} activeProps={ACTIVE}>
+                {t("nav.timeOff")}
+              </Link>
+            </>
+          ) : (
+            <Link to="/onboarding" className={NAV}>
+              {t("nav.sign")}
+            </Link>
+          )}
         </nav>
         <div className="flex items-center gap-2">
           <label className="text-sm text-neutral-600" htmlFor="locale">
@@ -65,14 +77,14 @@ function AppLayout() {
           </Button>
         </div>
       </header>
-      {problem !== null && (
+      {active && problem !== null && (
         <p role="alert" className="rounded-md border border-red-300 p-3 text-red-700 text-sm">
           {problem === "missing"
             ? t("app.noExtension", { min: RULES.HEARTBEAT_GAP_VIOLATION_MIN })
             : t("onboarding.blocking.extension.INCOGNITO_REQUIRED")}
         </p>
       )}
-      <TimezoneQuestion />
+      {active && <TimezoneQuestion />}
       <Outlet />
     </div>
   );

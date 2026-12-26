@@ -30,6 +30,9 @@ export function PlaybookPicker({ playbooks, current, onPick }: Props) {
           </Button>
         </Card>
       ))}
+      <a className="self-start text-neutral-600 text-sm underline" href="/app/record">
+        {t("nav.record")}
+      </a>
     </main>
   );
 }

@@ -14,6 +14,8 @@ export const withoutDraft = (me: { hasActiveContract?: boolean | undefined } | u
 
 const under = (path: string, root: string) => path === root || path.startsWith(`${root}/`);
 const isApp = (path: string) => under(path, "/app");
+/** Outlives contracts (OUT-06). */
+const RECORD = "/app/record";
 const isOnboarding = (path: string) => under(path, "/onboarding");
 const isProtected = (path: string) => isApp(path) || isOnboarding(path) || path === "/setup";
 
@@ -27,7 +29,7 @@ export function routeFor(path: string, state: AuthState): Redirect | "wait" | nu
   if (!state.ready) return isApp(path) || isOnboarding(path) || path === "/login" ? "/setup" : null;
   const home = state.hasActiveContract ? "/app" : "/onboarding";
   if (path === "/login" || path === "/setup") return home;
-  if (isApp(path) && !state.hasActiveContract) return "/onboarding";
+  if (isApp(path) && path !== RECORD && !state.hasActiveContract) return "/onboarding";
   if (isOnboarding(path) && state.hasActiveContract) return "/app";
   return null;
 }
