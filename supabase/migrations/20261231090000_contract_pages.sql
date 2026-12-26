@@ -173,7 +173,8 @@ begin
     select p_contract_id, v_user, x.date, x.kind, x."requestedAt"
     from jsonb_to_recordset(p_patch -> 'restDays') as x(date date, kind public.rest_kind, "requestedAt" timestamptz);
   if p_patch ? 'cancelRestDay' then
-    update public.rest_days r set status = 'cancelled'
+    -- Not kept: every settlement would load it again (REST-11).
+    delete from public.rest_days r
       where r.id = (p_patch ->> 'cancelRestDay')::uuid and r.contract_id = p_contract_id and r.status = 'approved';
     if not found then
       raise exception 'save_terms: no such rest day';

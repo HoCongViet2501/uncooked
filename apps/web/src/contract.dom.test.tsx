@@ -73,6 +73,7 @@ async function api(url: string, init?: RequestInit): Promise<Response> {
   if (path.endsWith("/preview"))
     return json({
       now: "2026-12-07T13:11:00.000Z",
+      preview: "p1",
       changes: [TIGHTEN, RELAX],
       check: CHECK,
       blockedStudyDomains: ["leetcode.com"],
@@ -147,7 +148,10 @@ describe("/app/contract", () => {
     button("Send the changes").click();
     await see("Recorded.");
     const sent = { version: "v1", terms: { ...TERMS, blacklist: ["reddit.com", "x.com"] } };
-    expect(calls.at(-1)).toEqual({ request: "POST /contract/changes", body: sent });
+    expect(calls.at(-1)).toEqual({
+      request: "POST /contract/changes",
+      body: { ...sent, preview: "p1" },
+    });
     expect(calls.at(-2)?.body).toEqual(sent);
     expect(syncs).toBe(1);
     expect(button("Preview")).toBeDefined();
@@ -166,6 +170,35 @@ describe("/app/contract", () => {
       ),
     );
     expect(text()).toContain("The contract changed elsewhere.");
+  });
+
+  it("TERM-03: a refused preview is over: it has to be read again", async () => {
+    page.open("/app/contract");
+    await see("Edit");
+    type("blacklist", "reddit.com");
+    await settle();
+    button("Preview").click();
+    await see("Sending records");
+    refuse = "PREVIEW_STALE";
+    button("Send the changes").click();
+    await see("The preview is out of date.");
+    expect(text()).not.toContain("Sending records");
+    expect((document.getElementById("blacklist") as HTMLTextAreaElement).value).toBe("reddit.com");
+    expect(button("Preview").disabled).toBe(false);
+  });
+
+  it("cancelling a pending change keeps what is being edited", async () => {
+    const edited = { ...TERMS, budgetMin: 90 };
+    contract = { ...VIEW, edited, pending: [{ ...RELAX, id: "c1", cancellable: true }] };
+    page.open("/app/contract");
+    await see("Edit");
+    type("blacklist", "reddit.com");
+    await settle();
+    after = { pending: [], edited: TERMS };
+    button("Cancel the change").click();
+    await see("Nothing is waiting.");
+    expect((document.getElementById("blacklist") as HTMLTextAreaElement).value).toBe("reddit.com");
+    expect((document.getElementById("budget") as HTMLInputElement).value).toBe("60");
   });
 
   it("TERM-01: says that there is no contract", async () => {
@@ -195,11 +228,19 @@ describe("/app/time-off", () => {
     button("Lock").click();
     await see("Lock for 1 hours, no way back");
     expect(calls).toEqual([]);
+    expect(document.activeElement?.textContent).toBe("Lock for 1 hours, no way back");
     after = { lockdown: { kind: "voluntary", endsAt: "2026-12-07T14:10:00.000Z" } };
     button("Lock for 1 hours, no way back").click();
     await see("Locked until");
     expect(calls).toEqual([{ request: "POST /contract/lockdowns", body: { hours: 1 } }]);
     expect(text()).not.toContain("no way back");
+  });
+
+  it("LOCK-04: under a lockdown for debt one may still lock oneself in", async () => {
+    contract = { ...VIEW, lockdown: { kind: "bankrupt", endsAt: LATER } };
+    page.open("/app/time-off");
+    await see("Kitchen closed for debt until");
+    expect(button("Lock")).toBeDefined();
   });
 
   it("REST-08: a rest day that can still be cancelled", async () => {

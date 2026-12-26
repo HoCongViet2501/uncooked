@@ -128,9 +128,7 @@ const terms: TermsStore = {
       ],
       protectedBlocks: (p.protectedBlocks as never) ?? json.protectedBlocks,
       restDays: [
-        ...json.restDays.map((r) =>
-          (r as { id: string }).id === p.cancelRestDay ? { ...r, status: "cancelled" } : r,
-        ),
+        ...json.restDays.filter((r) => (r as { id: string }).id !== p.cancelRestDay),
         ...(p.restDays ?? []).map((r) => ({ ...r, id: newId(), status: "approved" })),
       ],
       lockdowns: [...json.lockdowns, ...(p.lockdowns ?? [])],
@@ -197,8 +195,15 @@ const form = async (over: object = {}) => {
   const { version, edited } = await view();
   return { version, terms: { ...edited, ...over } };
 };
-const edit = async (over: object) => call("POST", "/changes", await form(over));
 const preview = async (over: object) => call("POST", "/changes/preview", await form(over));
+/** What the page does: read, preview, send. */
+async function send(body: object) {
+  const seen = await call("POST", "/changes/preview", body);
+  return seen.status === 200
+    ? call("POST", "/changes", { ...body, preview: seen.json.preview })
+    : seen;
+}
+const edit = async (over: object) => send(await form(over));
 
 beforeEach(() => {
   now = NOW;
@@ -247,7 +252,7 @@ describe("GET /contract", () => {
     json = null;
     expect(await call("GET")).toEqual({ status: 200, json: { contract: null } });
     const none = { status: 409, json: { error: "NO_CONTRACT" } };
-    expect(await call("POST", "/changes", body)).toEqual(none);
+    expect(await call("POST", "/changes", { ...body, preview: "" })).toEqual(none);
     expect(await call("POST", "/changes/preview", body)).toEqual(none);
     expect(await call("POST", "/lockdowns", { hours: 24 })).toEqual(none);
   });
@@ -321,14 +326,47 @@ describe("POST /contract/changes", () => {
     const stale = await form({ budgetMin: 30 });
     await edit({ budgetMin: 45 });
     const refused = { status: 409, json: { error: "CONTRACT_CHANGED" } };
-    expect(await call("POST", "/changes", stale)).toEqual(refused);
+    expect(await call("POST", "/changes", { ...stale, preview: "" })).toEqual(refused);
     expect(await call("POST", "/changes/preview", stale)).toEqual(refused);
     const { version } = await view();
-    const old = await form({ budgetMin: 30 });
+    const old = { ...(await form({ budgetMin: 30 })), preview: "" };
     expect((await call("PUT", "/protected", { version, protectedBlocks: [] })).status).toBe(200);
     expect(await call("POST", "/changes", old)).toEqual(refused);
     expect(await call("PUT", "/protected", { version, protectedBlocks: [] })).toEqual(refused);
     expect(saves).toHaveLength(2);
+  });
+
+  it("TERM-03: nothing is stored that the preview did not say", async () => {
+    // A pending change lands between the two: what was a relax is now a tighten.
+    await edit({ budgetMin: 120 });
+    const body = await form({ budgetMin: 90, tasksPerHour: 2 });
+    now = "2026-12-10T13:09:00.000Z";
+    const seen = await call("POST", "/changes/preview", body);
+    now = "2026-12-10T13:10:00.000Z";
+    const stale = { status: 409, json: { error: "PREVIEW_STALE" } };
+    expect(await call("POST", "/changes", { ...body, preview: seen.json.preview })).toEqual(stale);
+    expect(await call("POST", "/changes", { ...body, preview: "" })).toEqual(stale);
+    expect(await call("POST", "/changes", body)).toMatchObject({ status: 400 });
+    const again = await call("POST", "/changes/preview", body);
+    // Minutes later on the same day it still says the same; after midnight the schedule moves.
+    now = "2026-12-10T13:20:00.000Z";
+    const later = await call("POST", "/changes/preview", body);
+    expect(later.json.preview).toBe(again.json.preview);
+    now = "2026-12-10T17:00:00.000Z";
+    const good = { ...body, preview: again.json.preview };
+    expect(await call("POST", "/changes", good)).toEqual(stale);
+    now = "2026-12-10T13:30:00.000Z";
+    expect((await call("POST", "/changes", good)).status).toBe(200);
+    expect(saves).toHaveLength(2);
+  });
+
+  it("TERM-01: a change that a newer one replaced is no longer listed as pending", async () => {
+    await edit({ budgetMin: 200 });
+    now = "2026-12-08T13:10:00.000Z";
+    await edit({ budgetMin: 120 });
+    const { pending } = await view();
+    expect(pending).toHaveLength(1);
+    expect(pending[0].ops).toEqual([{ op: "set", field: "budgetMin", value: 120 }]);
   });
 
   it("TERM-02: the version does not depend on the clock", async () => {
@@ -373,7 +411,7 @@ describe("POST /contract/changes", () => {
   });
 
   it("TERM-04: a malformed body is refused before anything is read", async () => {
-    const good = await form({ budgetMin: 30 });
+    const good = { ...(await form({ budgetMin: 30 })), preview: "" };
     for (const bad of [
       undefined,
       { ...good, extra: 1 },
@@ -444,6 +482,14 @@ describe("rest and sick days", () => {
     const [rest] = body.contract.restDays;
     expect((await call("DELETE", `/rest-days/${rest.id}`)).json.contract.restDays).toEqual([]);
     expect(saves[1]).toEqual({ cancelRestDay: rest.id });
+  });
+
+  it("REST-08: not once the day has its plan", async () => {
+    const rest = { id: T2, date: "2026-12-08", kind: "planned", status: "approved" };
+    const restDays = [{ ...rest, requestedAt: "2026-12-01T03:00:00+00:00" }];
+    setup({ restDays, days: [day(), day({ date: "2026-12-08", quota: 0, windows: [] })] });
+    expect((await view()).restDays[0].cancellable).toBe(false);
+    expect((await call("DELETE", `/rest-days/${T2}`)).json.error).toBe("NOT_CANCELLABLE");
   });
 
   it("REST-02: too late, or not a date", async () => {

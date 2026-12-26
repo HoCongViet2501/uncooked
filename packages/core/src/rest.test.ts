@@ -74,6 +74,11 @@ describe("rest days", () => {
     });
   });
 
+  it("REST-11: at most a year ahead", () => {
+    expect(ask("2027-12-07", MON_19).ok).toBe(true);
+    expect(ask("2027-12-08", MON_19)).toEqual({ ok: false, code: "TOO_FAR" });
+  });
+
   it("a day that already has an approved rest day cannot be requested again", () => {
     expect(ask("2026-12-10", MON_19, [approved("2026-12-10")])).toEqual({
       ok: false,
@@ -83,7 +88,7 @@ describe("rest days", () => {
 
   it("REST-08: a future rest day can be cancelled and frees the monthly slot", () => {
     const taken = [approved("2026-12-20", "planned", "a"), approved("2026-12-21", "planned", "b")];
-    const r = cancelRestDay({ restDays: taken, tz: VN }, "b", MON_19);
+    const r = cancelRestDay({ restDays: taken, tz: VN, days: [] }, "b", MON_19);
     expect(r.ok && r.value.state[1]?.status).toBe("cancelled");
     if (!r.ok) return;
     expect(ask("2026-12-24", MON_19, r.value.state).ok).toBe(true);
@@ -91,17 +96,29 @@ describe("rest days", () => {
     expect(isRestDay(r.value.state, "2026-12-20")).toBe(true);
   });
 
+  it("REST-08: not once the day has its plan, even before its midnight (a move west)", () => {
+    const restDays = [approved("2026-12-08", "planned", "a")];
+    // 20:00 in London on the 7th; the day of Vietnam that ended at 17:00Z has planned the 8th.
+    const at = "2026-12-07T20:00:00.000Z";
+    const input = { restDays, tz: "Europe/London" };
+    expect(cancelRestDay({ ...input, days: [{ date: "2026-12-08" }] }, "a", at)).toEqual({
+      ok: false,
+      code: "NOT_CANCELLABLE",
+    });
+    expect(cancelRestDay({ ...input, days: [{ date: "2026-12-07" }] }, "a", at).ok).toBe(true);
+  });
+
   it("REST-08: a started, sick or unknown day cannot be cancelled", () => {
     const days = [approved("2026-12-07", "planned", "a"), approved("2026-12-20", "sick", "b")];
-    expect(cancelRestDay({ restDays: days, tz: VN }, "a", MON_19)).toEqual({
+    expect(cancelRestDay({ restDays: days, tz: VN, days: [] }, "a", MON_19)).toEqual({
       ok: false,
       code: "NOT_CANCELLABLE",
     });
-    expect(cancelRestDay({ restDays: days, tz: VN }, "b", MON_19)).toEqual({
+    expect(cancelRestDay({ restDays: days, tz: VN, days: [] }, "b", MON_19)).toEqual({
       ok: false,
       code: "NOT_CANCELLABLE",
     });
-    expect(cancelRestDay({ restDays: days, tz: VN }, "x", MON_19)).toEqual({
+    expect(cancelRestDay({ restDays: days, tz: VN, days: [] }, "x", MON_19)).toEqual({
       ok: false,
       code: "NOT_FOUND",
     });

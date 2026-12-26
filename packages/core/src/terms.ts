@@ -28,6 +28,7 @@ type EditError =
   | "INVALID_DOMAIN"
   | "APP_DOMAIN"
   | "CHANGE_LIMIT"
+  | "WHITELIST_IN_USE"
   | Extract<ReturnType<typeof checkDeadline>, { ok: false }>["code"]
   | Extract<ReturnType<typeof requestChange>, { ok: false }>["code"];
 
@@ -71,8 +72,11 @@ export function editTerms(
   const opened = edit.whitelist.filter((d) => !old.whitelist.includes(d));
   if ([...blocked, ...opened].some(isSuffix)) return err("INVALID_DOMAIN");
   if (blocked.some((d) => ctx.appHosts.some((host) => overlaps(host, d)))) return err("APP_DOMAIN");
-  // Dropping the whitelist is a tighten: at once, while the old mode still holds for 72 hours.
-  const leaving = old.blockMode === "whitelist" && edit.blockMode === "blacklist";
-  const whitelist = leaving ? old.whitelist : edit.whitelist;
+  // Dropping a site is a tighten: at once, while the old mode still holds for up to 72 hours.
+  const inForce = effectiveTerms(input.base, input.changes, now);
+  const leaving = inForce.blockMode === "whitelist" && edit.blockMode === "blacklist";
+  const drops = old.whitelist.some((d) => !edit.whitelist.includes(d));
+  if (leaving && drops && old.blockMode === "blacklist") return err("WHITELIST_IN_USE");
+  const whitelist = leaving ? [...old.whitelist, ...opened] : edit.whitelist;
   return requestChange(input, { ...old, ...edit, whitelist }, now);
 }

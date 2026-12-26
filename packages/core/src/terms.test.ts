@@ -1,5 +1,6 @@
 import { TERMS } from "@repo/config";
 import { describe, expect, it } from "vitest";
+import { cancelChange, effectiveTerms, pendingChanges } from "./contract";
 import { editTerms, projectedTerms, type TermsEdit } from "./terms";
 import { BASE_TERMS } from "./testing";
 import { addHours } from "./time";
@@ -106,6 +107,60 @@ for (const tz of ["Asia/Ho_Chi_Minh", "America/New_York"]) {
       // Within one mode it can be edited.
       const kept = { blockMode: base.blockMode, whitelist: ["a.org", "b.org"] };
       expect(stored(kept, input({ base }))).toHaveLength(1);
+    });
+
+    it("TERM-06: while the old mode still holds, its sites cannot go in a second request", () => {
+      const base = { ...BASE_TERMS, blockMode: "whitelist" as const, whitelist: ["a.org"] };
+      const changes = stored({ whitelist: ["a.org"] }, input({ base }));
+      const later = addHours(NOW, 1);
+      const second = (list: string[], now = later) =>
+        editTerms(input({ base, changes }), { ...same, whitelist: list }, ctx, now);
+      expect(second([])).toEqual({ ok: false, code: "WHITELIST_IN_USE" });
+      expect(second(["a.org", "b.org"]).ok).toBe(true);
+      // Once the new mode holds, the list is free.
+      expect(second([], addHours(NOW, 72)).ok).toBe(true);
+    });
+
+    it("CHG-12: allowed sites only: the switch waits for its sites, and can be cancelled", () => {
+      const mode = { blockMode: "whitelist" as const, whitelist: ["a.org"] };
+      const changes = stored(mode).map((c, i) => ({ ...c, id: String(i) }));
+      expect(changes).toHaveLength(1);
+      expect(changes[0]).toMatchObject({ kind: "relax", effectiveAt: addHours(NOW, 72) });
+      expect(effectiveTerms(BASE_TERMS, changes, addHours(NOW, 71)).blockMode).toBe("blacklist");
+      const after = effectiveTerms(BASE_TERMS, changes, addHours(NOW, 72));
+      expect(after).toMatchObject(mode);
+      expect(cancelChange(input({ changes }), "0", addHours(NOW, 1)).ok).toBe(true);
+    });
+
+    it("CHG-12: also when the sites were asked for earlier; at once when all are in force", () => {
+      const sites = stored({ whitelist: ["a.org"] });
+      const mode = { ...same, blockMode: "whitelist" as const, whitelist: ["a.org"] };
+      const later = editTerms(input({ changes: sites }), mode, ctx, addHours(NOW, 1));
+      expect(later.ok && later.value.state.at(-1)).toMatchObject({
+        kind: "relax",
+        effectiveAt: addHours(NOW, 73),
+      });
+      const done = editTerms(input({ changes: sites }), mode, ctx, addHours(NOW, 72));
+      expect(done.ok && done.value.state.at(-1)).toMatchObject({
+        kind: "tighten",
+        effectiveAt: addHours(NOW, 72),
+      });
+    });
+
+    it("TERM-01: a pending change without what a newer request replaced", () => {
+      const first = stored({ budgetMin: 200, blacklist: blacklist.slice(1) });
+      const at = addHours(NOW, 24);
+      const again = editTerms(input({ changes: first }), { ...same, budgetMin: 120 }, ctx, at);
+      if (!again.ok) throw new Error(again.code);
+      const all = again.value.state;
+      const budgets = pendingChanges(all, at)
+        .flatMap((c) => c.ops)
+        .filter((op) => op.op === "set");
+      expect(budgets).toEqual([{ op: "set", field: "budgetMin", value: 120 }]);
+      // Nothing is left of a change that was replaced as a whole.
+      const back = editTerms(input({ changes: stored({ budgetMin: 200 }) }), same, ctx, at);
+      expect(back.ok && pendingChanges(back.value.state, at)).toEqual([]);
+      expect(pendingChanges(all, addHours(at, 72))).toEqual([]);
     });
 
     it("TERM-07: a limit of records in 24 hours", () => {

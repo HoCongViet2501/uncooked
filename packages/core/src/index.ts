@@ -26,6 +26,7 @@ export {
   cancelChange,
   changeProtectedBlocks,
   effectiveTerms,
+  pendingChanges,
   requestChange,
 } from "./contract";
 export { dayAt, dayFor } from "./days";

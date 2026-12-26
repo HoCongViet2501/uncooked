@@ -35,6 +35,9 @@ function Part({ title, hint, children }: { title: string; hint: string; children
   );
 }
 
+/** The pressed button goes away; the keyboard goes on from the one that took its place. */
+const focus = (el: HTMLButtonElement | null) => el?.focus();
+
 /** What cannot be taken back asks once more. */
 function Twice(props: {
   first: string;
@@ -43,16 +46,22 @@ function Twice(props: {
   onConfirm: () => Promise<unknown>;
 }) {
   const { t } = useI18n();
-  const [asked, setAsked] = useState(false);
-  if (!asked)
+  const [asked, setAsked] = useState<boolean | null>(null);
+  if (asked !== true)
     return (
-      <Button variant="outline" className="self-start" onClick={() => setAsked(true)}>
+      <Button
+        ref={asked === null ? null : focus}
+        variant="outline"
+        className="self-start"
+        onClick={() => setAsked(true)}
+      >
         {props.first}
       </Button>
     );
   return (
     <div className="flex flex-wrap gap-2">
       <Button
+        ref={focus}
         disabled={props.busy}
         onClick={() => void props.onConfirm().then(() => setAsked(false))}
       >
@@ -172,7 +181,7 @@ function Lockdown({ view, onLock }: Pick<Props, "view" | "onLock">) {
           })}
         </p>
       )}
-      {lockdown === null && (
+      {lockdown?.kind !== "voluntary" && (
         <>
           <div className="flex flex-col gap-1 self-start">
             <Label htmlFor="hours">{t("timeOff.hours")}</Label>

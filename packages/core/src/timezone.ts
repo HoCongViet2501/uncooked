@@ -1,5 +1,6 @@
 import { RULES } from "@repo/config";
 import { IANAZone } from "luxon";
+import { isValidTimezone } from "./profile";
 import { err, type Output, ok, type Result } from "./result";
 import { addHours, isBefore, localDate, toMillis } from "./time";
 import type { CoreEvent, DaySnapshot, Instant, TimezoneChange } from "./types";
@@ -31,7 +32,7 @@ export function requestTimezoneChange(
   "NOT_TODAY" | "INVALID_TIMEZONE" | "SAME_TIMEZONE" | "CHANGE_PENDING" | "TZ_LIMIT"
 > {
   if (!isBefore(now, input.today.endsAt)) return err("NOT_TODAY");
-  if (!IANAZone.isValidZone(toTz)) return err("INVALID_TIMEZONE");
+  if (!isValidTimezone(toTz)) return err("INVALID_TIMEZONE");
   const current = timezoneAt(input.baseTz, input.changes, now);
   if (toTz === current) return err("SAME_TIMEZONE");
   if (input.changes.some((c) => isBefore(now, c.effectiveAt))) return err("CHANGE_PENDING");

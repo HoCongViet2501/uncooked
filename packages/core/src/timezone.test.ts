@@ -22,6 +22,14 @@ const change = (fromTz: string, toTz: string, effectiveAt: string): TimezoneChan
   effectiveAt,
 });
 
+it("TZ-08: only names that the profile takes", () => {
+  for (const name of ["+14:00", "asia/tokyo", "Mars/Base"])
+    expect(requestTimezoneChange({ baseTz: VN, changes: [], today }, name, MON_15)).toEqual({
+      ok: false,
+      code: "INVALID_TIMEZONE",
+    });
+});
+
 function rollover(
   over: {
     terms?: ContractTerms;

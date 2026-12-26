@@ -17,6 +17,12 @@ Short log of decisions: date, decision, reason. Newest first.
 | Time zones are compared by their offsets over a year, not by name (`TZ-03`) | Chrome says `Asia/Saigon` where the profile says `Asia/Ho_Chi_Minh` |
 | At most 20 change records in 24 hours (`TERM-07`) | Terms are never rewritten (M13a), so each record is read again at every sync |
 | A sick day asks once more before it is stored; so does a lockdown | Neither can be taken back |
+| Review: switching to allowed sites only waits for its sites (`CHG-12`) | The switch is a tighten and new sites are a relax, so every first switch would have closed all sites in working hours for 72 hours |
+| Review: allowed sites cannot be removed while that mode still holds and is on its way out (`WHITELIST_IN_USE`) | The same harm in two steps |
+| Review: sending needs the code of the preview (`PREVIEW_STALE`) | At midnight, or when a pending change lands, the same form would store something else than what was read |
+| Review: a rest day is at most 365 days ahead, and a cancelled one is deleted (`REST-11`) | Every settlement reads these rows; without a bound a user could make their own settlement fail |
+| Review: a rest day whose day is planned cannot be cancelled (`REST-08`) | After a move west the new day exists before its midnight; the day would stay free and its slot come back |
+| Far west, then far east within a month can create hours without tasks; left as it is | §16 allows two changes a month, and the server cannot know where a user is |
 
 ## 2026-12-27 — M13a hourly jobs and outbox (provisional, taken during the overnight run)
 

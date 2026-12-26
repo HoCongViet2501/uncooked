@@ -15,7 +15,7 @@ export type BlockingForm = {
 };
 
 /** "www.x.com" would leave x.com itself open, so the www goes. */
-export const sites = (text: string) => [
+const sites = (text: string) => [
   ...new Set(splitDomains(text).map((host) => host.replace(/^www\.(?=.+\.)/, ""))),
 ];
 

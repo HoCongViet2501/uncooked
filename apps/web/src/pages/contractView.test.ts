@@ -1,12 +1,15 @@
+import { BLOCK_PRESETS } from "@repo/config";
 import { describe, expect, it } from "vitest";
 import type { ContractView, TermsView } from "../lib/api";
 import {
   checkForm,
   contractError,
   editInput,
+  formError,
   loadTerms,
   matchWindows,
   opLines,
+  rebase,
 } from "./contractView";
 
 const range = (weekday: number, start: string, end: string) => ({ weekday, start, end });
@@ -69,6 +72,23 @@ describe("the edit form", () => {
     expect(input).toEqual({ version: "v1", terms });
   });
 
+  it("TERM-02: the sites of every preset stay as they are, also those with www", () => {
+    const edited = { ...terms, blacklist: Object.values(BLOCK_PRESETS).flat() };
+    const input = editInput(loadTerms(edited), { ...view, edited });
+    expect(input.terms.blacklist).toEqual(edited.blacklist);
+    const typed = { ...loadTerms(terms), blacklist: "www.x.com\nX.com" };
+    expect(editInput(typed, view).terms.blacklist).toEqual(["x.com"]);
+  });
+
+  it("follows the server field by field and keeps edits elsewhere", () => {
+    const form = { ...loadTerms(terms), blacklist: "x.com", budgetMin: "10" };
+    const next = { ...terms, budgetMin: 45, deadline: "2027-05-01" };
+    expect(rebase(form, terms, next)).toEqual({
+      ...loadTerms(next),
+      blacklist: "x.com",
+    });
+  });
+
   it("TERM-06: the allowlist is sent in either mode", () => {
     const form = { ...loadTerms(terms), blockMode: "whitelist" as const };
     expect(editInput(form, view).terms.whitelist).toEqual(["wikipedia.org"]);
@@ -116,7 +136,10 @@ describe("a change as text", () => {
 
   it("an unknown refusal still says something", () => {
     expect(contractError("X").key).toBe("contract.error.UNKNOWN");
-    expect(contractError("DAILY_CAP").key).toBe("onboarding.schedule.error.DAILY_CAP");
+    // The form is valid when it is sent, so the server means hours that it does not show.
+    expect(contractError("DAILY_CAP").key).toBe("contract.error.DAILY_CAP");
+    expect(formError("DAILY_CAP")).toBe("onboarding.schedule.error.DAILY_CAP");
+    expect(contractError("INVALID_TIME").key).toBe("onboarding.schedule.error.INVALID_TIME");
     expect(contractError("APP_DOMAIN").key).toBe("onboarding.blocking.error.APP_DOMAIN");
   });
 });

@@ -2,8 +2,8 @@ import { RULES, TERMS } from "@repo/config";
 import { Hostname } from "@repo/playbooks";
 import type { UiKey } from "@repo/voice";
 import type { ContractView, EditInput, OpView, ScheduleRange, TermsView } from "../lib/api";
-import { sites } from "./blockingView";
 import { previewSchedule, type Row, toRanges, toRows } from "./scheduleView";
+import { splitDomains } from "./sourcesView";
 
 type Window = TermsView["schedule"][number];
 type NewWindow = EditInput["terms"]["schedule"][number];
@@ -28,6 +28,36 @@ export function loadTerms(terms: TermsView): TermsForm {
     blacklist: blacklist.join("\n"),
     whitelist: whitelist.join("\n"),
   };
+}
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/** The server has other terms: they win where they changed, edits stay everywhere else. */
+export function rebase(form: TermsForm, loaded: TermsView, next: TermsView): TermsForm {
+  const [before, after] = [loadTerms(loaded), loadTerms(next)];
+  const keep = <K extends keyof TermsForm>(k: K): Pick<TermsForm, K> =>
+    ({ [k]: same(before[k], after[k]) ? form[k] : after[k] }) as Pick<TermsForm, K>;
+  return {
+    ...keep("windows"),
+    ...keep("deadline"),
+    ...keep("blockMode"),
+    ...keep("tasksPerHour"),
+    ...keep("budgetMin"),
+    ...keep("blacklist"),
+    ...keep("whitelist"),
+  };
+}
+
+/**
+ * "www.x.com" would leave x.com itself open, so the www goes. Not from sites that the contract
+ * names that way on purpose: the presets keep developers.facebook.com open.
+ */
+function typedSites(text: string, { edited }: ContractView): string[] {
+  const known = [...edited.blacklist, ...edited.whitelist];
+  const typed = splitDomains(text).map((host) =>
+    known.includes(host) ? host : host.replace(/^www\.(?=.+\.)/, ""),
+  );
+  return [...new Set(typed)];
 }
 
 const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
@@ -72,8 +102,8 @@ export const editInput = (form: TermsForm, view: ContractView): EditInput => ({
     deadline: form.deadline,
     budgetMin: Number(form.budgetMin),
     blockMode: form.blockMode,
-    blacklist: sites(form.blacklist),
-    whitelist: sites(form.whitelist),
+    blacklist: typedSites(form.blacklist, view),
+    whitelist: typedSites(form.whitelist, view),
   },
 });
 
@@ -82,7 +112,7 @@ export function checkForm(form: TermsForm, view: ContractView) {
   const blocks = toRows(view.protectedBlocks);
   const week = previewSchedule(form.windows, blocks, Number(form.tasksPerHour));
   if (week.problem !== null) return week;
-  const typed = [...sites(form.blacklist), ...sites(form.whitelist)];
+  const typed = [...typedSites(form.blacklist, view), ...typedSites(form.whitelist, view)];
   const known = [...view.edited.blacklist, ...view.edited.whitelist];
   const bad = typed.some((d) => !known.includes(d) && !Hostname.safeParse(d).success);
   return bad ? { ...week, problem: { code: "INVALID_DOMAIN" as const, weekday: null } } : week;
@@ -137,9 +167,7 @@ const SCHEDULE_ERRORS = [
   "WINDOW_TOO_SHORT",
   "WINDOW_CROSSES_MIDNIGHT",
   "WINDOW_TOO_EARLY",
-  "WINDOWS_OVERLAP",
   "OVERLAPS_PROTECTED",
-  "DAILY_CAP",
   "DEADLINE_TOO_SOON",
   "DEADLINE_TOO_FAR",
   "INVALID_DEADLINE",
@@ -151,7 +179,14 @@ const BLOCKING_ERRORS = [
   "INVALID_DOMAIN",
   "APP_DOMAIN",
 ] as const;
+/** The form itself is valid when it is sent, so these are about hours that it does not show. */
+const HIDDEN_HOURS = ["WINDOWS_OVERLAP", "DAILY_CAP"] as const;
 const ERRORS = [
+  ...HIDDEN_HOURS,
+  "PREVIEW_STALE",
+  "WHITELIST_IN_USE",
+  "TOO_FAR",
+  "INVALID_TIMEZONE",
   "CONTRACT_CHANGED",
   "CHANGE_LIMIT",
   "NO_CHANGE",
@@ -173,6 +208,12 @@ const ERRORS = [
   "INVALID_BODY",
 ] as const;
 
+/** What is wrong with the form as it stands. */
+export const formError = (code: string): UiKey =>
+  HIDDEN_HOURS.some((e) => e === code)
+    ? `onboarding.schedule.error.${code as (typeof HIDDEN_HOURS)[number]}`
+    : contractError(code).key;
+
 /** What a refusal of core or the API means, for every page about a signed contract. */
 export function contractError(code: string): { key: UiKey; params: Record<string, number> } {
   const schedule = SCHEDULE_ERRORS.find((e) => e === code);
@@ -190,6 +231,7 @@ export function contractError(code: string): { key: UiKey; params: Record<string
       budget: TERMS.BUDGET_MAX_MIN,
       notice: RULES.REST_NOTICE_H,
       zones: RULES.TZ_CHANGES_PER_MONTH,
+      days: RULES.REST_HORIZON_DAYS,
     },
   };
 }

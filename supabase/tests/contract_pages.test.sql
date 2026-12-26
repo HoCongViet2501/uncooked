@@ -90,6 +90,7 @@ select is((select count(*)::int from public.protected_blocks where contract_id =
 select is(pg_temp.save('a1', 3, '{"restDays": [{"date": "2040-01-25", "kind": "planned", "requestedAt": "2040-01-05T08:00Z"}]}'), true, 'REST-01: a rest day');
 select is(pg_temp.save('a1', 4, '{"cancelRestDay": "60000000-0000-0000-0000-0000000000a2"}'), true, 'REST-08: another one is taken back');
 select is(pg_temp.dates(pg_temp.load('a1') -> 'restDays'), '01-01 01-25', 'REST-08: and free again');
+select is((select count(*)::int from public.rest_days where id = '60000000-0000-0000-0000-0000000000a2'), 0, 'REST-11: a cancelled day is not kept');
 select throws_like($$ select pg_temp.save('a1', 5, '{"cancelRestDay": "60000000-0000-0000-0000-0000000000a4"}') $$, '%no such rest day%', 'TERM-09: never one of another contract');
 
 select is(pg_temp.save('a1', 5, '{"lockdowns": [{"kind": "voluntary", "startsAt": "2040-01-05T08:00Z", "endsAt": "2040-01-05T11:00Z"}]}'), true, 'LOCK-02: a lockdown');

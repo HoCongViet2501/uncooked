@@ -572,7 +572,9 @@ export const en: Record<UiKey, string> = {
   "contract.goalFixed": "The goal cannot be edited. To change it, end the contract and sign again.",
   "contract.deadline": "Deadline",
   "contract.tasksPerHour": "Tasks per hour",
-  "contract.budget": "Entertainment outside working hours, minutes a day",
+  "contract.budget": "Entertainment in working hours",
+  "contract.budgetMin": "Entertainment in working hours, minutes a day",
+  "contract.allowed": "Allowed sites",
   "contract.schedule": "Working hours",
   "contract.blocked": "Blocked sites",
   "contract.mode": "During working hours",
@@ -589,7 +591,7 @@ export const en: Record<UiKey, string> = {
   "contract.op.removeWindow": "No working hours {day} {start}–{end}",
   "contract.op.removeOldWindow": "One range of working hours less",
   "contract.op.tasksPerHour": "{value} tasks per hour",
-  "contract.op.budgetMin": "{value} minutes of entertainment a day",
+  "contract.op.budgetMin": "{value} minutes of entertainment a day in working hours",
   "contract.op.deadline": "Deadline {value}",
   "contract.op.addDomain.blacklist": "Block {domains}",
   "contract.op.removeDomain.blacklist": "Unblock {domains}",
@@ -615,6 +617,15 @@ export const en: Record<UiKey, string> = {
   "contract.saveProtected": "Save",
   "contract.error.CONTRACT_CHANGED":
     "The contract changed elsewhere. This is the new version. Read it, then edit.",
+  "contract.error.PREVIEW_STALE": "The preview is out of date. Preview again, then send.",
+  "contract.error.WHITELIST_IN_USE":
+    "Only allowed sites open in working hours until the change takes effect. Sites can go after that.",
+  "contract.error.WINDOWS_OVERLAP":
+    "Overlaps working hours that still hold or are waiting. Cancel the pending change, or wait until the old hours end.",
+  "contract.error.DAILY_CAP":
+    "More than 8 hours in one day, counting old working hours that still hold.",
+  "contract.error.TOO_FAR": "At most {days} days ahead.",
+  "contract.error.INVALID_TIMEZONE": "This time zone is not accepted.",
   "contract.error.CHANGE_LIMIT": "More than {max} changes in 24 hours. Cancelling still works.",
   "contract.error.NO_CHANGE": "Nothing is edited.",
   "contract.error.INVALID_TASKS_PER_HOUR": "Invalid number of tasks per hour.",
@@ -627,7 +638,7 @@ export const en: Record<UiKey, string> = {
   "contract.error.ALREADY_REQUESTED": "That day is a day off already.",
   "contract.error.NOTICE_TOO_SHORT": "{notice} hours of notice are required.",
   "contract.error.MONTHLY_LIMIT": "Used up for this month.",
-  "contract.error.NOT_TODAY": "No working day is open yet. Try again after 00:00.",
+  "contract.error.NOT_TODAY": "The day is not open yet. Try again later.",
   "contract.error.ALREADY_LOCKED": "Locked already.",
   "contract.error.INVALID_DURATION": "Invalid number of hours.",
   "contract.error.CHANGE_PENDING": "A change of the time zone is already waiting.",
@@ -638,7 +649,7 @@ export const en: Record<UiKey, string> = {
   "timeOff.title": "Time off and locks",
   "timeOff.rest": "Rest days",
   "timeOff.restHint":
-    "At most {max} a month, {notice} hours of notice. A rest day has no orders and keeps the streak.",
+    "At most {max} a month, {notice} hours of notice. A rest day has no orders. With open debt the streak still goes to 0.",
   "timeOff.noRest": "None requested.",
   "timeOff.date": "Day",
   "timeOff.request": "Request the day",

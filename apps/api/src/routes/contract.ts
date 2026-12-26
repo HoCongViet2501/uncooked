@@ -1,6 +1,7 @@
 import { BLOCKLIST_LIMITS, SCHEDULE_LIMITS, TERMS } from "@repo/config";
 import {
   activeLockdown,
+  type ContractChange,
   type ContractTerms,
   type CoreEvent,
   cancelChange,
@@ -15,6 +16,7 @@ import {
   isValidDate,
   type LocalTime,
   localDate,
+  pendingChanges,
   projectedTerms,
   type Result,
   requestRestDay,
@@ -82,6 +84,8 @@ const ProtectedBody = z.strictObject({
     .max(SCHEDULE_LIMITS.MAX_PROTECTED),
 });
 const RestBody = z.strictObject({ date: z.string().refine(isValidDate) });
+/** Sent with the code of the preview that the user read (TERM-03). */
+const SendBody = EditBody.extend({ preview: z.string().max(64) });
 const LockdownBody = z.strictObject({ hours: z.number() });
 const TimezoneBody = z.strictObject({ timezone: z.string().max(64) });
 const Id = z.uuid();
@@ -103,12 +107,36 @@ const changeInput = (loaded: LoadedTerms, now: Instant) => ({
   tz: zoneOf(loaded, now),
 });
 
-/** TERM-02: names what an edit starts from. */
-async function versionOf(loaded: LoadedTerms): Promise<string> {
-  const terms = editable(projectedTerms(loaded.setup.terms));
-  const text = JSON.stringify([terms, loaded.protectedBlocks]);
-  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+async function digest(value: unknown): Promise<string> {
+  const text = new TextEncoder().encode(JSON.stringify(value));
+  const hash = await crypto.subtle.digest("SHA-256", text);
   return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** TERM-02: names what an edit starts from. */
+const versionOf = (loaded: LoadedTerms): Promise<string> =>
+  digest([editable(projectedTerms(loaded.setup.terms)), loaded.protectedBlocks]);
+
+/**
+ * TERM-03: names what a preview promised. Changes of the blocking group count from the second they
+ * are sent, so only their kind tells whether that is now or in three days.
+ */
+function previewOf(version: string, loaded: LoadedTerms, changes: ContractChange[]) {
+  const known = projectedTerms(loaded.setup.terms).schedule.map((w) => w.id);
+  // A new window gets another id each time it is asked about.
+  const named = (op: ContractChange["ops"][number]) =>
+    op.op === "setWindow" && !known.includes(op.window.id)
+      ? { ...op, window: { ...op.window, id: null } }
+      : op;
+  return digest([
+    version,
+    changes.map((c) => [
+      c.group,
+      c.kind,
+      c.ops.map(named),
+      c.group === "schedule" ? c.effectiveAt : null,
+    ]),
+  ]);
 }
 
 /** What the terms would mean for the goal and for the user's own material (TERM-03). */
@@ -140,17 +168,14 @@ async function viewOf(loaded: LoadedTerms, now: Instant) {
     goal: parseGoal(terms.base.goal),
     inForce: editable(effectiveTerms(terms.base, terms.changes, now)),
     edited: editable(edited),
-    pending: terms.changes
-      .filter((c) => c.cancelledAt === null && isBefore(now, c.effectiveAt))
-      .map(({ id, group, kind, ops, effectiveAt }) => ({
-        id,
-        group,
-        kind,
-        ops,
-        effectiveAt,
-        cancellable: kind === "relax",
-      }))
-      .sort((a, b) => a.effectiveAt.localeCompare(b.effectiveAt)),
+    pending: pendingChanges(terms.changes, now).map(({ id, group, kind, ops, effectiveAt }) => ({
+      id,
+      group,
+      kind,
+      ops,
+      effectiveAt,
+      cancellable: kind === "relax",
+    })),
     ...consequences(loaded, edited, now),
     protectedBlocks: loaded.protectedBlocks,
     restDays: restDays
@@ -159,7 +184,7 @@ async function viewOf(loaded: LoadedTerms, now: Instant) {
         id,
         date,
         kind,
-        cancellable: cancelRestDay({ restDays, tz }, id ?? "", now).ok,
+        cancellable: cancelRestDay({ restDays, tz, days: loaded.days }, id ?? "", now).ok,
       })),
     sickDay: sickDayBlock(loaded, now),
     lockdown: lockdown === null ? null : { kind: lockdown.kind, endsAt: lockdown.endsAt },
@@ -237,9 +262,11 @@ export function contractRoutes({ terms: store, tasks, allowedOrigin }: ContractD
       if (!out.ok) return c.json({ error: out.code }, 409);
       const { base, changes } = loaded.setup.terms;
       const { state } = out.value;
+      const created = added(changes, state);
       return c.json({
         now: at,
-        changes: added(changes, state).map(({ group, kind, ops, effectiveAt }) => ({
+        preview: await previewOf(body.data.version, loaded, created),
+        changes: created.map(({ group, kind, ops, effectiveAt }) => ({
           group,
           kind,
           ops,
@@ -249,13 +276,15 @@ export function contractRoutes({ terms: store, tasks, allowedOrigin }: ContractD
       });
     })
     .post("/changes", async (c) => {
-      const body = await read(c, EditBody);
+      const body = await read(c, SendBody);
       if (!body.success) return invalid(c);
       return change(c, async (loaded, at) => {
         const out = await decideEdit(c, body.data, loaded, at);
         if (!out.ok) return out;
         const { state, events } = out.value;
         const changes = added(loaded.setup.terms.changes, state);
+        if (body.data.preview !== (await previewOf(body.data.version, loaded, changes)))
+          return refuse("PREVIEW_STALE");
         return { ok: true, value: { patch: { changes }, events } };
       });
     })
@@ -298,7 +327,11 @@ export function contractRoutes({ terms: store, tasks, allowedOrigin }: ContractD
       if (!id.success) return invalid(c);
       return change(c, (loaded, at) => {
         const { restDays } = loaded.setup;
-        const out = cancelRestDay({ restDays, tz: zoneOf(loaded, at) }, id.data, at);
+        const out = cancelRestDay(
+          { restDays, tz: zoneOf(loaded, at), days: loaded.days },
+          id.data,
+          at,
+        );
         if (!out.ok) return out;
         const { events } = out.value;
         return { ok: true, value: { patch: { cancelRestDay: id.data }, events } };

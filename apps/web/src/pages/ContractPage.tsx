@@ -18,10 +18,12 @@ import {
   checkForm,
   contractError,
   editInput,
+  formError,
   loadTerms,
   type OpLine,
   opLines,
   RATES,
+  rebase,
   type TermsForm,
 } from "./contractView";
 import { Rows } from "./ScheduleRows";
@@ -32,7 +34,7 @@ type Props = {
   view: ContractView;
   /** Handlers throw ApiError; the page explains it. */
   onPreview: (input: EditInput) => Promise<PreviewView>;
-  onSend: (input: EditInput) => Promise<void>;
+  onSend: (input: EditInput & { preview: string }) => Promise<void>;
   onCancel: (changeId: string) => Promise<void>;
   onSaveProtected: (version: string, blocks: ScheduleRange[]) => Promise<void>;
 };
@@ -126,10 +128,11 @@ function Terms({ view, terms }: { view: ContractView; terms: TermsView }) {
       rows.map((r) => `${r.days.map(day).join(", ")} ${r.start}–${r.end}`).join("; "),
     ],
     [t("contract.tasksPerHour"), number(terms.tasksPerHour)],
-    [t("contract.budget"), number(terms.budgetMin)],
+    [t("contract.budget"), t("onboarding.sign.budgetValue", { minutes: number(terms.budgetMin) })],
     [t("contract.mode"), t(`contract.mode.${terms.blockMode}`)],
     [t("contract.blocked"), terms.blacklist.join(", ")],
   ];
+  if (terms.whitelist.length > 0) items.push([t("contract.allowed"), terms.whitelist.join(", ")]);
   return (
     <dl className="flex flex-col gap-2">
       {items.map(([name, value]) => (
@@ -187,7 +190,13 @@ function EditForm({
   onSend,
 }: Pick<Props, "view" | "onPreview" | "onSend"> & { action: Action }) {
   const { t, number, day } = useTexts(view);
-  const [form, setForm] = useState(() => loadTerms(view.edited));
+  const [state, setState] = useState(() => ({
+    form: loadTerms(view.edited),
+    loaded: view.edited,
+  }));
+  const [form, setForm] = [state.form, (form: TermsForm) => setState({ ...state, form })];
+  if (JSON.stringify(state.loaded) !== JSON.stringify(view.edited))
+    setState({ form: rebase(form, state.loaded, view.edited), loaded: view.edited });
   const [preview, setPreview] = useState<{ of: string; result: PreviewView } | null>(null);
   const set = (patch: Partial<TermsForm>) => setForm({ ...form, ...patch });
   const input = editInput(form, view);
@@ -200,8 +209,10 @@ function EditForm({
   function submit(event: FormEvent) {
     event.preventDefault();
     void action.run(async () => {
-      if (shown === null) setPreview({ of: key, result: await onPreview(input) });
-      else await onSend(input);
+      if (shown === null) return setPreview({ of: key, result: await onPreview(input) });
+      // Whatever comes of it, what was read before is over.
+      setPreview(null);
+      await onSend({ ...input, preview: shown.preview });
     });
   }
 
@@ -251,7 +262,7 @@ function EditForm({
           />
         </div>
         <div className="flex flex-col gap-1">
-          <Label htmlFor="budget">{t("contract.budget")}</Label>
+          <Label htmlFor="budget">{t("contract.budgetMin")}</Label>
           <Input
             id="budget"
             type="number"
@@ -295,20 +306,22 @@ function EditForm({
       ) : (
         <p className="text-neutral-600">
           {problem.weekday !== null && `${day(problem.weekday)}: `}
-          {t(contractError(problem.code).key)}
+          {t(formError(problem.code))}
         </p>
       )}
-      {shown !== null && (
-        <section aria-live="polite" className="flex flex-col gap-2 rounded-md border p-3">
-          <h3 className="font-medium">{t("contract.previewTitle")}</h3>
-          <ul className="divide-y divide-neutral-200">
-            {shown.changes.map((c) => (
-              <Change key={`${c.group}-${c.kind}`} change={c} view={view} now={shown.now} />
-            ))}
-          </ul>
-          <Consequences view={view} of={shown} />
-        </section>
-      )}
+      <div aria-live="polite">
+        {shown !== null && (
+          <section className="flex flex-col gap-2 rounded-md border border-neutral-400 p-3">
+            <h3 className="font-medium">{t("contract.previewTitle")}</h3>
+            <ul className="divide-y divide-neutral-200">
+              {shown.changes.map((c) => (
+                <Change key={`${c.group}-${c.kind}`} change={c} view={view} now={shown.now} />
+              ))}
+            </ul>
+            <Consequences view={view} of={shown} />
+          </section>
+        )}
+      </div>
       <ActionError code={action.error} />
       <Button type="submit" className="self-end" disabled={action.busy || problem !== null}>
         {t(shown === null ? "contract.preview" : "contract.send")}
@@ -361,7 +374,7 @@ function ProtectedForm({
 /** Rules-spec §25: what was signed, what is about to change, and the form that changes it. */
 export function ContractPage({ view, onPreview, onSend, onCancel, onSaveProtected }: Props) {
   const { t, at } = useTexts(view);
-  // Kept here: the forms start over once the server has other terms, and the message must stay.
+  // Kept here: the hours start over once the server has others, and the message must stay.
   const [edit, hours, cancel] = [useAction(), useAction(), useAction()];
   const [sent, setSent] = useState(false);
   const { goal, nextZone, pending } = view;
@@ -428,7 +441,6 @@ export function ContractPage({ view, onPreview, onSend, onCancel, onSaveProtecte
           </p>
         )}
         <EditForm
-          key={JSON.stringify(view.edited)}
           view={view}
           action={edit}
           onPreview={(input) => {

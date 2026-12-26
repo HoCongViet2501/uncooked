@@ -410,7 +410,12 @@ const Contract = Consequences.extend({
 });
 /** The signed contract and what is pending (TERM-01). */
 export type ContractView = z.output<typeof Contract>;
-const Preview = Consequences.extend({ now: z.string(), changes: z.array(Change) });
+const Preview = Consequences.extend({
+  now: z.string(),
+  /** Sent back with the edit: nothing else than this may be stored. */
+  preview: z.string(),
+  changes: z.array(Change),
+});
 /** What an edit would store (TERM-03). */
 export type PreviewView = z.output<typeof Preview>;
 export type EditInput = {
@@ -483,7 +488,7 @@ export function createApiClient(
   return {
     getContract: () => contractCall("GET"),
     previewEdit: (body: EditInput) => send("POST", "/contract/changes/preview", Preview, body),
-    sendEdit: (body: EditInput) => contractCall("POST", "/changes", body),
+    sendEdit: (body: EditInput & { preview: string }) => contractCall("POST", "/changes", body),
     cancelChange: (id: string) => contractCall("DELETE", `/changes/${encodeURIComponent(id)}`),
     saveProtected: (version: string, protectedBlocks: ScheduleRange[]) =>
       contractCall("PUT", "/protected", { version, protectedBlocks }),
