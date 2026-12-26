@@ -1,3 +1,4 @@
+import { RULES } from "@repo/config";
 import { describe, expect, it } from "vitest";
 import { committedHours } from "./feasibility";
 import { checkPlacementStep } from "./placement";
@@ -10,6 +11,7 @@ import {
   stretchRoadmap,
 } from "./schedule-step";
 import { onboardingStep } from "./sources";
+import { addDays } from "./time";
 import type { ProtectedBlock, ScheduleWindow, Weekday } from "./types";
 
 const VN = "Asia/Ho_Chi_Minh";
@@ -126,14 +128,40 @@ describe("feasibility of a draft (ONB-12)", () => {
     expect([verdict, reason]).toEqual(["reject", "INSUFFICIENT_HOURS"]);
     expect(shortHours).toBeCloseTo(23.73, 2);
     if (feasibleDeadline === null) throw new Error("expected a deadline");
-    expect(committedHours(weekdays, "2027-01-04", feasibleDeadline)).toBeGreaterThanOrEqual(60);
+    // Enough for every start within the slack; one day earlier is not.
+    const worst = (deadline: string) =>
+      Math.min(
+        ...Array.from({ length: RULES.DEADLINE_SLACK_DAYS + 1 }, (_, slip) =>
+          committedHours(weekdays, addDays("2027-01-04", slip), deadline),
+        ),
+      );
+    expect(worst(feasibleDeadline)).toBeGreaterThanOrEqual(60);
+    expect(worst(addDays(feasibleDeadline, -1))).toBeLessThan(60);
     expect(assessPlan(plan(60, 100, feasibleDeadline), { now: NOW, tz: VN })).toMatchObject({
       value: { verdict: "ok_with_warning" },
     });
-    const dayBefore = feasibleDeadline.replace(/\d\d$/, (d) =>
-      String(Number(d) - 1).padStart(2, "0"),
-    );
-    expect(committedHours(weekdays, "2027-01-04", dayBefore)).toBeLessThan(60);
+  });
+
+  it("ONB-12: the offered deadline still works in the next days, and so does every later one", () => {
+    const monday = [w(1, "20:00", "22:00")];
+    for (const schedule of [weekdays, monday, [...weekdays, w(6, "08:00", "16:00")]]) {
+      const check = (deadline: string, now: string) =>
+        assessPlan(
+          { estimate: { minHours: 20, maxHours: 30 }, schedule, protectedBlocks: [], deadline },
+          { now, tz: VN },
+        );
+      const first = check("2027-01-10", NOW);
+      const offered = first.ok ? first.value.feasibleDeadline : null;
+      if (offered === null) throw new Error("expected a deadline");
+      for (let day = 0; day <= RULES.DEADLINE_SLACK_DAYS; day++) {
+        const now = `${addDays("2027-01-03", day)}T03:00:00.000Z`;
+        expect(check(offered, now)).not.toMatchObject({ value: { verdict: "reject" } });
+      }
+      for (let later = 1; later <= 60; later++)
+        expect(check(addDays(offered, later), NOW)).not.toMatchObject({
+          value: { verdict: "reject" },
+        });
+    }
   });
 
   it("ONB-12: no deadline is offered when even GOAL_MAX_DAYS is too short", () => {

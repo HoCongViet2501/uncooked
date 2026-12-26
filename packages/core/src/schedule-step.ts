@@ -1,5 +1,10 @@
 import { RULES } from "@repo/config";
-import { checkFeasibility, earliestDeadline, type Feasibility } from "./feasibility";
+import {
+  checkFeasibility,
+  committedHours,
+  earliestDeadline,
+  type Feasibility,
+} from "./feasibility";
 import { checkDeadline } from "./onboarding";
 import { isValidWindowTime, type ScheduleError, validateSchedule } from "./quota";
 import { err, ok, type Result } from "./result";
@@ -50,7 +55,7 @@ export function checkSchedule<T extends ProtectedBlock>(input: {
 export type PlanAssessment = Feasibility & {
   /** Hours missing to reach the lower end of the estimate; 0 if there are enough. */
   shortHours: number;
-  /** With too few hours: the earliest later deadline that has enough, if one is allowed. */
+  /** With too few hours: a later deadline that has enough, even if the start slips a little. */
   feasibleDeadline: LocalDate | null;
 };
 
@@ -73,10 +78,16 @@ export function assessPlan(
   const [earliest = from] = [addDays(today, RULES.GOAL_MIN_DAYS), addDays(input.deadline, 1)].sort(
     (a, b) => b.localeCompare(a),
   );
+  // The exact edge would be rejected again tomorrow, so the offer also covers the hours that are
+  // lost if the start slips by up to DEADLINE_SLACK_DAYS.
+  const slips = Array.from({ length: RULES.DEADLINE_SLACK_DAYS }, (_, day) =>
+    committedHours(input.schedule, from, addDays(from, day)),
+  );
+  const needed = input.estimate.minHours + Math.max(0, ...slips);
   return ok({
     ...checked.value,
     shortHours: input.estimate.minHours - checked.value.committedHours,
-    feasibleDeadline: earliestDeadline(input.schedule, input.estimate.minHours, {
+    feasibleDeadline: earliestDeadline(input.schedule, needed, {
       from,
       earliest,
       latest: addDays(today, RULES.GOAL_MAX_DAYS),

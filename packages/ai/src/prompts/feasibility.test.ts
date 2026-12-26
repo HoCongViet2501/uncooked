@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildFeasibilityPrompt, HoursEstimate } from "./feasibility";
+import { buildFeasibilityPrompt, FEASIBILITY_PROMPT_VERSION, HoursEstimate } from "./feasibility";
 
 const input = {
   goal: {
@@ -43,10 +43,9 @@ describe("hours estimate (ONB-12)", () => {
     expect(prompt.endsWith("Viết mọi trường bằng tiếng Việt có dấu đầy đủ.")).toBe(true);
   });
 
-  it("does not ask for or mention the time the user has, which would pull the estimate", () => {
+  it("ONB-12: tells the model to ignore dates and available time typed into the goal", () => {
     const { system } = buildFeasibilityPrompt(input);
-    expect(system).toContain("You are not told how much time the learner has");
-    // A deadline cannot be passed in: the input type has none.
-    expect(Object.keys(input.goal)).not.toContain("deadline");
+    expect(FEASIBILITY_PROMPT_VERSION).toBe("feasibility@2");
+    expect(system).toMatch(/ignore any date, deadline or available time in <goal>/i);
   });
 });

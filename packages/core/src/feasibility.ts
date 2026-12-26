@@ -1,7 +1,7 @@
 import { RULES } from "@repo/config";
 import { type ScheduleError, validateSchedule } from "./quota";
 import { err, ok, type Result } from "./result";
-import { addDays, nominalMinutes, weekdayOf } from "./time";
+import { addDays, daysBetween, nominalMinutes, weekdayOf } from "./time";
 import type { LocalDate, ProtectedBlock, ScheduleWindow, Weekday } from "./types";
 
 const MINUTES_PER_HOUR = 60;
@@ -16,23 +16,22 @@ function hoursOn(schedule: ScheduleWindow[], weekday: Weekday): number {
   );
 }
 
-/** FEAS-07 (rules-spec §15): committed hours after each day from `from` to `to`, both included. */
+/** FEAS-07 (rules-spec §15): committed hours after each of `days` days, the first one `from`. */
 function* committedByDay(
   schedule: ScheduleWindow[],
   from: LocalDate,
-  to: LocalDate,
-): Generator<{ date: LocalDate; hours: number }> {
-  const hours = new Map(WEEKDAYS.map((d) => [d, hoursOn(schedule, d)]));
-  const working = [...hours.values()].filter((h) => h > 0);
+  days: number,
+): Generator<{ day: number; hours: number }> {
+  const hours = WEEKDAYS.map((d) => hoursOn(schedule, d));
+  const working = hours.filter((h) => h > 0);
   const avgWorkDayHours =
     working.length === 0 ? 0 : working.reduce((sum, h) => sum + h, 0) / working.length;
-  let days = 0;
+  const first = weekdayOf(from) - 1;
   let scheduledHours = 0;
-  for (let date = from; date <= to; date = addDays(date, 1)) {
-    days += 1;
-    scheduledHours += hours.get(weekdayOf(date)) ?? 0;
-    const restDays = (RULES.REST_DAYS_PER_MONTH * days) / DAYS_PER_MONTH;
-    yield { date, hours: scheduledHours - restDays * avgWorkDayHours };
+  for (let day = 1; day <= days; day++) {
+    scheduledHours += hours[(first + day - 1) % WEEKDAYS.length] ?? 0;
+    const restDays = (RULES.REST_DAYS_PER_MONTH * day) / DAYS_PER_MONTH;
+    yield { day, hours: scheduledHours - restDays * avgWorkDayHours };
   }
 }
 
@@ -43,7 +42,8 @@ export function committedHours(
   deadline: LocalDate,
 ): number {
   let total = 0;
-  for (const { hours } of committedByDay(schedule, from, deadline)) total = hours;
+  for (const { hours } of committedByDay(schedule, from, daysBetween(from, deadline) + 1))
+    total = hours;
   return total;
 }
 
@@ -53,8 +53,10 @@ export function earliestDeadline(
   needed: number,
   range: { from: LocalDate; earliest: LocalDate; latest: LocalDate },
 ): LocalDate | null {
-  for (const { date, hours } of committedByDay(schedule, range.from, range.latest))
-    if (date >= range.earliest && hours >= needed) return date;
+  const { from, earliest, latest } = range;
+  const firstDay = daysBetween(from, earliest) + 1;
+  for (const { day, hours } of committedByDay(schedule, from, daysBetween(from, latest) + 1))
+    if (day >= firstDay && hours >= needed) return addDays(from, day - 1);
   return null;
 }
 

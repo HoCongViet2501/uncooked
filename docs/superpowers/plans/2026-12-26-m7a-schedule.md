@@ -1,6 +1,6 @@
 # M7a — Schedule and feasibility: Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans. Steps use checkbox (`- [ ]`) syntax.
+> **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans. Steps use checkbox (`- [x]`) syntax.
 
 **Goal:** Onboarding steps 5 and 6: the user saves weekly windows and protected hours, the AI estimates the hours needed, and an infeasible plan is refused with a way out.
 
@@ -38,31 +38,31 @@
 - `extendDeadline(current: LocalDate, next: LocalDate, ctx): Result<LocalDate, "DEADLINE_NOT_LATER" | "INVALID_DEADLINE" | "DEADLINE_TOO_SOON" | "DEADLINE_TOO_FAR">`
 - `stretchRoadmap<T>(weeks: T[], samePhase: (a: T, b: T) => boolean, totalWeeks: number): Result<T[], "INVALID_PHASES">`
 
-- [ ] RED tests named by ID, GREEN, commit.
+- [x] RED tests named by ID, GREEN, commit.
 
 ### Task 2: AI — `feasibility@1`
 
 **Files:** `packages/ai/src/prompts/feasibility.ts` + test, `index.ts`. **Produces:** `buildFeasibilityPrompt(input)`, `HoursEstimate`, `FEASIBILITY_PROMPT_VERSION`. The prompt holds the goal without its deadline, the level, weak areas, chapters, roadmap phase titles and `effortModel`.
 
-- [ ] RED/GREEN, live measurement over the three playbooks, commit.
+- [x] RED/GREEN, live measurement over the three playbooks, commit.
 
 ### Task 3: Database
 
 **Files:** migration `20261226180000_schedule_step.sql`, `supabase/tests/schedule_step.test.sql`, `packages/db` types. `assessments.estimate jsonb`; `save_schedule(p_user_id, p_contract_id, p_windows, p_blocks) returns boolean`; `extend_deadline(p_user_id, p_contract_id, p_old_deadline, p_goal, p_weeks) returns boolean`. Both lock the draft row, return false when it is no longer that draft, and are executable only by `service_role`.
 
-- [ ] Tests, migration, types, commit (CI runs them while Docker hangs).
+- [x] Tests, migration, types, commit (CI runs them while Docker hangs).
 
 ### Task 4: API
 
 **Files:** `apps/api/src/schedule-store.ts`, `routes/schedule.ts`, `schedule.test.ts`, wiring in `app.ts`, `index.ts`, `ai.ts`, `/me`. `GET/PUT /onboarding/schedule`, `POST /onboarding/schedule/estimate`, `PUT /onboarding/schedule/deadline`.
 
-- [ ] RED/GREEN, commit.
+- [x] RED/GREEN, commit.
 
 ### Task 5: Web
 
 **Files:** `pages/SchedulePage.tsx`, `pages/scheduleView.ts`, `pages/schedule.test.tsx`, `routes/onboarding.schedule.tsx`, `sourcesView.ts` (`stepPath`, `pageOpen`), `lib/api.ts`, `packages/voice/src/ui/{vi,en}.ts`; the placement result links to the schedule.
 
-- [ ] RED/GREEN, commit.
+- [x] RED/GREEN, commit.
 
 ### Task 6: Manual run, opus review, fixes, docs, PR
 

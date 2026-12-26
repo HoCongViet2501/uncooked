@@ -13,6 +13,9 @@ Short log of decisions: date, decision, reason. Newest first.
 | Protected hours may cross midnight and are split in core | Sleep is the main example of protected time, and it crosses midnight |
 | `tasksPerHour` is the playbook's default; it is shown but not editable in onboarding | The user commits hours; the playbook knows how long its tasks take |
 | No question about distracting devices (plan §7 step 5) | Phase 1 blocks only Chrome on a computer and nothing would use the answer; the page says so instead |
+| The offered deadline keeps enough hours if the start slips by up to `DEADLINE_SLACK_DAYS` (7) | The exact edge was rejected again the next day, because hours count from tomorrow. The slack also covers the small dips on days without a window (`FEAS-07`), so every later deadline passes too |
+| Dates and available time stay out of the goal's text fields (`goal-normalize@4`), and `feasibility@2` ignores them | The goal text reaches the estimating model, and a date or "2 hours a day" in it would pull the estimate (`ONB-12`). Text the user types by hand is only covered by the second prompt |
+| Moving the deadline keeps one week per phase even if fewer weeks are left, instead of `INVALID_PHASES` | The draft may have waited for weeks; refusing would block the user from giving the plan more time. Signing lays the roadmap out again (M7b) |
 | Schedule and deadline are written by SQL functions that only store data | Several tables change together; rules stay in core |
 
 ## 2026-12-26 — AI chains and blocked study sites (user decisions)

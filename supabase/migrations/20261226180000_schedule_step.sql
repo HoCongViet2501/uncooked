@@ -42,7 +42,16 @@ declare
   v_model text;
   v_prompt text;
 begin
-  -- The old deadline must still be there: another tab may have confirmed a new goal.
+  perform 1 from public.contracts
+    where id = p_contract_id and user_id = p_user_id and status = 'draft'
+    for update;
+  -- Another tab may have changed the goal, the material or the roadmap: all of them clear these rows.
+  select model, prompt_version into v_model, v_prompt
+    from public.roadmap_weeks where contract_id = p_contract_id and user_id = p_user_id
+    order by week_index limit 1;
+  if not found then
+    return false;
+  end if;
   update public.contracts
     set deadline = p_deadline,
         goal = jsonb_set(goal, '{deadline}', to_jsonb(p_deadline::text))
@@ -51,8 +60,6 @@ begin
   if not found then
     return false;
   end if;
-  select model, prompt_version into v_model, v_prompt
-    from public.roadmap_weeks where contract_id = p_contract_id order by week_index limit 1;
   delete from public.roadmap_weeks where contract_id = p_contract_id;
   insert into public.roadmap_weeks (contract_id, user_id, week_index, objectives, model, prompt_version)
     select p_contract_id, p_user_id, w.ordinality - 1, w.value, v_model, v_prompt

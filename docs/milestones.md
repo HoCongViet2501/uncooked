@@ -197,10 +197,14 @@ Chia làm **M6a** (`packages/ai`, hợp đồng nháp, chọn playbook, bước 
 
 Chia làm **M7a** (bước 5 và 6) và **M7b** (bước 7 và 8), mỗi phần một PR (decisions 26/12/2026).
 
-- [ ] Bước 5: UI khung giờ theo tuần và các giờ không được đụng tới; validate theo `QUOTA-03`, `QUOTA-10` đến `QUOTA-13`, `FEAS-04`, `FEAS-05`, `FEAS-08`
-- [ ] Bước 6: kiểm tra khả thi (AI ước tính + `FEAS-*`)
+- [x] Bước 5: UI khung giờ theo tuần và các giờ không được đụng tới; validate theo `QUOTA-03`, `QUOTA-10` đến `QUOTA-13`, `FEAS-04`, `FEAS-05`, `FEAS-08`
+- [x] Bước 6: kiểm tra khả thi (AI ước tính + `FEAS-*`)
 - [ ] Bước 7: preset chặn, chế độ danh sách đen/trắng; kiểm tra đã cài extension và bật incognito (tạm dùng cờ giả lập cho đến M11)
 - [ ] Bước 8: tóm tắt, gõ câu cam kết, ký hợp đồng
+
+**Ghi chú (kết quả M7a):** trang `/onboarding/schedule` lưu lịch, ước tính giờ cần và cho lùi hạn (`ONB-11` đến `ONB-13`). Migration chạy qua pgTAP trên CI; trang được thử trong jsdom. **Chưa chạy tay trên trình duyệt với DB local**, vì Docker trên máy dev bị treo; cần làm trước khi merge.
+
+- M7b: khi ký phải kiểm tra khả thi lại (giờ cam kết giảm dần theo ngày) và chia lại lộ trình theo số tuần còn lại.
 
 ---
 

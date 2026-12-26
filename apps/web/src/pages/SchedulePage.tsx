@@ -7,7 +7,16 @@ import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
 import { useI18n } from "../i18n/I18nProvider";
 import type { ScheduleInput, ScheduleView } from "../lib/api";
-import { previewSchedule, type Row, toRanges, toRows, WEEKDAYS } from "./scheduleView";
+import {
+  isChanged,
+  loadForm,
+  NEW_WINDOW,
+  previewSchedule,
+  type Row,
+  syncForm,
+  toRanges,
+  WEEKDAYS,
+} from "./scheduleView";
 import { useAction } from "./useAction";
 
 type Props = {
@@ -20,6 +29,7 @@ type Props = {
 
 const ERRORS = [
   "SCHEDULE_EMPTY",
+  "ROW_WITHOUT_DAY",
   "INVALID_TIME",
   "WINDOW_TOO_SHORT",
   "WINDOW_CROSSES_MIDNIGHT",
@@ -36,8 +46,6 @@ const ERRORS = [
 ] as const;
 const errorKey = (code: string): UiKey =>
   `onboarding.schedule.error.${ERRORS.find((e) => e === code) ?? "UNKNOWN"}`;
-
-const FIRST_WINDOW: Row = { days: [], start: "20:00", end: "22:00", label: "" };
 
 function Rows({
   name,
@@ -142,7 +150,8 @@ function Feasibility({
   view: ScheduleView;
   busy: boolean;
   onEstimate: () => void;
-  onExtend: (deadline: string) => void;
+  /** True once the deadline has moved. */
+  onExtend: (deadline: string) => Promise<boolean>;
 }) {
   const { t, locale } = useI18n();
   const [deadline, setDeadline] = useState("");
@@ -194,7 +203,7 @@ function Feasibility({
             <Button
               className="self-start"
               disabled={busy}
-              onClick={() => onExtend(assessment.feasibleDeadline ?? view.deadline)}
+              onClick={() => void onExtend(assessment.feasibleDeadline ?? view.deadline)}
             >
               {t("onboarding.schedule.extendTo", { deadline: date(assessment.feasibleDeadline) })}
             </Button>
@@ -205,7 +214,9 @@ function Feasibility({
         className="flex flex-wrap items-end gap-2"
         onSubmit={(e) => {
           e.preventDefault();
-          onExtend(deadline);
+          void onExtend(deadline).then((moved) => {
+            if (moved) setDeadline("");
+          });
         }}
       >
         <div className="flex flex-col gap-1">
@@ -214,6 +225,9 @@ function Feasibility({
             id="deadline"
             type="date"
             required
+            min={view.deadline}
+            // Without a maximum the browser accepts years with six digits.
+            max="9999-12-31"
             className="w-44"
             value={deadline}
             onChange={(e) => setDeadline(e.target.value)}
@@ -232,20 +246,14 @@ function Feasibility({
 export function SchedulePage({ view, onSave, onEstimate, onExtend }: Props) {
   const { t, locale } = useI18n();
   const { busy, error, run } = useAction();
-  const unlabeled = (r: ScheduleView["windows"][number]) => ({ ...r, label: null });
-  const savedWindows = toRows(view.windows.map(unlabeled));
-  const savedBlocks = toRows(view.protectedBlocks);
-  const fresh = view.windows.length === 0;
-  const [windows, setWindows] = useState<Row[]>(fresh ? [FIRST_WINDOW] : savedWindows);
-  const [blocks, setBlocks] = useState<Row[]>(
-    fresh
-      ? [{ days: WEEKDAYS, start: "23:00", end: "06:00", label: t("onboarding.schedule.sleep") }]
-      : savedBlocks,
-  );
+  const [form, setForm] = useState(() => loadForm(view, t("onboarding.schedule.sleep")));
+  const synced = syncForm(form, view);
+  if (synced !== form) setForm(synced);
+  const { windows, blocks } = synced;
+  const setWindows = (rows: Row[]) => setForm({ ...synced, windows: rows });
+  const setBlocks = (rows: Row[]) => setForm({ ...synced, blocks: rows });
   const preview = previewSchedule(windows, blocks, view.tasksPerHour);
-  const ranges = (rows: Row[]) => JSON.stringify(toRanges(rows));
-  const changed =
-    ranges(windows) !== ranges(savedWindows) || ranges(blocks) !== ranges(savedBlocks);
+  const changed = isChanged(synced);
   const number = (n: number) => n.toLocaleString(locale, { maximumFractionDigits: 1 });
 
   function submit(event: FormEvent) {
@@ -280,7 +288,7 @@ export function SchedulePage({ view, onSave, onEstimate, onExtend }: Props) {
             type="button"
             variant="outline"
             className="self-start"
-            onClick={() => setWindows([...windows, FIRST_WINDOW])}
+            onClick={() => setWindows([...windows, NEW_WINDOW])}
           >
             {t("onboarding.schedule.addWindow")}
           </Button>
@@ -322,7 +330,9 @@ export function SchedulePage({ view, onSave, onEstimate, onExtend }: Props) {
           >
             {t(changed ? "onboarding.schedule.save" : "onboarding.schedule.saved")}
           </Button>
-          {busy && <p className="text-neutral-600">{t("onboarding.schedule.busy")}</p>}
+          <p role="status" className="text-neutral-600">
+            {busy && t("onboarding.schedule.busy")}
+          </p>
           {error !== null && (
             <p role="alert" className="text-red-700">
               {t(errorKey(error))}
@@ -331,12 +341,12 @@ export function SchedulePage({ view, onSave, onEstimate, onExtend }: Props) {
         </Card>
       </form>
       {/* The verdict belongs to the saved schedule, not to edits on the page. */}
-      {!fresh && !changed && (
+      {view.windows.length > 0 && !changed && (
         <Feasibility
           view={view}
           busy={busy}
           onEstimate={() => void run(onEstimate)}
-          onExtend={(deadline) => void run(() => onExtend(deadline))}
+          onExtend={(deadline) => run(() => onExtend(deadline))}
         />
       )}
     </main>

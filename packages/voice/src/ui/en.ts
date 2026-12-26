@@ -244,6 +244,7 @@ export const en: Record<UiKey, string> = {
   "onboarding.schedule.next": "Next step (the blocklist) is being built.",
   "onboarding.schedule.error.SCHEDULE_EMPTY":
     "Pick at least one day for one range of working hours.",
+  "onboarding.schedule.error.ROW_WITHOUT_DAY": "A range has no day. Pick a day or remove it.",
   "onboarding.schedule.error.INVALID_TIME": "Invalid time.",
   "onboarding.schedule.error.WINDOW_TOO_SHORT": "Working hours shorter than 30 minutes.",
   "onboarding.schedule.error.WINDOW_CROSSES_MIDNIGHT":

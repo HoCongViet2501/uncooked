@@ -32,6 +32,13 @@ select ok(not public.save_schedule('00000000-0000-0000-0000-0000000000b7', '1000
 
 select ok(not public.extend_deadline('00000000-0000-0000-0000-0000000000a7', '10000000-0000-0000-0000-0000000000a7',
   '2027-02-01', '2027-04-01', '[]'), 'ONB-13: refused when the deadline changed meanwhile');
+savepoint cleared;
+delete from public.roadmap_weeks where contract_id = '10000000-0000-0000-0000-0000000000a7';
+select ok(not public.extend_deadline('00000000-0000-0000-0000-0000000000a7', '10000000-0000-0000-0000-0000000000a7',
+  '2027-03-01', '2027-04-01', '[{"title": "a"}]'), 'ONB-13: refused when another tab cleared the roadmap');
+select is((select deadline::text from public.contracts where id = '10000000-0000-0000-0000-0000000000a7'), '2027-03-01',
+  'ONB-13: and the deadline stays');
+rollback to savepoint cleared;
 select ok(public.extend_deadline('00000000-0000-0000-0000-0000000000a7', '10000000-0000-0000-0000-0000000000a7',
   '2027-03-01', '2027-04-01', '[{"title": "a"}, {"title": "a"}, {"title": "b"}]'), 'ONB-13: the deadline moves');
 select results_eq(

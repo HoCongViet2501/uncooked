@@ -231,6 +231,8 @@ export const vi = {
   "onboarding.schedule.extend": "Lùi hạn",
   "onboarding.schedule.next": "Bước tiếp theo (danh sách chặn) đang được làm.",
   "onboarding.schedule.error.SCHEDULE_EMPTY": "Chọn ít nhất một ngày cho một khung giờ.",
+  "onboarding.schedule.error.ROW_WITHOUT_DAY":
+    "Có khoảng chưa chọn ngày. Chọn ngày hoặc xóa khoảng đó.",
   "onboarding.schedule.error.INVALID_TIME": "Giờ không hợp lệ.",
   "onboarding.schedule.error.WINDOW_TOO_SHORT": "Khung giờ ngắn hơn 30 phút.",
   "onboarding.schedule.error.WINDOW_CROSSES_MIDNIGHT":

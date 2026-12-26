@@ -1,9 +1,18 @@
+import { checkSchedule, type ProtectedBlock, type ScheduleWindow } from "@repo/core";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { I18nProvider } from "../i18n/I18nProvider";
 import type { ScheduleView } from "../lib/api";
 import { SchedulePage } from "./SchedulePage";
-import { previewSchedule, type Row, toRanges, toRows } from "./scheduleView";
+import {
+  isChanged,
+  loadForm,
+  previewSchedule,
+  type Row,
+  syncForm,
+  toRanges,
+  toRows,
+} from "./scheduleView";
 import { pageOpen, stepPath } from "./sourcesView";
 
 const row = (days: number[], start: string, end: string, label = ""): Row => ({
@@ -80,6 +89,11 @@ describe("schedule preview (rules from core)", () => {
       code: "OVERLAPS_PROTECTED",
       weekday: 1,
     });
+    // A row without a day would not be stored, so it is not passed over silently.
+    const evening = row([1], "20:00", "22:00");
+    const empty = { code: "ROW_WITHOUT_DAY", weekday: null };
+    expect(problem([evening, row([], "08:00", "09:00")])).toEqual(empty);
+    expect(problem([evening], [row([], "12:00", "13:00")])).toEqual(empty);
     expect(problem([row([4], "", "06:00")])).toEqual({ code: "INVALID_TIME", weekday: 4 });
   });
 });
@@ -94,6 +108,67 @@ const base: ScheduleView = {
   estimate: null,
   assessment: null,
 };
+
+describe("schedule form state", () => {
+  /** What the API stores and answers: split at midnight and sorted by day and time. */
+  const store = (windows: Row[], blocks: Row[]): ScheduleView => {
+    const checked = checkSchedule({
+      windows: toRanges(windows).map((r, i) => ({ ...r, id: String(i) })) as ScheduleWindow[],
+      protectedBlocks: toRanges(blocks) as (ProtectedBlock & { label: string | null })[],
+    });
+    if (!checked.ok) throw new Error(checked.code);
+    const byTime = <T extends { weekday: number; start: string }>(ranges: T[]) =>
+      [...ranges].sort((a, b) => a.weekday - b.weekday || a.start.localeCompare(b.start));
+    return {
+      ...base,
+      windows: byTime(toRanges(windows)).map(({ label: _label, ...r }) => r),
+      protectedBlocks: byTime(checked.value.protectedBlocks),
+    };
+  };
+  const fresh = loadForm(base, "Ngủ");
+  const evening = row([1, 2], "20:00", "22:00");
+  const [sleep] = fresh.blocks as [Row];
+
+  it("a new user starts with a window without days and sleep, which count as changes", () => {
+    expect(fresh.windows).toEqual([row([], "20:00", "22:00")]);
+    expect(fresh.blocks).toEqual([row(EVERY_DAY, "23:00", "06:00", "Ngủ")]);
+    expect(isChanged(fresh)).toBe(true);
+    expect(isChanged(loadForm(store([evening], [sleep]), "Ngủ"))).toBe(false);
+  });
+
+  it("settles after a save, in whatever order the rows were entered", () => {
+    const lunch = row([1], "12:00", "13:00", " Trưa ");
+    for (const [windows, blocks] of [
+      [[evening], [sleep, lunch]],
+      [[evening, row([1], "06:00", "07:00")], [sleep]],
+      [[row([3], "20:00", "22:00"), row([1], "20:00", "22:00")], []],
+      [[evening], [row(EVERY_DAY, "00:00", "06:00"), row(EVERY_DAY, "23:00", "00:00")]],
+      [[evening], [lunch, lunch]],
+    ] as [Row[], Row[]][]) {
+      const edited = { ...fresh, windows, blocks };
+      expect(isChanged(edited)).toBe(true);
+      const saved = syncForm(edited, store(windows, blocks));
+      expect(isChanged(saved)).toBe(false);
+      expect(saved.windows).toEqual(windows); // the rows do not jump around
+      expect(isChanged({ ...saved, windows: [row([7], "20:00", "22:00")] })).toBe(true);
+    }
+  });
+
+  it("takes over a save from another tab, unless there are edits here", () => {
+    const loaded = loadForm(store([evening], [sleep]), "Ngủ");
+    const other = store([row([5], "19:00", "21:00")], []);
+    expect(syncForm(loaded, other).windows).toEqual([row([5], "19:00", "21:00")]);
+    expect(syncForm(fresh, other).windows).toEqual([row([5], "19:00", "21:00")]);
+    expect(isChanged(syncForm(loaded, other))).toBe(false);
+    const edited = { ...loaded, windows: [row([6], "08:00", "10:00")] };
+    const kept = syncForm(edited, other);
+    expect(kept.windows).toEqual(edited.windows);
+    expect(isChanged(kept)).toBe(true);
+    // The same answer again changes nothing.
+    expect(syncForm(kept, other)).toBe(kept);
+  });
+});
+
 const render = (view: Partial<ScheduleView>, locale: "vi" | "en" = "vi") =>
   renderToString(
     <I18nProvider initialLocale={locale}>
