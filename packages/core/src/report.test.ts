@@ -18,7 +18,7 @@ const input = (over: Partial<WeekInput> = {}): WeekInput => ({
   debts: 0,
   violations: 0,
   leisureMin: 0,
-  avgTimeboxMin: null,
+  timeboxes: { count: 0, minutes: 0 },
   estimate: null,
   deadline: "2027-03-31",
   ...over,
@@ -61,11 +61,13 @@ describe("weekly report", () => {
   });
 
   it("REP-03: leisure minutes as tasks of average length, whole ones", () => {
-    const tasks = (leisureMin: number, avgTimeboxMin: number | null) =>
-      weeklyReport(input({ leisureMin, avgTimeboxMin })).leisureTasks;
-    expect(tasks(400, 30)).toBe(13);
-    expect(tasks(29, 30)).toBe(0);
-    expect(tasks(400, null)).toBeNull();
+    const tasks = (leisureMin: number, count: number, minutes: number) =>
+      weeklyReport(input({ leisureMin, timeboxes: { count, minutes } })).leisureTasks;
+    expect(tasks(400, 2, 60)).toBe(13);
+    expect(tasks(29, 1, 30)).toBe(0);
+    // Three tasks of 65 minutes together are exactly 65 minutes, whatever their average rounds to.
+    expect(tasks(65, 3, 65)).toBe(3);
+    expect(tasks(400, 0, 0)).toBeNull();
   });
 });
 
@@ -103,6 +105,9 @@ describe("forecast", () => {
   it("REP-05: the estimate is used up: the goal is due that Sunday", () => {
     const reached = { date: SUNDAY, lateDays: -115 };
     expect(forecast({ worked: [day(0, 1, 1, 100)] })).toEqual(reached);
+    // Six thirds of an hour are two hours, although they do not add up to exactly 2.
+    const thirds = [-20, -19, -18, -17, -16, -15].map((d) => day(d, 3, 1, 1));
+    expect(forecast({ worked: thirds, estimate: { minHours: 2, maxHours: 2 } })).toEqual(reached);
     // Also when nothing was done lately.
     expect(forecast({ worked: [day(-20, 1, 1, 100)] })).toEqual(reached);
   });

@@ -105,7 +105,7 @@ const week = (over: object = {}) => ({
   debts: 1,
   violations: 3,
   leisureMin: 95,
-  avgTimeboxMin: 40.5,
+  timeboxes: { count: 2, minutes: 81 },
   ...over,
 });
 const late = (over: object = {}) => ({

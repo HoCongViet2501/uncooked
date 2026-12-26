@@ -15,7 +15,7 @@ export const WeekRow = Contract.extend({
   debts: z.number(),
   violations: z.number(),
   leisureMin: z.number(),
-  avgTimeboxMin: z.number().nullable(),
+  timeboxes: z.object({ count: z.number(), minutes: z.number() }),
 });
 
 const Stats = z.object({

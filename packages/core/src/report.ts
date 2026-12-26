@@ -15,8 +15,8 @@ export type WeekInput = {
   debts: number;
   violations: number;
   leisureMin: number;
-  /** Average length of the tasks of this contract; null without any. */
-  avgTimeboxMin: number | null;
+  /** Of all tasks of this contract: how many, and their minutes together. */
+  timeboxes: { count: number; minutes: number };
   /** Hours for the whole goal (ONB-12). */
   estimate: { minHours: number; maxHours: number } | null;
   /** In force now. */
@@ -40,6 +40,8 @@ export type WeekReport = {
   forecast: Forecast | null;
 };
 
+/** Sums of thirds and the like miss whole numbers by a hair. */
+const tidy = (n: number) => Number(n.toFixed(6));
 const passedOf = (d: WorkedDay) => Math.min(d.passed, d.quota);
 
 /** REP-04 to REP-06. */
@@ -51,8 +53,7 @@ function forecast({ sunday, firstDay, worked, estimate, deadline }: WeekInput): 
   const hours = recent.reduce((sum, d) => sum + (d.hours * passedOf(d)) / Math.max(1, d.quota), 0);
   const ran = daysBetween(firstDay, sunday) + 1;
   const perDay = hours / Math.min(REPORT.SPEED_DAYS, Math.max(WEEK, ran));
-  // Rounded first: 93 / 0.5 may come out a hair above 186.
-  const days = left === 0 ? 0 : Math.ceil(Number((left / perDay).toFixed(6)));
+  const days = tidy(left) === 0 ? 0 : Math.ceil(tidy(left / perDay));
   if (!(days <= REPORT.FORECAST_MAX_DAYS)) return { date: null, lateDays: null };
   const date = addDays(sunday, days);
   return { date, lateDays: daysBetween(deadline, date) };
@@ -60,7 +61,7 @@ function forecast({ sunday, firstDay, worked, estimate, deadline }: WeekInput): 
 
 /** Rules-spec §27: last week in numbers, and where it leads. */
 export function weeklyReport(input: WeekInput): WeekReport {
-  const { sunday, worked, debts, violations, leisureMin, avgTimeboxMin } = input;
+  const { sunday, worked, debts, violations, leisureMin, timeboxes } = input;
   const from = addDays(sunday, 1 - WEEK);
   const week = worked.filter((d) => d.date >= from && d.date <= sunday);
   const assigned = week.reduce((sum, d) => sum + d.quota, 0);
@@ -75,7 +76,11 @@ export function weeklyReport(input: WeekInput): WeekReport {
     debts,
     violations,
     leisureMin,
-    leisureTasks: avgTimeboxMin === null ? null : Math.floor(leisureMin / avgTimeboxMin),
+    leisureTasks:
+      timeboxes.count === 0
+        ? null
+        : // Multiplied first: an average that is not a whole number would lose the last task.
+          Math.floor((leisureMin * timeboxes.count) / timeboxes.minutes),
     forecast: forecast(input),
   };
 }

@@ -677,6 +677,9 @@ isOneToOne: false
                            },
 "sign_contract":
 { Args: { "p_contract_id": string,"p_day": Json,"p_read": Json,"p_terms": Json,"p_user_id": string,"p_weeks": Json }; Returns: boolean
+                           },
+"worked_days":
+{ Args: { "p_contract_id": string,"p_until": string }; Returns: Json
                            }
           }
           Enums: {
