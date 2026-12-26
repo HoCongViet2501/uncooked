@@ -317,7 +317,7 @@ export const vi = {
   "board.debts": "Nợ: {count}. Tới {threshold} là đóng bếp.",
   "board.streak": "Streak: {current} ngày. Dài nhất: {best}.",
   "board.windows": "Khung giờ: {windows}",
-  "board.notStarted": "Ca đầu tiên bắt đầu ngày {date}. Trước đó không có order.",
+  "board.notStarted": "Ca đầu tiên bắt đầu ngày {date}.",
   "board.planning": "Đang soạn order cho hôm nay. Vài phút nữa sẽ có.",
   "board.empty": "Không có order nào.",
   "board.section.debts": "Nợ, trả trước",

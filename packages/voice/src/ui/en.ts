@@ -333,7 +333,7 @@ export const en: Record<UiKey, string> = {
   "board.debts": "Debt: {count}. At {threshold} the kitchen closes.",
   "board.streak": "Streak in days: {current}. Longest: {best}.",
   "board.windows": "Working hours: {windows}",
-  "board.notStarted": "The first shift starts on {date}. No orders before that.",
+  "board.notStarted": "The first shift starts on {date}.",
   "board.planning": "Orders for today are being written. A few more minutes.",
   "board.empty": "No orders.",
   "board.section.debts": "Debt, paid first",

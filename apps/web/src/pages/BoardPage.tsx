@@ -70,19 +70,17 @@ function Section({ title, note, items, ...props }: SectionProps & Props) {
 }
 type SectionProps = { title: string; note?: string | undefined; items: Item[] };
 
-/** Why there is nothing to do (BOARD-06). */
-function emptyText(board: BoardView, locale: "vi" | "en", t: ReturnType<typeof useI18n>["t"]) {
-  if (Date.parse(board.now) < Date.parse(board.startsAt))
-    return t("board.notStarted", { date: formatDate(locale, board.date) });
-  return t(board.planned ? "board.empty" : "board.planning");
-}
-
 /** Rules-spec §21: the open day. Order, blocks and counts come from core through the API. */
 export function BoardPage({ board, taskLink }: Props) {
   const { t, locale } = useI18n();
   const open = board.tasks.filter((i) => !i.closed);
   const props = { board, taskLink };
   const waiting = open.filter((i) => !i.isDebt);
+  // BOARD-06: an empty list never stands there without a reason.
+  let notice: string | null = null;
+  if (Date.parse(board.now) < Date.parse(board.startsAt))
+    notice = t("board.notStarted", { date: formatDate(locale, board.date) });
+  else if (waiting.length === 0) notice = t(board.planned ? "board.empty" : "board.planning");
   return (
     <main className="flex flex-col gap-4">
       <header className="flex flex-col gap-1">
@@ -106,7 +104,7 @@ export function BoardPage({ board, taskLink }: Props) {
           </p>
         )}
       </header>
-      {waiting.length === 0 && <Card className="text-sm">{emptyText(board, locale, t)}</Card>}
+      {notice !== null && <Card className="text-sm">{notice}</Card>}
       <Section title={t("board.section.debts")} items={open.filter((i) => i.isDebt)} {...props} />
       <Section
         title={t("board.section.today")}

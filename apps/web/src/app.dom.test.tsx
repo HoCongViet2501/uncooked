@@ -209,6 +209,13 @@ describe("the board", () => {
     await see("No orders.");
   });
 
+  it("BOARD-06: says when the first day starts, also when its tasks are ready", async () => {
+    board = { ...board, now: "2026-12-06T10:00:00.000Z" };
+    page.open("/app");
+    await see("The first shift starts on Monday, 12/7/2026.");
+    expect(text()).toContain("Explain limits");
+  });
+
   it("says so when the contract ended meanwhile", async () => {
     page.open("/app");
     await see("Explain limits");
