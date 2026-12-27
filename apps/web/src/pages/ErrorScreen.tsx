@@ -1,5 +1,6 @@
 import { Button } from "../components/ui/button";
 import { useI18n } from "../i18n/I18nProvider";
+import { Legal } from "./Legal";
 
 /** Shown when the profile cannot be loaded; always leaves a way out. */
 export function ErrorScreen({
@@ -21,6 +22,7 @@ export function ErrorScreen({
           {t("nav.signOut")}
         </Button>
       </div>
+      <Legal account />
     </main>
   );
 }

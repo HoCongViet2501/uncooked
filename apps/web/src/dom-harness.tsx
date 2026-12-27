@@ -47,12 +47,18 @@ export function browser(
       // A redirect loop would otherwise run until the process is out of memory.
       if (navigations.length > 30) root.unmount();
     });
+    const listeners = new Set<(event: string, next: null) => void>();
     const session = signedIn ? { user: { id: "u" }, access_token: "t" } : null;
     const supabase = {
       auth: {
         getSession: async () => ({ data: { session } }),
-        onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
-        signOut: async () => {},
+        onAuthStateChange: (listener: (event: string, next: null) => void) => {
+          listeners.add(listener);
+          return { data: { subscription: { unsubscribe: () => listeners.delete(listener) } } };
+        },
+        signOut: async () => {
+          for (const tell of listeners) tell("SIGNED_OUT", null);
+        },
       },
       storage,
     };

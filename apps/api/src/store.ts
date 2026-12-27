@@ -2,6 +2,7 @@ import type { Profile } from "@repo/core";
 import type { Database } from "@repo/db";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { USER_GONE, type VerifyToken } from "./auth";
 import { clearDerived } from "./placement-store";
 
 /** Data access for profile routes; faked in unit tests (no network). */
@@ -62,12 +63,15 @@ export function supabaseProfileStore(db: ServiceClient): ProfileStore {
 }
 
 /** Resolves a user access token to the user id with Supabase Auth; null if invalid. */
-export function supabaseTokenVerifier(
-  db: ServiceClient,
-): (token: string) => Promise<string | null> {
+export function supabaseTokenVerifier(db: ServiceClient): VerifyToken {
   return async (token) => {
     const { data, error } = await db.auth.getUser(token);
-    return error || data.user === null ? null : data.user.id;
+    if (error === null) return data.user.id;
+    if (error.code === "user_not_found") return USER_GONE;
+    // An outage is no refusal: a 401 would sign the web app out.
+    const { status } = error;
+    if (!status || status === 429 || status >= 500) throw error;
+    return null;
   };
 }
 
@@ -121,7 +125,7 @@ function storedGoal(value: unknown): StoredGoal | null {
   return parsed.success ? parsed.data : null;
 }
 
-/** Best effort: a leftover private file must not block the user (M15 cleans up by folder). */
+/** Best effort: a leftover private file must not block the user (the daily job finds it, ACC-04). */
 export async function removeFiles(db: ServiceClient, paths: string[]): Promise<void> {
   if (paths.length === 0) return;
   const { error } = await db.storage.from("materials").remove(paths);

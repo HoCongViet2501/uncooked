@@ -109,24 +109,54 @@ describe("the account page", () => {
     expect(text()).toContain("The account is deleted.");
   });
 
-  it("ACC-03: a lost answer is not called a failure, and the next try finds it gone", async () => {
+  it("ACC-03: a lost answer is not called a failure; the next try finds the account gone", async () => {
     remove = () => Promise.reject(new TypeError("network"));
     page.open("/account");
     await confirm("delete account");
     await see("It is unknown whether the account is gone.");
     expect(syncs).toBe(0);
-    remove = () => json({ error: "UNAUTHORIZED" }, 401);
+    remove = () => json({ error: "USER_GONE" }, 401);
     button("Delete the account").click();
     await see("The account is deleted.");
     expect(syncs).toBe(1);
   });
 
-  it("ACC-03: a session that is over is not a deleted account", async () => {
-    remove = () => json({ error: "UNAUTHORIZED" }, 401);
+  it.each([
+    ["a session that is over", 401, "UNAUTHORIZED", "Nothing was deleted. The session is over"],
+    ["an outage", 500, "UNKNOWN", "It is unknown whether the account is gone."],
+  ])(
+    "ACC-03: %s is no proof, not even after a lost answer, and costs no draft",
+    async (_name, status, error, message) => {
+      localStorage.setItem(DRAFT, "x");
+      remove = () => Promise.reject(new TypeError("network"));
+      page.open("/account");
+      await confirm("delete account");
+      await see("It is unknown whether the account is gone.");
+      remove = () => json({ error }, status);
+      button("Delete the account").click();
+      await vi.waitFor(() => expect(deletions()).toHaveLength(2));
+      await see(message);
+      expect(text()).not.toContain("The account is deleted.");
+      expect(localStorage.getItem(DRAFT)).toBe("x");
+      expect(syncs).toBe(0);
+    },
+  );
+
+  it("ACC-03: deleted in another tab: this one forgets it too", async () => {
+    localStorage.setItem(DRAFT, "x");
+    me = () => json({ error: "USER_GONE" }, 401);
     page.open("/account");
-    await confirm("delete account");
-    await settle();
-    expect(text()).not.toContain("The account is deleted.");
+    await see("The account is deleted.");
+    expect(syncs).toBe(1);
+    expect(localStorage.getItem(DRAFT)).toBeNull();
+  });
+
+  it("ACC-03: a session that ran out leads to the sign-in and keeps the drafts", async () => {
+    localStorage.setItem(DRAFT, "x");
+    me = () => json({ error: "UNAUTHORIZED" }, 401);
+    page.open("/account");
+    await vi.waitFor(() => expect(location.pathname).toBe("/login"));
+    expect(localStorage.getItem(DRAFT)).toBe("x");
     expect(syncs).toBe(0);
   });
 });

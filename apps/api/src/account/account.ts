@@ -32,13 +32,15 @@ export function accountRoutes({ accounts, tasks: { log } }: AccountDeps) {
     if (!isConfirmPhrase(body.data.phrase, LOCALES.map(deletePhrase)))
       return c.json({ error: "PHRASE_MISMATCH" }, 409);
     const userId = c.get("userId");
-    try {
-      await accounts.remove(await accounts.filesOf(userId));
-    } catch (error) {
-      // The daily job finds them without the user (ACC-04).
+    // The daily job removes what this one cannot list or remove (ACC-04).
+    const failed = (error: unknown) =>
       log("cleanup failed", { part: "account", reason: reasonOf(error) });
-    }
+    const files = await accounts.filesOf(userId).catch((error) => {
+      failed(error);
+      return [];
+    });
     await accounts.deleteUser(userId);
+    await accounts.remove(files).catch(failed);
     return c.json({ deleted: true });
   });
 }
@@ -53,6 +55,7 @@ export async function removeOrphans(deps: {
   try {
     const files = await accounts.orphans(addHours(now(), -ACCOUNT.ORPHAN_AFTER_H));
     await accounts.remove(files);
+    // A full batch means that more are waiting for the next day.
     if (files.length > 0) log("orphans removed", { files: files.length });
   } catch (error) {
     log("cleanup failed", { part: "orphans", reason: reasonOf(error) });
@@ -78,12 +81,15 @@ export function supabaseAccountStore(db: ServiceClient): AccountStore {
       return Files.parse(data);
     },
     async remove(files) {
+      const failures: unknown[] = [];
       for (const bucket of ["materials", "submissions"] as const) {
         const paths = files.filter((f) => f.bucket === bucket).map((f) => f.path);
         if (paths.length === 0) continue;
         const { error } = await db.storage.from(bucket).remove(paths);
-        if (error) throw error;
+        // One bucket must not keep the other from being cleaned.
+        if (error) failures.push(error);
       }
+      if (failures.length > 0) throw failures[0];
     },
     async deleteUser(userId) {
       const { error } = await db.auth.admin.deleteUser(userId);

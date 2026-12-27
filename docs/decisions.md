@@ -8,11 +8,14 @@ Short log of decisions: date, decision, reason. Newest first.
 |---|---|
 | Deleting works at any time, also with debts and in a lockdown, and takes the discipline record and running locks with it | The plan promises that everything goes (§20). It is a way out of a lockdown, but one that costs the whole history |
 | It asks for a typed phrase, not for a new sign-in | The same as ending a contract. A mail link for every try would be a second way to get stuck |
-| Files first, then the user; a file that cannot be removed does not stop it | The user must not stay half deleted because Storage is down. The daily job removes what is left |
+| The user first, then the files (changed after the review; it was the other way round) | If deleting the user fails, nothing is lost. Files that stay behind belong to nobody, and the daily job removes them |
 | The daily job removes every file without a row, after 24 hours | One rule covers deleted accounts, uploads that were never handed in, and uploads that arrive after the deletion (the signed address lives two hours) |
 | No mail says that the account is gone | The address is deleted with it |
 | The file lists come from SQL functions, not from the Storage API | Its list is not recursive, and it would take one request per folder |
 | The privacy page is text in `packages/voice`, plain and not in the voice of the persona | It has to be exact. It must be readable without signing in and when the API is down |
+| Review: only the server can say that an account is gone (`USER_GONE`) | The page also believed an expired session or an outage of the sign-in service, and said "deleted" while everything still existed |
+| Review: when the sign-in service does not answer, the API answers 500 and not 401 | 401 signs the web app out. This holds for every route |
+| The sign-in log of Supabase may keep the address after a deletion; the privacy page says so | It is not ours to delete row by row. The release guide (M15c) turns that log off |
 | The contact address is a build variable (`VITE_CONTACT_EMAIL`); without it the page shows no contact | The repo is public and the owner's address is private. The release check that demands it comes with M15c |
 
 ## 2026-12-27 — M15a end-to-end run (provisional, taken during the overnight run)

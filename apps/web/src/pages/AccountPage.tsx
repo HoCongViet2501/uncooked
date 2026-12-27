@@ -1,6 +1,6 @@
 import { LOCALES } from "@repo/config";
 import { isConfirmPhrase } from "@repo/core";
-import { deletePhrase } from "@repo/voice";
+import { deletePhrase, type UiKey } from "@repo/voice";
 import { useState } from "react";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
@@ -9,6 +9,12 @@ import { Label } from "../components/ui/label";
 import { useI18n } from "../i18n/I18nProvider";
 import { Legal } from "./Legal";
 import { useAction } from "./useAction";
+
+/** Without an answer, or with one about a fault, it may well be gone. */
+const errorKey = (code: string): UiKey => {
+  if (code === "PHRASE_MISMATCH" || code === "UNAUTHORIZED") return `account.error.${code}`;
+  return "account.error.UNKNOWN";
+};
 
 type Props = {
   gone: boolean;
@@ -55,11 +61,7 @@ export function AccountPage({ gone, onDelete }: Props) {
               />
               {error !== null && (
                 <p role="alert" className="text-red-700">
-                  {t(
-                    error === "PHRASE_MISMATCH"
-                      ? "account.error.PHRASE_MISMATCH"
-                      : "account.error.UNKNOWN",
-                  )}
+                  {t(errorKey(error))}
                 </p>
               )}
               <Button

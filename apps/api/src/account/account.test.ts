@@ -1,7 +1,8 @@
 import { ACCOUNT } from "@repo/config";
 import { describe, expect, it, vi } from "vitest";
 import { createApp } from "../app";
-import type { ServiceClient } from "../store";
+import { USER_GONE } from "../auth";
+import { type ServiceClient, supabaseTokenVerifier } from "../store";
 import { step3 } from "../test-stubs";
 import { type AccountStore, removeOrphans, type StoredFile, supabaseAccountStore } from "./account";
 
@@ -41,7 +42,7 @@ function setup(change: Partial<AccountStore> = {}) {
     tasks,
     accounts,
     allowedOrigin: "http://localhost:5173",
-    verifyToken: async (token) => (token === "good" ? USER : null),
+    verifyToken: async (token) => (token === "good" ? USER : token === "gone" ? USER_GONE : null),
     // Nobody confirmed 18+ here, and every other lookup fails: deleting must not need them.
     store: { getProfile: unused, saveProfile: unused, hasActiveContract: unused },
     onboarding: { getDraft: unused, startDraft: unused, saveGoal: unused },
@@ -59,13 +60,13 @@ function setup(change: Partial<AccountStore> = {}) {
 
 describe("deleting an account", () => {
   it.each(["delete account", " Delete  Account ", "xóa tài khoản"])(
-    "ACC-01, ACC-02: %s removes the files, then the user",
+    "ACC-01, ACC-02: %s removes the user, then the files",
     async (phrase) => {
       const { send, steps } = setup();
       const res = await send({ phrase });
       expect(res.status).toBe(200);
       expect(await res.json()).toEqual({ deleted: true });
-      expect(steps).toEqual([`files of ${USER}`, "remove 3", `delete ${USER}`]);
+      expect(steps).toEqual([`files of ${USER}`, `delete ${USER}`, "remove 3"]);
     },
   );
 
@@ -93,16 +94,18 @@ describe("deleting an account", () => {
     async (part) => {
       const { send, steps, logs } = setup({ [part]: unused });
       expect((await send({ phrase: "delete account" })).status).toBe(200);
-      expect(steps.at(-1)).toBe(`delete ${USER}`);
+      expect(steps).toContain(`delete ${USER}`);
       expect(logs).toHaveLength(1);
       expect(JSON.stringify(logs)).not.toContain("book.pdf");
     },
   );
 
-  it("says so if the user could not be deleted", async () => {
+  it("ACC-02: says so if the user could not be deleted", async () => {
     const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
-    const { send } = setup({ deleteUser: unused });
+    const { send, steps } = setup({ deleteUser: unused });
     expect((await send({ phrase: "delete account" })).status).toBe(500);
+    // Nothing is lost then.
+    expect(steps).toEqual([`files of ${USER}`]);
     quiet.mockRestore();
   });
 });
@@ -173,6 +176,8 @@ describe("the account store", () => {
     await store.remove([]);
     expect(calls).toEqual([]);
     await expect(store.remove(FILES)).rejects.toThrow("down");
+    // The other bucket had its turn all the same.
+    expect(calls.map((c) => c[1])).toEqual(["materials", "submissions"]);
   });
 
   it("ACC-03: a user who is gone already counts as deleted; other errors do not", async () => {
@@ -180,5 +185,27 @@ describe("the account store", () => {
     await expect(client({ deleted: { status: 500 } }).store.deleteUser(USER)).rejects.toEqual({
       status: 500,
     });
+  });
+});
+
+describe("whose token it is", () => {
+  const verify = (answer: object) =>
+    supabaseTokenVerifier({
+      auth: { getUser: async () => answer },
+    } as unknown as ServiceClient)("token");
+  const refused = (status: number | undefined, code?: string) => ({
+    data: { user: null },
+    error: { status, code },
+  });
+
+  it("ACC-03: tells a deleted user from a session that is over", async () => {
+    expect(await verify({ data: { user: { id: USER } }, error: null })).toBe(USER);
+    expect(await verify(refused(403, "user_not_found"))).toBe(USER_GONE);
+    expect(await verify(refused(403, "session_not_found"))).toBeNull();
+    expect(await verify(refused(401, "bad_jwt"))).toBeNull();
+  });
+
+  it.each([0, undefined, 429, 500, 503])("an outage (%s) is no refusal", async (status) => {
+    await expect(verify(refused(status))).rejects.toMatchObject({ status });
   });
 });

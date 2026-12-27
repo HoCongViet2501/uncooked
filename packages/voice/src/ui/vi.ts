@@ -683,6 +683,8 @@ export const vi = {
   "account.type": "Gõ “{phrase}” để xóa.",
   "account.submit": "Xóa tài khoản",
   "account.error.PHRASE_MISMATCH": "Gõ chưa đúng.",
+  "account.error.UNAUTHORIZED":
+    "Chưa xóa gì. Phiên đăng nhập đã hết: đăng nhập lại rồi mở lại trang này.",
   "account.error.UNKNOWN": "Không có câu trả lời. Chưa biết tài khoản đã xóa hay chưa. Thử lại.",
   "account.gone": "Tài khoản đã xóa.",
 } as const;

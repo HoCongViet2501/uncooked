@@ -718,6 +718,8 @@ export const en: Record<UiKey, string> = {
   "account.type": "Type “{phrase}” to delete it.",
   "account.submit": "Delete the account",
   "account.error.PHRASE_MISMATCH": "That is not the phrase.",
+  "account.error.UNAUTHORIZED":
+    "Nothing was deleted. The session is over: sign in again, then come back to this page.",
   "account.error.UNKNOWN": "No answer. It is unknown whether the account is gone. Try again.",
   "account.gone": "The account is deleted.",
 };

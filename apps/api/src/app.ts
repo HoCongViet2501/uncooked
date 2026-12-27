@@ -2,7 +2,7 @@ import { APP_NAME } from "@repo/config";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { type AccountDeps, accountRoutes } from "./account/account";
-import { requireReady, requireUser } from "./auth";
+import { requireReady, requireUser, type VerifyToken } from "./auth";
 import { boardRoutes } from "./routes/board";
 import { type ContractDeps, contractRoutes } from "./routes/contract";
 import { type ExitDeps, leaveRoutes, terminateRoutes } from "./routes/exit";
@@ -28,7 +28,7 @@ export type Deps = OnboardingDeps &
   AccountDeps & {
     /** The web app origin; the only one allowed by CORS (Review Focus 5). */
     allowedOrigin: string;
-    verifyToken: (token: string) => Promise<string | null>;
+    verifyToken: VerifyToken;
   };
 
 export function createApp(deps: Deps) {
