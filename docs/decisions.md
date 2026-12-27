@@ -2,6 +2,19 @@
 
 Short log of decisions: date, decision, reason. Newest first.
 
+## 2026-12-27 — M15a end-to-end run (provisional, taken during the overnight run)
+
+| Decision | Reason |
+|---|---|
+| M15 is split; M15a is one end-to-end run in CI: real Supabase, real Worker, built web app and extension in Chromium | Every part had tests, but only with stand-ins for the others. The local stack hung this night, and CI starts one for free |
+| One long serial story with one user, not many small tests | Onboarding takes most of the time, and every later step needs a signed contract |
+| Days pass by moving all stored rows of the user into the past | The clocks of Postgres, the Worker and the browser stay real. A clock that can be changed would be test code in production |
+| The Worker under test is a wrapper (`apps/api/e2e/worker.ts`) that sends every host except Supabase to a stand-in | No real quota, account or mail is used, and `src/` has no switch for tests |
+| The stand-in AI refuses to plan a day, so the plan comes from the template | It also covers the path without any AI |
+| The user lives in a zone where it is late morning | The shifts are in the afternoon, so no step depends on when CI runs |
+| New workspace package `e2e`; no new third-party dependency | It needs the web app, the API and the extension at once |
+| CI reserves the ports 54520 to 54530 | Linux hands them out to outgoing connections, and then `supabase start` fails at random |
+
 ## 2026-12-27 — M14b weekly report (provisional, taken during the overnight run)
 
 | Decision | Reason |

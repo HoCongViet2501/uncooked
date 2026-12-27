@@ -321,7 +321,7 @@ Chia làm **M7a** (bước 5 và 6) và **M7b** (bước 7 và 8), mỗi phần 
 - [x] Outbox `notifications` và bộ lọc thông báo (`EXIT-04`, `EXIT-06`)
 - [x] Endpoint mở khẩn cấp, ngày nghỉ, ngày ốm, phiên nhốt, sửa hợp đồng, đổi múi giờ
 - [x] UI tương ứng trên web
-- [ ] Chạy thật các trang này với DB và extension trên máy (Docker bị treo đêm 27/12/2026)
+- [x] Chạy thật các trang này với DB, Worker và extension: bằng E2E của M15a trong CI, không phải trên máy (Docker bị treo đêm 27/12/2026)
 
 **Kết quả M13a (27/12/2026):** luật `JOB-01` đến `JOB-07` (rules-spec v3.14). Giả lập 13 ngày với store và DB thật ở hai múi giờ (có ngày đổi giờ mùa hè), mỗi job chạy hai bản cùng lúc: nợ, hai lần phá sản, streak, thay đổi hợp đồng, mất tín hiệu, bỏ cuộc với đúng một email chờ gửi.
 
@@ -340,7 +340,7 @@ Chia hai PR: **M14a** thoát và gửi email, **M14b** báo cáo tuần, dự b�
 - [x] Báo cáo tuần, dự báo, gương thời gian (M14b)
 - [x] Tích hợp dịch vụ email (M14a)
 - [x] Ba luồng thoát (`EXIT-*`, `HB-02`), dùng outbox và bộ lọc thông báo đã làm ở M13 (M14a)
-- [ ] Chạy thật M14a và M14b với DB và extension trên máy (Docker bị treo đêm 27/12/2026)
+- [x] Chạy thật M14a và M14b với DB, Worker và extension: bằng E2E của M15a trong CI, không phải trên máy (Docker bị treo đêm 27/12/2026)
 - [ ] Gửi thử một email thật (cần tài khoản Resend miễn phí, `EMAIL_API_KEY` và `EMAIL_FROM`)
 
 **Kết quả M14a (27/12/2026):** luật `OUT-01` đến `OUT-11` (rules-spec v3.16). Trang `/app/end` và `/exit`, email last warning gửi trong cron mỗi giờ. Hồ sơ xem được cả khi không có hợp đồng.
@@ -355,7 +355,7 @@ Chia hai PR: **M14a** thoát và gửi email, **M14b** báo cáo tuần, dự b�
 
 - [ ] Privacy policy, luồng xóa tài khoản
 - [ ] Sentry, PostHog
-- [ ] E2E Playwright: onboarding → làm task → quyết toán → nợ → trả nợ
+- [x] E2E Playwright: onboarding → làm task → quyết toán → nợ → trả nợ (M15a, job `stack` trong CI; thêm: sửa hợp đồng, ngày nghỉ, ngày ốm, đổi múi giờ, tự khóa, báo cáo tuần, ba cách kết thúc hợp đồng)
 - [ ] Hồ sơ Chrome Web Store: mô tả, ảnh, giải trình quyền
 - [ ] Tự dùng 14 ngày với hợp đồng thật; chỉnh prompt, rubric, ngưỡng; ghi kết quả vào `docs/dogfood.md`
 
