@@ -6,6 +6,7 @@ import { useExtension } from "../app/useExtension";
 import { useAuth } from "../auth/AuthProvider";
 import { Button } from "../components/ui/button";
 import { useI18n } from "../i18n/I18nProvider";
+import { Legal } from "../pages/Legal";
 
 const NAV = "text-neutral-600 text-sm underline-offset-4 hover:underline";
 const ACTIVE = { className: "font-semibold text-neutral-900" };
@@ -91,6 +92,7 @@ function AppLayout() {
       )}
       {active && <TimezoneQuestion />}
       <Outlet />
+      <Legal account />
     </div>
   );
 }

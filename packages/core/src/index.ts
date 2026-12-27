@@ -67,7 +67,7 @@ export {
   exitViaUninstall,
   type HeartbeatInput,
   heartbeatGap,
-  isExitPhrase,
+  isConfirmPhrase,
   terminateContract,
   type UninstallInput,
 } from "./exit";

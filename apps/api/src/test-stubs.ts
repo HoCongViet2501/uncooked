@@ -89,6 +89,7 @@ export const step3 = {
     byToken: async () => null,
     end: unused,
   },
+  accounts: { filesOf: unused, orphans: unused, remove: unused, deleteUser: unused },
   terms: { loadTerms: async () => null, saveTerms: unused },
   sources,
   placements,

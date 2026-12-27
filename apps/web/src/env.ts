@@ -12,6 +12,8 @@ const WebEnv = z.object({
     .regex(/^[a-p]{32}$/)
     .default(EXTENSION_ID),
   VITE_AUTH_PROVIDERS: z.string().optional(),
+  /** Shown on the privacy page; empty means none (ACC-05). */
+  VITE_CONTACT_EMAIL: z.union([z.literal(""), z.email()]).optional(),
 });
 
 const OAuthProvider = z.enum(["github", "google"]);
@@ -24,13 +26,18 @@ export type WebConfig = {
   VITE_EXTENSION_ID: string;
   /** OAuth buttons to show; only providers configured in Supabase (decisions 2026-12-23). */
   authProviders: OAuthProvider[];
+  contactEmail: string | undefined;
 };
 
 export function parseWebEnv(raw: Record<string, unknown>): WebConfig {
-  const { VITE_AUTH_PROVIDERS, ...rest } = WebEnv.parse(raw);
+  const { VITE_AUTH_PROVIDERS, VITE_CONTACT_EMAIL, ...rest } = WebEnv.parse(raw);
   const names = (VITE_AUTH_PROVIDERS ?? "")
     .split(",")
     .map((s) => s.trim())
     .filter((s) => s !== "");
-  return { ...rest, authProviders: names.map((n) => OAuthProvider.parse(n)) };
+  return {
+    ...rest,
+    authProviders: names.map((n) => OAuthProvider.parse(n)),
+    contactEmail: VITE_CONTACT_EMAIL || undefined,
+  };
 }

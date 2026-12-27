@@ -706,4 +706,18 @@ export const en: Record<UiKey, string> = {
   "exit.failed": "The server did not answer, so it is unknown whether the contract is over.",
   "exit.retry": "Try again",
   "exit.home": "To the start page",
+  "privacy.link": "Privacy",
+  "privacy.updated": "Last changed on {date}",
+  "privacy.contact": "Contact",
+  "account.title": "Account",
+  "account.delete": "Delete the account",
+  "account.what":
+    "Gone for good: contracts, tasks, submissions, photos, files, the streak, debts and the discipline record too. Nothing can be restored.",
+  "account.locks": "A contract in force ends. The extension unlocks and forgets this account.",
+  "account.mail": "No mail confirms it.",
+  "account.type": "Type “{phrase}” to delete it.",
+  "account.submit": "Delete the account",
+  "account.error.PHRASE_MISMATCH": "That is not the phrase.",
+  "account.error.UNKNOWN": "No answer. It is unknown whether the account is gone. Try again.",
+  "account.gone": "The account is deleted.",
 };

@@ -5,6 +5,7 @@ import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
 import type { OAuthProvider } from "../env";
 import { useI18n } from "../i18n/I18nProvider";
+import { Legal } from "./Legal";
 
 type Props = {
   providers: OAuthProvider[];
@@ -34,7 +35,7 @@ export function LoginForm({ providers, onSendLink, onOAuth }: Props) {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center p-6">
+    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-4 p-6">
       <Card className="flex flex-col gap-4">
         <h1 className="text-xl font-semibold">{t("login.title")}</h1>
         {sentTo !== null ? (
@@ -72,6 +73,7 @@ export function LoginForm({ providers, onSendLink, onOAuth }: Props) {
           </div>
         )}
       </Card>
+      <Legal />
     </main>
   );
 }

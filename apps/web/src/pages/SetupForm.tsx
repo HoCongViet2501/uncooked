@@ -3,6 +3,7 @@ import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
 import { Label } from "../components/ui/label";
 import { useI18n } from "../i18n/I18nProvider";
+import { Legal } from "./Legal";
 
 export type SetupError =
   | "AGE_NOT_CONFIRMED"
@@ -35,7 +36,7 @@ export function SetupForm({ initialTimezone, zones, onSave, error }: Props) {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center p-6">
+    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 p-6">
       <Card>
         <form className="flex flex-col gap-4" onSubmit={(e) => void submit(e)}>
           <h1 className="text-xl font-semibold">{t("setup.title")}</h1>
@@ -79,6 +80,7 @@ export function SetupForm({ initialTimezone, zones, onSave, error }: Props) {
           </Button>
         </form>
       </Card>
+      <Legal account />
     </main>
   );
 }

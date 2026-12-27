@@ -27,7 +27,12 @@ const NO_EXTENSION: Extension = {
   installable: () => false,
 };
 
-export function browser(api: Api, storage: object = {}, extension = NO_EXTENSION) {
+export function browser(
+  api: Api,
+  storage: object = {},
+  extension = NO_EXTENSION,
+  config: object = {},
+) {
   const navigations: string[] = [];
   const queries = new QueryClient();
   window.scrollTo = () => {};
@@ -52,7 +57,7 @@ export function browser(api: Api, storage: object = {}, extension = NO_EXTENSION
       storage,
     };
     const services = {
-      config: {},
+      config,
       supabase,
       extension,
       api: createApiClient("http://api", async () => "t", api as typeof fetch),

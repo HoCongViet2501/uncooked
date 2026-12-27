@@ -1,12 +1,16 @@
 # Uncooked — Rules spec
 
-> Nguồn sự thật cho `packages/core`. Phiên bản: **v3.17** · 27/12/2026
+> Nguồn sự thật cho `packages/core`. Phiên bản: **v3.18** · 27/12/2026
 
 **Cách dùng**
 
 - Mỗi luật có một ID (ví dụ `SETTLE-02`). **Mỗi ID phải có ít nhất một test, và tên test bắt đầu bằng ID đó.**
 - Khi code và spec lệch nhau: sửa spec trước (và ghi lý do vào `docs/decisions.md`), rồi mới sửa code.
 - Ví dụ trong file dùng múi giờ `Asia/Ho_Chi_Minh` (UTC+7, không có giờ mùa hè), trừ khi ghi khác.
+
+### Thay đổi ở v3.18
+
+- Thêm §28: xóa tài khoản, dọn file mồ côi và trang quyền riêng tư (`ACC-01` đến `ACC-06`).
 
 ### Thay đổi ở v3.17
 
@@ -851,3 +855,18 @@ Một tuần là thứ Hai đến Chủ nhật theo ngày của hợp đồng. H
 | REP-06 | Không có ước tính, tốc độ bằng 0, hoặc ngày đạt xa hơn `FORECAST_MAX_DAYS` ngày | Dự báo | Không có ước tính: không có dự báo. Hai trường hợp sau: nói rõ với tốc độ này thì không tới, không đưa ra ngày |
 | REP-07 | Job chạy lại, hoặc hai bản cùng lúc; hợp đồng vừa hết `active` | Ghi | Mỗi tuần một báo cáo, bản đã ghi không đổi nữa. Hợp đồng không còn `active` thì không ghi (`EXIT-04`) |
 | REP-08 | User mở trang báo cáo | — | `HISTORY` báo cáo gần nhất của chính user, mới nhất ở trên. Chỉ lưu số; câu chữ dựng từ `packages/voice` theo ngôn ngữ đang chọn. Không gọi LLM (dữ liệu dùng thiết bị không được rời server), không gửi email |
+
+---
+
+## 28. Xóa tài khoản và quyền riêng tư (`ACC`)
+
+Hằng số ở `ACCOUNT`: `FILES_BATCH` = 1.000, `ORPHAN_AFTER_H` = 24.
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| ACC-01 | User đã đăng nhập, ở mọi trạng thái: chưa xác nhận tuổi, hợp đồng `active`, đang nợ, đang bị khóa | Gõ đúng câu xác nhận rồi gửi | Xóa tài khoản. Sai câu: `PHRASE_MISMATCH`, không xóa gì. Câu của ngôn ngữ nào app hỗ trợ cũng nhận, so sánh như `OUT-02`. Mã của extension không dùng được ở đây |
+| ACC-02 | Như trên | Xóa | Xóa file của user trong mọi bucket (tối đa `FILES_BATCH`), rồi xóa user; mọi bảng xóa theo, kể cả hồ sơ kỷ luật và khóa đang chạy. Không gửi email. Xóa file bị lỗi thì vẫn xóa user, phần còn lại do `ACC-04` dọn |
+| ACC-03 | Tài khoản vừa bị xóa | Web hoặc extension gọi server | Mọi mã cũ bị từ chối ngay. Web bảo extension đồng bộ, đăng xuất và xóa bản nháp; extension quên mọi thứ và mở khóa (`EXT-10`). Lần gửi trước mất câu trả lời thì lần sau bị từ chối vì mã cũ, trang coi là đã xóa |
+| ACC-04 | File trong Storage đã quá `ORPHAN_AFTER_H` giờ mà không có dòng tài liệu hay bài nộp nào trỏ tới | Mỗi ngày | Xóa, tối đa `FILES_BATCH` file. Gồm cả file của tài khoản đã xóa và file upload xong mà không nộp |
+| ACC-05 | Bất kỳ ai, kể cả chưa đăng nhập hoặc server không trả lời | Mở `/privacy` | Xem được, bằng mọi ngôn ngữ app hỗ trợ. Nói rõ: lưu gì, extension thấy gì và gửi gì, ai nhận dữ liệu, AI miễn phí có thể dùng nội dung, cách xóa |
+| ACC-06 | Đang đăng nhập | Mở `/account` | Vào được ở mọi trạng thái như `ACC-01` |

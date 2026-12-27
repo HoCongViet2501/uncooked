@@ -1,3 +1,4 @@
+export { ACCOUNT } from "./account";
 export {
   AI_CALL_TIMEOUT_MS,
   AI_CHAINS,

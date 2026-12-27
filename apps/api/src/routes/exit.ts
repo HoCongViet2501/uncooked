@@ -1,5 +1,5 @@
 import { LOCALES } from "@repo/config";
-import { exitFacts, exitViaUninstall, isExitPhrase, terminateContract } from "@repo/core";
+import { exitFacts, exitViaUninstall, isConfirmPhrase, terminateContract } from "@repo/core";
 import { exitPhrase } from "@repo/voice";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -25,7 +25,7 @@ export function terminateRoutes({ exits, tasks: { now, emit } }: ExitDeps) {
     .post("/terminate", async (c) => {
       const body = TerminateBody.safeParse(await c.req.json().catch(() => undefined));
       if (!body.success) return c.json({ error: "INVALID_BODY" }, 400);
-      if (!isExitPhrase(body.data.phrase, LOCALES.map(exitPhrase)))
+      if (!isConfirmPhrase(body.data.phrase, LOCALES.map(exitPhrase)))
         return c.json({ error: "PHRASE_MISMATCH" }, 409);
       for (let i = 0; i < TRIES; i++) {
         const at = now();

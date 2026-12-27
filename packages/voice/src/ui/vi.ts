@@ -671,6 +671,20 @@ export const vi = {
   "exit.failed": "Server chưa trả lời, nên chưa biết hợp đồng còn hay hết.",
   "exit.retry": "Thử lại",
   "exit.home": "Về trang đầu",
+  "privacy.link": "Quyền riêng tư",
+  "privacy.updated": "Cập nhật ngày {date}",
+  "privacy.contact": "Liên hệ",
+  "account.title": "Tài khoản",
+  "account.delete": "Xóa tài khoản",
+  "account.what":
+    "Xóa hẳn: hợp đồng, task, bài nộp, ảnh, file, streak, nợ và cả hồ sơ kỷ luật. Không lấy lại được.",
+  "account.locks": "Hợp đồng đang chạy hết hiệu lực. Extension mở khóa và quên tài khoản này.",
+  "account.mail": "Không có email xác nhận.",
+  "account.type": "Gõ “{phrase}” để xóa.",
+  "account.submit": "Xóa tài khoản",
+  "account.error.PHRASE_MISMATCH": "Gõ chưa đúng.",
+  "account.error.UNKNOWN": "Không có câu trả lời. Chưa biết tài khoản đã xóa hay chưa. Thử lại.",
+  "account.gone": "Tài khoản đã xóa.",
 } as const;
 
 export type UiKey = keyof typeof vi;

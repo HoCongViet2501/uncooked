@@ -2,6 +2,7 @@ import type { Playbook } from "@repo/playbooks";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
 import { useI18n } from "../i18n/I18nProvider";
+import { Legal } from "./Legal";
 
 type Props = {
   playbooks: readonly Playbook[];
@@ -33,6 +34,7 @@ export function PlaybookPicker({ playbooks, current, onPick }: Props) {
       <a className="self-start text-neutral-600 text-sm underline" href="/app/record">
         {t("nav.record")}
       </a>
+      <Legal account />
     </main>
   );
 }

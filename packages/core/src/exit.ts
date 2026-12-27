@@ -86,8 +86,8 @@ export function checkAbandonment(
   return abandon(state, now, "email");
 }
 
-/** OUT-02: the typed phrase is one of `phrases`. Capitals do not matter: phones add them. */
-export const isExitPhrase = (typed: string, phrases: string[]): boolean =>
+/** OUT-02, ACC-01: the typed phrase is one of `phrases`. Capitals do not matter: phones add them. */
+export const isConfirmPhrase = (typed: string, phrases: string[]): boolean =>
   phrases.some((phrase) => sameSentence(typed.toLowerCase(), phrase));
 
 /** EXIT-01: end the contract in the app (after the last-warning screen). */

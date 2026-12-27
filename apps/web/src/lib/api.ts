@@ -536,6 +536,9 @@ export function createApiClient(
       (await call("/contract/exit", z.object({ facts: ExitFacts.nullable() }))).facts,
     endContract: (phrase: string) =>
       send("POST", "/contract/terminate", z.object({ facts: ExitFacts }), { phrase }),
+    /** Deletes the user and everything about them (ACC-01, ACC-02). */
+    deleteAccount: (phrase: string) =>
+      send("POST", "/account/delete", z.object({ deleted: z.literal(true) }), { phrase }),
     /** With the token of a browser that lost the extension; nobody has to be signed in. */
     leave: (token: string) =>
       ask("/exit", Leave, { method: "POST", body: JSON.stringify({ token }) }),

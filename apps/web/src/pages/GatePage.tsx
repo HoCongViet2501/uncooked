@@ -2,6 +2,7 @@ import { APP_NAME, PERSONA_NAME } from "@repo/config";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
 import { useI18n } from "../i18n/I18nProvider";
+import { Legal } from "./Legal";
 
 /** Plan §7 step 1: state plainly that the app is strict; 18+ only. */
 export function GatePage({ signedIn }: { signedIn: boolean }) {
@@ -16,6 +17,7 @@ export function GatePage({ signedIn }: { signedIn: boolean }) {
           <a href={signedIn ? "/app" : "/login"}>{signedIn ? t("gate.signedIn") : t("gate.cta")}</a>
         </Button>
       </Card>
+      <Legal account={signedIn} />
     </main>
   );
 }

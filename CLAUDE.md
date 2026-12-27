@@ -117,6 +117,7 @@ VITE_SUPABASE_ANON_KEY=
 VITE_API_ORIGIN=
 VITE_APP_ORIGIN=         # extension: origin của web app mà nó nghe
 VITE_EXTENSION_ID=       # web: chỉ cần khi id khác EXTENSION_ID trong packages/config
+VITE_CONTACT_EMAIL=      # web: địa chỉ công khai trên trang quyền riêng tư
 APP_ORIGIN=
 EXTENSION_ID=
 ```
