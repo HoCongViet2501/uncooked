@@ -53,6 +53,7 @@ export const vi = {
   "onboarding.goal.error.DEADLINE_TOO_FAR": "Hạn không được xa hơn {days} ngày tính từ hôm nay.",
   "onboarding.goal.error.INVALID_DEADLINE": "Hạn không phải một ngày hợp lệ. Viết rõ ngày.",
   "onboarding.goal.error.CLARIFY_LIMIT": "Đã hỏi lại {rounds} lần. Viết lại mục tiêu cho rõ hơn.",
+  "onboarding.goal.error.AI_LIMIT": "Hết lượt gọi AI của hôm nay. Mai quay lại.",
   "onboarding.goal.error.AI_UNAVAILABLE": "AI đang quá tải. Vài phút nữa thử lại.",
   "onboarding.goal.error.UNKNOWN": "Có lỗi. Thử lại.",
   "onboarding.goal.reviewTitle": "Xem lại mục tiêu",
@@ -138,6 +139,7 @@ export const vi = {
   "onboarding.sources.error.SOURCES_INCOMPLETE": "Còn thiếu nguồn.",
   "onboarding.sources.error.DEADLINE_PASSED": "Hạn của mục tiêu đã qua. Sửa mục tiêu trước.",
   "onboarding.sources.error.DRAFT_CHANGED": "Mục tiêu hoặc tài liệu vừa đổi. Dựng lại.",
+  "onboarding.sources.error.AI_LIMIT": "Hết lượt gọi AI của hôm nay. Mai quay lại.",
   "onboarding.sources.error.AI_UNAVAILABLE": "AI đang quá tải. Vài phút nữa thử lại.",
   "onboarding.sources.error.UNKNOWN": "Có lỗi. Thử lại.",
   "onboarding.placement.title": "Kiểm tra đầu vào",
@@ -179,6 +181,7 @@ export const vi = {
     "Không còn thấy tài khoản này trên LeetCode.",
   "onboarding.placement.error.LEETCODE_UNAVAILABLE":
     "LeetCode không trả lời. Vài phút nữa thử lại.",
+  "onboarding.placement.error.AI_LIMIT": "Hết lượt gọi AI của hôm nay. Mai quay lại.",
   "onboarding.placement.error.AI_UNAVAILABLE": "AI đang quá tải. Vài phút nữa thử lại.",
   "onboarding.placement.error.UNKNOWN": "Có lỗi. Thử lại.",
 
@@ -244,6 +247,7 @@ export const vi = {
   "onboarding.schedule.error.INVALID_DEADLINE": "Ngày không hợp lệ.",
   "onboarding.schedule.error.DRAFT_CHANGED":
     "Mục tiêu hoặc bài đầu vào vừa đổi ở nơi khác. Kiểm tra lại.",
+  "onboarding.schedule.error.AI_LIMIT": "Hết lượt gọi AI của hôm nay. Lịch đã lưu. Mai quay lại.",
   "onboarding.schedule.error.AI_UNAVAILABLE": "AI đang quá tải. Lịch đã lưu. Vài phút nữa thử lại.",
   "onboarding.schedule.error.UNKNOWN": "Có lỗi. Thử lại.",
 
@@ -273,6 +277,13 @@ export const vi = {
     "Chưa thấy extension. Không có nó thì không chặn được gì, nên chưa ký được.",
   "onboarding.blocking.extension.INCOGNITO_REQUIRED":
     'Extension chưa được chạy trong cửa sổ ẩn danh. Mở trang chi tiết của extension và bật "Cho phép ở chế độ ẩn danh".',
+  "onboarding.blocking.install": "Cần Chrome trên máy tính.",
+  "onboarding.blocking.install.store": "Mở trang của extension trên cửa hàng và thêm vào Chrome.",
+  "onboarding.blocking.install.unpacked":
+    'Mở chrome://extensions, bật "Chế độ dành cho nhà phát triển", bấm "Tải tiện ích đã giải nén" và chọn thư mục của extension.',
+  "onboarding.blocking.install.incognito":
+    'Mở trang chi tiết của extension và bật "Cho phép ở chế độ ẩn danh".',
+  "onboarding.blocking.install.check": 'Tải lại trang này, rồi bấm "Kiểm tra lại".',
   "onboarding.blocking.check": "Kiểm tra lại",
   "onboarding.blocking.next": "Đọc hợp đồng",
   "onboarding.blocking.error.BLACKLIST_REQUIRED": "Chọn ít nhất một nhóm hoặc thêm một site.",

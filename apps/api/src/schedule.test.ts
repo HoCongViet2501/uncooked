@@ -238,6 +238,15 @@ describe("feasibility", () => {
     expect(await step()).toBe("schedule");
   });
 
+  it("ONB-18: past the limit nothing is estimated; an estimate that exists is shown", async () => {
+    await save();
+    deps.aiCalls = { take: async () => false };
+    expect(await estimate()).toEqual({ status: 429, body: { error: "AI_LIMIT" } });
+    expect(prompts).toEqual([]);
+    schedule.estimate = { ...ESTIMATE, ...SOURCE };
+    expect((await estimate()).body).toMatchObject({ estimate: ESTIMATE });
+  });
+
   it("ONB-12: days that pass count against the plan", async () => {
     await save();
     await estimate();

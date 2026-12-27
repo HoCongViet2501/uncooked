@@ -4,6 +4,7 @@ import { canAskAgain, checkClarifyRound, confirmGoal, localDate, validateGoal } 
 import { getPlaybook, latestPlaybook } from "@repo/playbooks";
 import { Hono } from "hono";
 import { z } from "zod";
+import { type AiCallDeps, mayCallAi } from "../ai-calls";
 import type { AuthVariables } from "../auth";
 import type { ScheduleStore } from "../schedule-store";
 import type { SigningStore } from "../signing-store";
@@ -13,7 +14,7 @@ import { accepted, assessDraft } from "./schedule";
 import { blockingDone } from "./signing";
 import { outsideFailure, progress } from "./sources";
 
-export type OnboardingDeps = {
+export type OnboardingDeps = AiCallDeps & {
   store: ProfileStore;
   onboarding: OnboardingStore;
   sources: SourcesStore;
@@ -114,6 +115,7 @@ export function onboardingRoutes(deps: OnboardingDeps) {
       if (playbook === undefined) return c.json({ error: "UNKNOWN_PLAYBOOK" }, 409);
       const now = deps.now();
       const { locale, timezone: tz } = profile;
+      if (!(await mayCallAi(deps, userId))) return c.json({ error: "AI_LIMIT" }, 429);
       let result: StructuredResult<NormalizedGoal>;
       try {
         result = await deps.normalizeGoal({

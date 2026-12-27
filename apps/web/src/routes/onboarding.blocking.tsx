@@ -11,7 +11,7 @@ import { ErrorScreen } from "../pages/ErrorScreen";
 import { pageOpen, stepPath } from "../pages/sourcesView";
 
 function Blocking() {
-  const { api, extension } = useServices();
+  const { api, config, extension } = useServices();
   const { me, refreshMe, signOut, session } = useAuth();
   const { t } = useI18n();
   const queryClient = useQueryClient();
@@ -43,6 +43,7 @@ function Blocking() {
   return (
     <BlockingPage
       view={view}
+      extensionUrl={config.extensionUrl}
       onSave={async (input) => {
         try {
           const next = await api.saveBlocking(input);

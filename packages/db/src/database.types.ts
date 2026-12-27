@@ -23,7 +23,21 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "appeals": {
+            "ai_calls": {
+                  Row: {
+                    "calls": number,"day": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "calls": number,"day": string,"user_id": string
+                  }
+                  Update: {
+                    "calls"?: number,"day"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"appeals": {
                   Row: {
                     "id": string,"requested_at": string,"resolved_at": string | null,"result": Database["public"]['Enums']["appeal_result"] | null,"retry_after": string | null,"submission_id": string,"user_id": string
                   }
@@ -680,6 +694,9 @@ isOneToOne: false
                            },
 "sign_contract":
 { Args: { "p_contract_id": string,"p_day": Json,"p_read": Json,"p_terms": Json,"p_user_id": string,"p_weeks": Json }; Returns: boolean
+                           },
+"take_ai_call":
+{ Args: { "p_day": string,"p_limit": number,"p_user_id": string }; Returns: boolean
                            },
 "user_files":
 { Args: { "p_limit": number,"p_user_id": string }; Returns: Json

@@ -92,3 +92,6 @@ export const AI_DOCUMENT_BUDGET_MS = 60_000;
 
 /** Total time a user waits on one interactive AI step, across the whole fallback chain. */
 export const AI_INTERACTIVE_BUDGET_MS = 30_000;
+
+/** ONB-18: AI calls a user may cause in onboarding on one day (UTC). The free quota is shared. */
+export const ONBOARDING_CALLS_PER_DAY = 30;

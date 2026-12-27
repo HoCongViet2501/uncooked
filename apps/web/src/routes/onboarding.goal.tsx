@@ -17,6 +17,7 @@ const KNOWN: GoalError[] = [
   "INVALID_DEADLINE",
   "GOAL_INCOMPLETE",
   "CLARIFY_LIMIT",
+  "AI_LIMIT",
   "AI_UNAVAILABLE",
 ];
 const goalError = (e: unknown): GoalError =>

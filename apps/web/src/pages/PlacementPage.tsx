@@ -27,6 +27,7 @@ const ERRORS = [
   "DRAFT_CHANGED",
   "LEETCODE_USER_NOT_FOUND",
   "LEETCODE_UNAVAILABLE",
+  "AI_LIMIT",
   "AI_UNAVAILABLE",
 ] as const;
 const storage = () => (typeof localStorage === "undefined" ? null : localStorage);

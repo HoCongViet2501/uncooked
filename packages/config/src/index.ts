@@ -8,6 +8,7 @@ export {
   AI_INTERACTIVE_TIMEOUT_MS,
   type AiMode,
   type AiModelConfig,
+  ONBOARDING_CALLS_PER_DAY,
 } from "./ai";
 export { BLOCK_PRESETS, BLOCKLIST_LIMITS, type BlockPreset, PUBLIC_SUFFIXES } from "./blocking";
 export { APP_NAME, APP_TAGLINE, PERSONA_NAME } from "./brand";

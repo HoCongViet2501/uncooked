@@ -59,6 +59,7 @@ export const en: Record<UiKey, string> = {
     "The deadline is not a valid date. State the date clearly.",
   "onboarding.goal.error.CLARIFY_LIMIT":
     "Asked back {rounds} rounds already. Rewrite the goal more clearly.",
+  "onboarding.goal.error.AI_LIMIT": "Your AI calls for today are used up. Come back tomorrow.",
   "onboarding.goal.error.AI_UNAVAILABLE": "The AI is overloaded. Try again in a few minutes.",
   "onboarding.goal.error.UNKNOWN": "Something went wrong. Try again.",
   "onboarding.goal.reviewTitle": "Review the goal",
@@ -150,6 +151,7 @@ export const en: Record<UiKey, string> = {
   "onboarding.sources.error.DEADLINE_PASSED":
     "The goal's deadline has passed. Edit the goal first.",
   "onboarding.sources.error.DRAFT_CHANGED": "The goal or the material just changed. Build again.",
+  "onboarding.sources.error.AI_LIMIT": "Your AI calls for today are used up. Come back tomorrow.",
   "onboarding.sources.error.AI_UNAVAILABLE": "The AI is overloaded. Try again in a few minutes.",
   "onboarding.sources.error.UNKNOWN": "Something went wrong. Try again.",
   "onboarding.placement.title": "Placement test",
@@ -190,6 +192,7 @@ export const en: Record<UiKey, string> = {
   "onboarding.placement.error.LEETCODE_USER_NOT_FOUND": "LeetCode no longer has this account.",
   "onboarding.placement.error.LEETCODE_UNAVAILABLE":
     "LeetCode does not answer. Try again in a few minutes.",
+  "onboarding.placement.error.AI_LIMIT": "Your AI calls for today are used up. Come back tomorrow.",
   "onboarding.placement.error.AI_UNAVAILABLE": "The AI is overloaded. Try again in a few minutes.",
   "onboarding.placement.error.UNKNOWN": "Something went wrong. Try again.",
 
@@ -257,6 +260,8 @@ export const en: Record<UiKey, string> = {
   "onboarding.schedule.error.INVALID_DEADLINE": "Invalid date.",
   "onboarding.schedule.error.DRAFT_CHANGED":
     "The goal or the placement changed elsewhere. Check again.",
+  "onboarding.schedule.error.AI_LIMIT":
+    "Your AI calls for today are used up. The schedule is saved. Come back tomorrow.",
   "onboarding.schedule.error.AI_UNAVAILABLE":
     "The AI is overloaded. The schedule is saved. Try again in a few minutes.",
   "onboarding.schedule.error.UNKNOWN": "Something went wrong. Try again.",
@@ -288,6 +293,14 @@ export const en: Record<UiKey, string> = {
     "No extension found. Nothing can be blocked without it, so signing has to wait.",
   "onboarding.blocking.extension.INCOGNITO_REQUIRED":
     'The extension may not run in incognito windows. Open its details page and turn on "Allow in Incognito".',
+  "onboarding.blocking.install": "It needs Chrome on a computer.",
+  "onboarding.blocking.install.store":
+    "Open the page of the extension in the store and add it to Chrome.",
+  "onboarding.blocking.install.unpacked":
+    'Open chrome://extensions, turn on "Developer mode", press "Load unpacked" and choose the folder of the extension.',
+  "onboarding.blocking.install.incognito":
+    'Open the details page of the extension and turn on "Allow in Incognito".',
+  "onboarding.blocking.install.check": 'Reload this page, then press "Check again".',
   "onboarding.blocking.check": "Check again",
   "onboarding.blocking.next": "Read the contract",
   "onboarding.blocking.error.BLACKLIST_REQUIRED": "Pick at least one group or add a site.",

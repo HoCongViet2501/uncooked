@@ -19,7 +19,15 @@ const goal = (over: Partial<NormalizedGoal> = {}): NormalizedGoal => ({
   ...over,
 });
 
-function setup(opts: { ready?: boolean; active?: boolean; ai?: Ai; draft?: boolean } = {}) {
+function setup(
+  opts: {
+    ready?: boolean;
+    active?: boolean;
+    ai?: Ai;
+    draft?: boolean;
+    aiCalls?: Deps["aiCalls"];
+  } = {},
+) {
   const profile: Profile = {
     displayName: null,
     timezone: "Asia/Ho_Chi_Minh",
@@ -63,6 +71,7 @@ function setup(opts: { ready?: boolean; active?: boolean; ai?: Ai; draft?: boole
     normalizeGoal,
     now: () => NOW,
     ...step3,
+    ...(opts.aiCalls ? { aiCalls: opts.aiCalls } : {}),
   });
   return { app, current: () => draft, drafts: () => drafts, calls };
 }
@@ -109,6 +118,45 @@ describe("POST /onboarding/start", () => {
 });
 
 describe("POST /onboarding/goal", () => {
+  it("ONB-18: every call is counted for the user and the UTC day; past the limit the AI is not called", async () => {
+    const taken: unknown[] = [];
+    let allowed = true;
+    const s = setup({
+      draft: true,
+      aiCalls: {
+        take: async (...args) => {
+          taken.push([...args, s.calls.length]);
+          return allowed;
+        },
+      },
+    });
+    const send = () =>
+      s.app.request("/onboarding/goal", post({ text: "giỏi thuật toán", answers: [], round: 0 }));
+    expect((await send()).status).toBe(200);
+    // Counted before the call, or two tabs could pass the limit together.
+    expect(taken).toEqual([[USER, "2026-12-25", 0]]);
+    allowed = false;
+    const res = await send();
+    expect(res.status).toBe(429);
+    expect(await res.json()).toEqual({ error: "AI_LIMIT" });
+    expect(s.calls).toHaveLength(1);
+  });
+
+  it("ONB-18: a request that never reaches the AI is not counted", async () => {
+    const s = setup({
+      aiCalls: {
+        take: async () => {
+          throw new Error("counted");
+        },
+      },
+    });
+    const res = await s.app.request(
+      "/onboarding/goal",
+      post({ text: "giỏi thuật toán", answers: [], round: 0 }),
+    );
+    expect(res.status).toBe(409);
+  });
+
   it("ONB-02: open questions come back without saving the goal", async () => {
     const s = setup({
       draft: true,

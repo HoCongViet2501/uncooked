@@ -33,6 +33,18 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter extension exec playwright install --with-deps --no-shell chromium
       - run: pnpm --filter extension e2e
+      - name: The web app as it is released
+        run: pnpm --filter e2e release
+      - name: The extension as it goes to the store
+        run: |
+          if pnpm --filter extension zip:store; then
+            echo "a build without addresses must fail"; exit 1
+          fi
+          export VITE_SUPABASE_URL=https://abc.supabase.co VITE_API_ORIGIN=https://api.app.example
+          VITE_APP_ORIGIN=https://app.example pnpm --filter extension zip:store
+          jq -e '.key == null and .externally_connectable.matches == ["https://app.example/*"]' \
+            apps/extension/.output/chrome-mv3-store/manifest.json
+          grep -rq https://api.app.example apps/extension/.output/chrome-mv3-store
 
   stack:
     runs-on: ubuntu-latest

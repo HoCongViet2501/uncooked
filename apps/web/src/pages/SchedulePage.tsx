@@ -41,6 +41,7 @@ const ERRORS = [
   "DEADLINE_TOO_FAR",
   "INVALID_DEADLINE",
   "DRAFT_CHANGED",
+  "AI_LIMIT",
   "AI_UNAVAILABLE",
 ] as const;
 const errorKey = (code: string): UiKey =>

@@ -80,11 +80,16 @@ describe("blocklist form", () => {
   });
 });
 
-const renderBlocking = (view: Partial<BlockingView>, locale: "vi" | "en" = "vi") =>
+const renderBlocking = (
+  view: Partial<BlockingView>,
+  locale: "vi" | "en" = "vi",
+  extensionUrl?: string,
+) =>
   renderToString(
     <I18nProvider initialLocale={locale}>
       <BlockingPage
         view={{ ...stored, ...view }}
+        extensionUrl={extensionUrl}
         onSave={async () => {}}
         onCheck={async () => {}}
       />
@@ -114,6 +119,19 @@ describe("blocking page", () => {
       "Allow in Incognito",
     );
     expect(renderBlocking({ step: "sign" })).toContain('href="/onboarding/sign"');
+  });
+
+  it("ONB-16: says how to install the extension while it is missing", () => {
+    const url = "https://chromewebstore.google.com/detail/x";
+    const store = renderBlocking({ extension: "EXTENSION_REQUIRED" }, "en", url);
+    expect(store).toContain(`href="${url}"`);
+    expect(store).toContain("Allow in Incognito");
+    expect(store).not.toContain("Load unpacked");
+    const unpacked = renderBlocking({ extension: "EXTENSION_REQUIRED" }, "en");
+    expect(unpacked).toContain("Load unpacked");
+    expect(unpacked).not.toContain("chromewebstore");
+    for (const extension of ["ready", "INCOGNITO_REQUIRED"] as const)
+      expect(renderBlocking({ extension }, "en", url)).not.toContain(url);
   });
 });
 
