@@ -51,7 +51,7 @@ pnpm --filter api dev             # wrangler dev
 pnpm --filter web dev             # vite
 pnpm --filter extension dev       # wxt; Chrome 137+ không tự load extension: load .output/chrome-mv3-dev bằng tay
 pnpm --filter extension e2e        # extension đã build, chạy trong Chromium thật (lần đầu: pnpm --filter extension exec playwright install chromium)
-pnpm e2e                          # cả sản phẩm trên Supabase local (cần pnpm db:start; tắt pnpm dev trước vì dùng cùng cổng); dịch vụ ngoài được giả lập
+pnpm e2e                          # cả sản phẩm trên Supabase local (cần pnpm db:start; tắt pnpm dev trước vì dùng cùng cổng); dịch vụ ngoài được giả lập; cron chạy trên cả DB nên có hợp đồng active khác thì từ chối, trừ khi đặt E2E_SHARED_DB=1
 pnpm db:start | pnpm db:stop       # Supabase local (project uncooked, cổng 545xx; cần Docker)
 pnpm db:reset                     # áp lại migrations + seed (user dev: a@uncooked.local / b@uncooked.local, mật khẩu uncooked-dev)
 pnpm db:test                      # pgTAP: ràng buộc, RLS, seed

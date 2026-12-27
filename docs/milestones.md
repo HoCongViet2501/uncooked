@@ -355,7 +355,7 @@ Chia hai PR: **M14a** thoát và gửi email, **M14b** báo cáo tuần, dự b�
 
 - [ ] Privacy policy, luồng xóa tài khoản
 - [ ] Sentry, PostHog
-- [x] E2E Playwright: onboarding → làm task → quyết toán → nợ → trả nợ (M15a, job `stack` trong CI; thêm: sửa hợp đồng, ngày nghỉ, ngày ốm, đổi múi giờ, tự khóa, báo cáo tuần, ba cách kết thúc hợp đồng)
+- [x] E2E Playwright: onboarding → làm task → quyết toán → nợ → trả nợ (M15a, job `stack` trong CI; thêm: khóa trong khung giờ, mở khẩn cấp, sửa hợp đồng, ngày nghỉ, ngày ốm, đổi múi giờ, tự khóa, báo cáo tuần, phá sản, ba cách kết thúc hợp đồng)
 - [ ] Hồ sơ Chrome Web Store: mô tả, ảnh, giải trình quyền
 - [ ] Tự dùng 14 ngày với hợp đồng thật; chỉnh prompt, rubric, ngưỡng; ghi kết quả vào `docs/dogfood.md`
 
