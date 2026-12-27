@@ -15,7 +15,8 @@ export function secondsUntil(
 }
 
 type Answers = (number | null)[];
-const KEY = "placement-answers";
+// With the prefix of the drafts, so that signing out clears it as well.
+const KEY = "draft:placement";
 const Saved = z.object({ id: z.string(), answers: z.array(z.number().nullable()) });
 
 /**

@@ -73,6 +73,7 @@ describe("deleting an account", () => {
   it.each([
     ["ACC-01: another phrase", { phrase: "end contract" }, "good", 409, "PHRASE_MISMATCH"],
     ["no phrase", {}, "good", 400, "INVALID_BODY"],
+    ["ACC-03: a user who is gone", { phrase: "delete account" }, "gone", 401, "USER_GONE"],
     ["a user in the body", { phrase: "delete account", userId: "x" }, "good", 400, "INVALID_BODY"],
     [
       "ACC-01: not a session, such as a device",

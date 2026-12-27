@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { browser, button, json, see, settle, text, type } from "./dom-harness";
+import { saveAnswers } from "./pages/placementView";
 
 const DRAFT = "draft:t1:1";
 let page: ReturnType<typeof browser>;
@@ -96,6 +97,7 @@ describe("the account page", () => {
 
   it("ACC-03: afterwards the extension hears of it, drafts are gone, and the page says so", async () => {
     localStorage.setItem(DRAFT, "x");
+    saveAnswers(localStorage, "test", [1]);
     page.open("/account");
     await confirm("Delete account ");
     await see("The account is deleted.");
@@ -103,7 +105,8 @@ describe("the account page", () => {
       { request: "POST /account/delete", body: { phrase: "Delete account " } },
     ]);
     expect(syncs).toBe(1);
-    expect(localStorage.getItem(DRAFT)).toBeNull();
+    // The language stays; it says nothing about anybody.
+    expect(Object.keys(localStorage).filter((key) => key !== "locale")).toEqual([]);
     await settle();
     expect(location.pathname).toBe("/account");
     expect(text()).toContain("The account is deleted.");
