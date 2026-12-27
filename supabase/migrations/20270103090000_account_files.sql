@@ -20,8 +20,8 @@ as $$
   select coalesce(jsonb_agg(jsonb_build_object('bucket', f.bucket_id, 'path', f.name)), '[]')
   from (select o.bucket_id, o.name from storage.objects o
     where o.bucket_id in ('materials', 'submissions') and o.created_at < p_before
-      and not exists (select 1 from public.materials m where o.bucket_id = 'materials' and m.storage_path = o.name)
-      and not exists (select 1 from public.submissions s where o.bucket_id = 'submissions' and s.storage_path = o.name)
+      and not exists (select 1 from public.materials m where m.storage_path = o.name)
+      and not exists (select 1 from public.submissions s where s.storage_path = o.name)
     order by o.created_at limit p_limit) f;
 $$;
 

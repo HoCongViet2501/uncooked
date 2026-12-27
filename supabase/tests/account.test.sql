@@ -28,11 +28,13 @@ insert into public.lockdowns (user_id, kind, starts_at, ends_at)
 insert into public.discipline_records (user_id, kind, at)
   select id, 'abandoned', '2040-01-01T00:00Z' from auth.users where email like '%@account.local';
 insert into public.materials (user_id, storage_path, title) values
-  ('acc00000-0000-4000-8000-000000000001', 'acc00000-0000-4000-8000-000000000001/draft/book.pdf', 'book');
+  ('acc00000-0000-4000-8000-000000000001', 'acc00000-0000-4000-8000-000000000001/draft/book.pdf', 'book'),
+  ('acc00000-0000-4000-8000-000000000002', 'acc00000-0000-4000-8000-000000000002/draft/kept.pdf', 'kept');
 insert into public.submissions (task_id, user_id, attempt_no, submitted_at, kind, payload, storage_path) values
   ('ddc00000-0000-4000-8000-000000000002', 'acc00000-0000-4000-8000-000000000002', 1, '2040-01-02T00:00Z', 'image', '{}',
     'acc00000-0000-4000-8000-000000000002/task/kept.jpg');
 insert into storage.objects (bucket_id, name, created_at) values
+  ('materials', 'acc00000-0000-4000-8000-000000000002/draft/kept.pdf', '2040-01-01T00:00Z'),
   ('materials', 'acc00000-0000-4000-8000-000000000001/draft/book.pdf', '2040-01-01T00:00Z'),
   ('submissions', 'acc00000-0000-4000-8000-000000000001/task/loose.jpg', '2040-01-02T00:00Z'),
   ('submissions', 'acc00000-0000-4000-8000-000000000002/task/kept.jpg', '2040-01-01T00:00Z'),

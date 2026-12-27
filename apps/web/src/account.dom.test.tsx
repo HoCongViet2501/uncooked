@@ -133,8 +133,9 @@ describe("the account page", () => {
 
 describe("the privacy page", () => {
   it.each([true, false])("ACC-05: opens in both languages, signed in: %s", async (signedIn) => {
-    me = () => json({ error: "x" }, 500);
+    me = () => json({ error: "PROFILE_NOT_FOUND" }, 404);
     page.open("/privacy", signedIn);
+    await settle();
     await see("Who receives data");
     button("Tiếng Việt").click();
     await see("Ai nhận dữ liệu");
