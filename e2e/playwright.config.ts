@@ -1,4 +1,5 @@
 import { defineConfig } from "@playwright/test";
+import { EXTENSION_ID } from "../packages/config/src/extension";
 import { API, APP, OUTSIDE_PORT, supabase } from "./stack";
 
 const { API_URL, ANON_KEY, SERVICE_ROLE_KEY } = supabase();
@@ -10,14 +11,16 @@ const vars = {
   // Not a key: the "AI" is e2e/outside.ts.
   GEMINI_API_KEY: "e2e",
   EMAIL_API_KEY: "e2e",
-  EMAIL_FROM: "chef@uncooked.local",
+  EMAIL_FROM: "from@e2e.test",
 };
 const publicEnv = {
   VITE_SUPABASE_URL: API_URL,
   VITE_SUPABASE_ANON_KEY: ANON_KEY,
   VITE_API_ORIGIN: API,
   VITE_APP_ORIGIN: APP,
+  // Set here, so that a .env.local of a developer changes nothing.
   VITE_AUTH_PROVIDERS: "",
+  VITE_EXTENSION_ID: EXTENSION_ID,
 };
 
 export default defineConfig({

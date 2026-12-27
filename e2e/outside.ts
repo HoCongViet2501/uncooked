@@ -1,6 +1,8 @@
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import { z } from "zod";
 
+const Mail = z.looseObject({ to: z.array(z.string()), subject: z.string(), text: z.string() });
+
 /** The outside world of one run: LeetCode, the AI, the mail service and the sites that get blocked. */
 export const outside = {
   aboutMe: "",
@@ -8,7 +10,7 @@ export const outside = {
   accepted: [] as { titleSlug: string; timestamp: string }[],
   goal: { statement: "", metric: "", target: "", deadline: "" },
   /** What the app gave the mail service to send. */
-  mails: [] as unknown[],
+  mails: [] as z.output<typeof Mail>[],
   /** Hosts that were asked for something this file does not know. */
   unknown: [] as string[],
 };
@@ -100,7 +102,7 @@ export async function openOutside(port: number): Promise<Server> {
       });
     }
     if (host === "api.resend.com") {
-      outside.mails.push(JSON.parse(body));
+      outside.mails.push(Mail.parse(JSON.parse(body)));
       return reply(200, { id: "mail" });
     }
     outside.unknown.push(host);

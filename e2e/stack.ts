@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 
@@ -28,14 +29,16 @@ export function sql(query: string): string {
   }).trim();
 }
 
-/** What wrangler.toml schedules. */
-export const CRON = {
+/** The schedules of the real Worker, by what they are for. */
+const CRON = {
   tick: "*/5 * * * *",
   grading: "2-57/5 * * * *",
   hourly: "7 * * * *",
   daily: "15 19 * * *",
 } as const;
+const wrangler = readFileSync(join(ROOT, "apps/api/wrangler.toml"), "utf8");
 export async function runCron(name: keyof typeof CRON): Promise<void> {
+  if (!wrangler.includes(`"${CRON[name]}"`)) throw new Error(`${name} is not in wrangler.toml`);
   const cron = encodeURIComponent(CRON[name]);
   const res = await fetch(`${API}/cdn-cgi/handler/scheduled?cron=${cron}`);
   if (!res.ok) throw new Error(`cron ${name}: HTTP ${res.status}`);
@@ -65,6 +68,29 @@ export function daysPass(userId: string, days: number): void {
   end $$`);
 }
 
+/**
+ * The crons work on the whole database, so the run needs one without other contracts in force. In CI
+ * the seed goes away; on a developer's machine nothing of others is touched without a yes.
+ */
+export function clearTheWay(email: string): void {
+  if (process.env.GITHUB_ACTIONS === "true") {
+    sql("delete from auth.users");
+    return;
+  }
+  sql(`delete from auth.users where email = '${email}'`);
+  const others = sql("select count(*) from public.contracts where status = 'active'");
+  if (others !== "0" && process.env.E2E_SHARED_DB !== "1")
+    throw new Error(
+      `${others} other active contracts are in the local database. The crons of this run would settle their days and could end them. Set E2E_SHARED_DB=1 to run anyway.`,
+    );
+}
+/** Takes the invented problems out of the pool that all plans share. */
+export function forgetProblems(): void {
+  sql(
+    "delete from public.pool_candidates where source = 'leetcode_pool' and id ~ '^problem-[0-9]+$'",
+  );
+}
+
 const HOUR_MS = 3_600_000;
 /** Zones without daylight saving time, by their distance to UTC in hours. */
 const ZONES: Record<number, string> = {
@@ -86,7 +112,8 @@ const ZONES: Record<number, string> = {
   4: "Asia/Dubai",
   5: "Asia/Tashkent",
   6: "Asia/Dhaka",
-  7: "Asia/Ho_Chi_Minh",
+  // Not Asia/Ho_Chi_Minh: Chrome reports that one by its old name (TZ-03).
+  7: "Asia/Bangkok",
   8: "Asia/Singapore",
   9: "Asia/Tokyo",
   10: "Australia/Brisbane",
