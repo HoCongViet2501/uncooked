@@ -27,7 +27,7 @@ What the extension does
 - Locks the sites on your list during your hours and while there is debt
 - Shows why a site is locked, for how long, and what is left to do
 - Counts the minutes spent on the sites of your list, against the daily budget you signed
-- Tells you when a task was graded or a day was closed
+- Tells you when your hours begin, when a task was graded and when a day was closed
 
 What it needs
 - An account in the Uncooked web app and a signed contract. Without them it locks nothing.
@@ -37,7 +37,7 @@ What it does not do
 - It does not send your browsing history. Full addresses and page contents stay on your computer.
 - No ads, no tracking, nothing is sold.
 
-Removing the extension is always possible. It ends the agreement, and that is written down.
+Removing the extension is always possible. If no other browser runs it, the agreement ends, and that is written down.
 ```
 
 **Description (vi)**
@@ -51,7 +51,7 @@ Extension làm gì
 - Khóa các site trong danh sách trong khung giờ và khi còn nợ
 - Cho biết vì sao bị khóa, tới khi nào và còn việc gì
 - Đếm số phút trên các site trong danh sách, trừ vào ngân sách mỗi ngày bạn đã ký
-- Báo khi task được chấm hoặc khi kết thúc ngày
+- Báo khi tới giờ làm, khi task được chấm và khi kết thúc ngày
 
 Cần gì
 - Tài khoản trên web Uncooked và một hợp đồng đã ký. Không có thì extension không khóa gì.
@@ -61,7 +61,7 @@ Không làm gì
 - Không gửi lịch sử duyệt web. Địa chỉ đầy đủ và nội dung trang ở lại trên máy bạn.
 - Không quảng cáo, không theo dõi, không bán dữ liệu.
 
-Lúc nào cũng gỡ được extension. Gỡ là kết thúc hợp đồng, và việc đó được ghi lại.
+Lúc nào cũng gỡ được extension. Không còn trình duyệt nào khác chạy nó thì hợp đồng kết thúc, và việc đó được ghi lại.
 ```
 
 **Ảnh cần chụp:** icon 128×128 (đã có), ít nhất một ảnh màn hình 1280×800 hoặc 640×400, tốt nhất đủ năm: trang chặn, popup, bảng việc hôm nay, bước chọn danh sách chặn, trang ký hợp đồng. Dùng tài khoản thử, không để lộ email. Ảnh quảng bá 440×280 không bắt buộc.
@@ -82,7 +82,7 @@ Lock the websites that the user chose, during the hours the user agreed to in th
 | `tabs` | `When a lock starts, tabs that already show a locked site are moved to the lock page. The address of the active tab is compared with the user's list on the computer, to count the minutes of the daily budget and to notice a listed site opened during a task.` |
 | `alarms` | `Starts and ends a lock at the agreed time, and syncs with the user's account every few minutes.` |
 | `storage` | `Keeps the user's list, hours and lock state on the computer, so that a lock also holds without a network.` |
-| `notifications` | `Tells the user that a task was graded, that a day was closed, or that a site of the list was opened during a task.` |
+| `notifications` | `Tells the user that the agreed hours began or work has not started, that a site of the list was opened during a task, that a task was graded, or that a day was closed.` |
 | Host permission `<all_urls>` | `The user can put any website on the list, and can choose a mode in which only allowed sites open. Redirecting a site needs permission for that site, and which sites those are is not known in advance. The extension injects no scripts and does not read page contents.` |
 
 **Remote code:** No.
