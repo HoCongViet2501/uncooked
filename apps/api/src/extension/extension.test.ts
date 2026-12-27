@@ -523,8 +523,7 @@ describe("POST /ext/sync: signals", () => {
     store.loadWork = async () => {
       throw new Error("down");
     };
-    // Answered with a 500 that has no JSON.
-    await expect(sync(token)).rejects.toThrow();
+    expect((await sync(token)).status).toBe(500);
     expect(beats).toEqual([]);
     store.loadWork = loadWork;
     await sync(token);

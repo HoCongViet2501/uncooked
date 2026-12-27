@@ -17,8 +17,9 @@ export default defineConfig({
   outputDir: "../.output/release-results",
   use: { baseURL: "http://localhost:4319", channel: "chromium" },
   webServer: {
+    // Not into dist-release: a deployment must never find these addresses there.
     command:
-      "pnpm --filter web build:release && pnpm --filter api exec wrangler dev --config ../web/wrangler.toml --port 4319",
+      "pnpm --filter web build:release --outDir dist-e2e && pnpm --filter api exec wrangler dev --config ../web/wrangler.toml --assets ../web/dist-e2e --port 4319",
     cwd: "../..",
     url: "http://localhost:4319",
     env,

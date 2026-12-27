@@ -15,6 +15,9 @@ Short log of decisions: date, decision, reason. Newest first.
 | At most 30 AI calls per user and UTC day in onboarding (`ONB-18`); calls for grading have their own limit (`VER-13`) | The free quota is shared by everybody, and every "try again" cost a call. A full onboarding needs about 5 to 10 |
 | The count is one row per user and day, raised before the call | Two tabs at once cannot pass the limit. A call that fails counts too: it used quota |
 | No Sentry and no PostHog for now; the logs of Workers are turned on (free plan, a daily cap, kept for days), but without a line per request | Both would be new receivers of user data, would make the privacy page wrong, and need accounts. The numbers of plan §22 can be read with SQL |
+| Review: the migrations grant `service_role` its rights on every table, also on later ones; the local stack no longer grants them by itself | Hosted projects made since 2026-05-30 grant nothing on new tables, so the API would have failed on every call. Local and CI runs hid it |
+| Review: an unexpected error is a logged 500 with a code (`INTERNAL`), also for the plain objects that supabase-js returns | Before, such a request ended without an answer that the browser may read and without a line in the log. The web app still tries again after a 500 |
+| Review: the browser test of a release builds into its own folder, and `deploy:release` always builds first | The test left made-up addresses in the folder that gets deployed |
 
 ## 2026-12-27 — M15b privacy page and account deletion (provisional, taken during the overnight run)
 

@@ -259,17 +259,21 @@ describe("the page that opens when the extension is removed", () => {
     expect(sent("GET /me").length).toBeLessThanOrEqual(4);
   });
 
-  it("OUT-05: a lost answer, then a used token: says that it does not know", async () => {
-    let first = true;
-    answers["POST /exit"] = () => {
-      if (!first) return json({ result: "none" });
-      first = false;
-      throw new TypeError("Failed to fetch");
-    };
-    page.open(`/exit#t=${TOKEN}`);
-    await see("The first answer was lost", 4000);
-    expect(text()).not.toContain("Nothing to end here.");
-  });
+  it.each(["no network", "server error"])(
+    "OUT-05: a lost answer (%s), then a used token: says that it does not know",
+    async (kind) => {
+      let first = true;
+      answers["POST /exit"] = () => {
+        if (!first) return json({ result: "none" });
+        first = false;
+        if (kind === "server error") return json({ error: "INTERNAL" }, 500);
+        throw new TypeError("Failed to fetch");
+      };
+      page.open(`/exit#t=${TOKEN}`);
+      await see("The first answer was lost", 4000);
+      expect(text()).not.toContain("Nothing to end here.");
+    },
+  );
 
   it("OUT-05: a request that never arrived: the next one has the real answer", async () => {
     let first = true;

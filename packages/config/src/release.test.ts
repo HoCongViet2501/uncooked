@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { releaseProblems, webHeaders } from "./release";
+import { releaseProblems, requireRelease, webHeaders } from "./release";
 
 const WEB = {
   VITE_SUPABASE_URL: "https://abc.supabase.co",
@@ -50,6 +50,10 @@ describe("releaseProblems", () => {
     "https://api.app.example?x=1",
     "https://api.app.example; script-src *",
     " https://api.app.example",
+    "https://*.workers.dev",
+    "https://a.example;script-src",
+    "https://a.example,b",
+    "https://localhost.",
   ])("refuses %s as an address", (address) => {
     const problems = releaseProblems("web", { ...WEB, VITE_API_ORIGIN: address });
     expect(problems).toHaveLength(1);
@@ -79,7 +83,7 @@ describe("releaseProblems", () => {
       }),
     ).toEqual([
       "VITE_EXTENSION_ID is not the id of an extension",
-      "VITE_EXTENSION_URL must start with https://",
+      "VITE_EXTENSION_URL must be an https address",
       "VITE_AUTH_PROVIDERS may contain github and google only",
     ]);
   });
@@ -91,6 +95,13 @@ describe("releaseProblems", () => {
   });
 });
 
+it("requireRelease stops the build and names the problem", () => {
+  expect(() => requireRelease("web", WEB)).not.toThrow();
+  expect(() => requireRelease("web", { ...WEB, VITE_API_ORIGIN: "" })).toThrow(
+    "VITE_API_ORIGIN is missing",
+  );
+});
+
 describe("webHeaders", () => {
   const headers = webHeaders(WEB);
 
@@ -99,7 +110,9 @@ describe("webHeaders", () => {
     expect(policy).toContain("default-src 'none'");
     expect(policy).toContain("script-src 'self'");
     expect(policy).toContain("connect-src https://api.app.example https://abc.supabase.co");
-    expect(policy).toContain("frame-ancestors 'none'");
+    // These do not fall back to default-src.
+    for (const name of ["base-uri", "form-action", "frame-ancestors"])
+      expect(policy).toContain(`${name} 'none'`);
     expect(headers).not.toContain("unsafe");
   });
 

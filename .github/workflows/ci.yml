@@ -44,6 +44,9 @@ jobs:
           done
           export VITE_SUPABASE_URL=https://abc.supabase.co VITE_API_ORIGIN=https://api.app.example
           VITE_APP_ORIGIN=https://app.example pnpm --filter extension zip:store
+          VITE_APP_ORIGIN=https://app.example pnpm --filter extension build:unpacked
+          jq -e '.key != null and .externally_connectable.matches == ["https://app.example/*"]' \
+            apps/extension/.output/chrome-mv3-unpacked/manifest.json
           jq -e '.key == null and .externally_connectable.matches == ["https://app.example/*"]' \
             apps/extension/.output/chrome-mv3-store/manifest.json
           grep -rq https://api.app.example apps/extension/.output/chrome-mv3-store

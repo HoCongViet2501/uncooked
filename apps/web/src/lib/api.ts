@@ -474,6 +474,13 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * The server decided, so asking again at once changes nothing. A 500 is no decision: it failed on the
+ * way, and may even have done what it was asked.
+ */
+export const isDecision = (error: unknown): boolean =>
+  error instanceof ApiError && error.status !== 500;
+
 type Fetch = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
 /** Client for apps/api; every response is parsed with Zod (CLAUDE.md: Zod at every boundary). */

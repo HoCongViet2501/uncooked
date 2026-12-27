@@ -1,5 +1,5 @@
 import type { Profile } from "@repo/core";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createApp, type Deps } from "./app";
 import type { ProfileStore } from "./store";
 import { step3 } from "./test-stubs";
@@ -8,7 +8,11 @@ const ORIGIN = "http://localhost:5173";
 const USER = "00000000-0000-0000-0000-00000000000a";
 const OTHER = "00000000-0000-0000-0000-00000000000b";
 
-function setup(initial: Partial<Profile> = {}, activeContract = false) {
+function setup(
+  initial: Partial<Profile> = {},
+  activeContract = false,
+  broken: Partial<ProfileStore> = {},
+) {
   const profiles = new Map<string, Profile>([
     [USER, { displayName: null, timezone: "UTC", ageConfirmed: false, locale: "vi", ...initial }],
     [OTHER, { displayName: "other", timezone: "Asia/Tokyo", ageConfirmed: true, locale: "en" }],
@@ -19,6 +23,7 @@ function setup(initial: Partial<Profile> = {}, activeContract = false) {
       profiles.set(id, p);
     },
     hasActiveContract: async () => activeContract,
+    ...broken,
   };
   const deps: Deps = {
     allowedOrigin: ORIGIN,
@@ -56,6 +61,40 @@ describe("api app", () => {
 
   it("unknown route returns 404", async () => {
     expect((await setup().app.request("/nope")).status).toBe(404);
+  });
+});
+
+describe("an unexpected error", () => {
+  // supabase-js answers with plain objects, which the stores throw as they are.
+  it.each([
+    { code: "42501", message: "permission denied for table profiles", details: "a@b.example" },
+    new Error("down"),
+  ])("is a 500 that the web app can read, with one line in the log: %o", async (failure) => {
+    const lines: unknown[][] = [];
+    const error = vi.spyOn(console, "error").mockImplementation((...line) => {
+      lines.push(line);
+    });
+    const { app } = setup({}, false, {
+      getProfile: async () => {
+        throw failure;
+      },
+    });
+    const res = await app.request("/me?x=1", { headers: { ...auth(), Origin: ORIGIN } });
+    error.mockRestore();
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ error: "INTERNAL" });
+    expect(res.headers.get("Access-Control-Allow-Origin")).toBe(ORIGIN);
+    expect(lines).toEqual([
+      [
+        "request failed",
+        {
+          method: "GET",
+          path: "/me",
+          reason: expect.stringMatching(/permission denied|Error: down/),
+        },
+      ],
+    ]);
+    expect(JSON.stringify(lines)).not.toContain("a@b.example");
   });
 });
 

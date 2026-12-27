@@ -79,7 +79,7 @@ Lock the websites that the user chose, during the hours the user agreed to in th
 | Quyền | Chữ để dán |
 |---|---|
 | `declarativeNetRequest` | `Locks the sites on the user's list by redirecting them to a page of the extension that says why they are locked. The rules are made on the computer from the user's own list and hours.` |
-| `tabs` | `When a lock starts, tabs that already show a locked site are moved to the lock page. The address of the active tab is compared with the user's list on the computer, to count the minutes of the daily budget and to notice a listed site opened during a task.` |
+| `tabs` | `When a lock starts, tabs that already show a locked site are moved to the lock page. The addresses of the active tab and of tabs that play sound are compared with the user's list on the computer, to count the minutes of the daily budget and to notice a listed site opened during a task.` |
 | `alarms` | `Starts and ends a lock at the agreed time, and syncs with the user's account every few minutes.` |
 | `storage` | `Keeps the user's list, hours and lock state on the computer, so that a lock also holds without a network.` |
 | `notifications` | `Tells the user that the agreed hours began or work has not started, that a site of the list was opened during a task, that a task was graded, or that a day was closed.` |
@@ -101,10 +101,19 @@ Lock the websites that the user chose, during the hours the user agreed to in th
 **Ghi chú cho người duyệt**
 
 ```
-The extension does nothing until it is connected to an account with a signed contract. Test account: <email> / <how to sign in>. Its contract has working hours all day, so youtube.com is locked right after "Check again" on the page <app>/onboarding/blocking or on opening <app>/app.
+The extension does nothing until it is connected to an account with a signed contract.
+1. Sign in at <app> with the test account: <email> / <how to sign in>.
+2. Open <app>/app. The page connects the extension within a few seconds.
+3. Allow the extension in incognito windows, on its details page.
+4. The account has an open debt, so the sites of its list are locked at any time of the day. Open youtube.com: the lock page appears.
 ```
 
-Trước khi nộp phải tạo tài khoản thử này và kiểm tra lại câu trên. Người duyệt không vào được bằng GitHub của bạn, nên cần một cách đăng nhập riêng cho họ.
+Việc phải làm với tài khoản thử trước khi nộp, và kiểm tra lại từng bước ở trên:
+
+- Hợp đồng đã ký, có `youtube.com` trong danh sách chặn và đang có ít nhất một nợ (để qua một ngày không làm task). Khung giờ tối đa 8 giờ mỗi ngày nên không dựa vào khung giờ được.
+- Giữ một trình duyệt của bạn luôn kết nối với tài khoản này trong lúc chờ duyệt. Im lặng 72 giờ và lỡ hai ca thì hợp đồng bị tính là bỏ, và extension không khóa gì nữa.
+- Nợ tăng mỗi ngày không làm task. Tới ngưỡng phá sản thì nợ bị xóa và có phiên khóa riêng, nên vài ngày phải trả bớt nợ một lần.
+- Người duyệt không vào được bằng GitHub của bạn, nên cần một cách đăng nhập riêng cho họ.
 
 ## Trước khi nộp
 

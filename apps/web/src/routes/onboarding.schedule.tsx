@@ -4,7 +4,7 @@ import { useServices } from "../app/services";
 import { useAuth } from "../auth/AuthProvider";
 import { withoutDraft } from "../auth/routing";
 import { useI18n } from "../i18n/I18nProvider";
-import { ApiError, type ScheduleView } from "../lib/api";
+import { isDecision, type ScheduleView } from "../lib/api";
 import { ErrorScreen } from "../pages/ErrorScreen";
 import { SchedulePage } from "../pages/SchedulePage";
 import { pageOpen, stepPath } from "../pages/sourcesView";
@@ -21,8 +21,7 @@ function Schedule() {
     queryKey: key,
     queryFn: () => api.getSchedule(),
     enabled: ready,
-    // A refusal (4xx) does not change by asking again.
-    retry: (count, error) => !(error instanceof ApiError) && count < 3,
+    retry: (count, error) => !isDecision(error) && count < 3,
   });
 
   /** Shows the answer of an action; after a failure the server may have moved on. */

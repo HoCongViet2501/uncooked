@@ -15,7 +15,14 @@ Hướng dẫn đưa app lên mạng bằng các gói miễn phí. Chưa ai ch�
 | GitHub OAuth app | Miễn phí | Đăng nhập, liên kết GitHub | |
 | Resend | Free, không bắt buộc | Thư cảnh báo cuối | Cần một tên miền đã xác minh |
 
-Không cần mua tên miền: Cloudflare cho sẵn địa chỉ `*.workers.dev`. Trong hướng dẫn này, `APP` là địa chỉ web (ví dụ `https://uncooked-web.ten.workers.dev`) và `API` là địa chỉ API (ví dụ `https://uncooked-api.ten.workers.dev`).
+## 0. Địa chỉ
+
+Không cần mua tên miền. Mở tài khoản Cloudflare, vào Workers & Pages và chọn tên miền con `<ten>.workers.dev` trước, vì các bước sau đều cần nó:
+
+- `APP` là `https://uncooked-web.<ten>.workers.dev`
+- `API` là `https://uncooked-api.<ten>.workers.dev`
+
+Sai một trong hai thì đăng nhập và gọi API đều hỏng.
 
 ## 1. Supabase
 
@@ -23,9 +30,13 @@ Không cần mua tên miền: Cloudflare cho sẵn địa chỉ `*.workers.dev`.
 2. Áp schema:
 
    ```
+   supabase login
    supabase link --project-ref <ref>
-   supabase db push
+   supabase db push --remote --dry-run
+   supabase db push --remote
    ```
+
+   Thiếu `--remote` thì lệnh chạy vào database ở máy dev.
 
    Không thêm `--include-seed`: seed tạo user dev có mật khẩu nằm công khai trong repo. Không chạy `supabase config push`: file config là của máy dev.
 3. Trong Dashboard > Authentication:
@@ -50,7 +61,7 @@ pnpm exec wrangler deploy
 ```
 
 - `EMAIL_API_KEY` và `EMAIL_FROM` đi cùng nhau. Thiếu một trong hai thì không gửi thư nào.
-- Mở `API/health`: phải trả `{"ok":true,...}`.
+- Mở `API/health`: phải trả `{"ok":true,...}`. Trang này không đụng tới database, nên chưa chứng tỏ các khóa Supabase đúng.
 - Luôn deploy API **trước** web và extension: bản mới của chúng có thể gọi route mà API cũ chưa có.
 
 ## 3. Web
@@ -68,11 +79,10 @@ VITE_EXTENSION_URL=       # trang của extension trên cửa hàng; để trố
 ```
 
 ```
-pnpm --filter web build:release
-pnpm --filter api exec wrangler deploy --config ../web/wrangler.toml
+pnpm --filter web deploy:release
 ```
 
-Build dừng lại nếu thiếu địa chỉ, địa chỉ không phải https, trỏ về máy dev, hoặc khóa Supabase là khóa bí mật. Bản build nằm ở `dist-release`, kèm các header bảo mật; đây là thư mục duy nhất được deploy.
+Lệnh này build rồi deploy ngay bản vừa build. Build dừng lại nếu thiếu địa chỉ, địa chỉ không phải https, trỏ về máy dev, hoặc khóa Supabase là khóa bí mật. Bản build nằm ở `dist-release`, kèm các header bảo mật; đây là thư mục duy nhất được deploy.
 
 Đọc lại trang `APP/privacy` trước khi cho người khác dùng. Đó là lời hứa với user.
 
@@ -91,17 +101,25 @@ VITE_APP_ORIGIN=<APP>
 
 ## 5. Kiểm tra sau khi deploy
 
+Ngay sau khi deploy:
+
 - [ ] `APP/privacy` và `APP/exit` mở được khi gõ thẳng địa chỉ
-- [ ] Đăng nhập, làm hết onboarding, ký một hợp đồng thử
-- [ ] Extension báo đã kết nối, chặn đúng một site trong danh sách, kể cả trong cửa sổ ẩn danh
-- [ ] Cloudflare Dashboard > Worker của API > Settings: thấy đủ 4 cron. Tab Logs có dòng `job` sau vài phút
-- [ ] Đọc một file PDF dài. Lỗi `Exceeded CPU Limit` trong Logs nghĩa là gói Free không đủ cho việc này; ghi lại số trang và thời gian CPU
-- [ ] Task của ngày hôm sau xuất hiện sau giờ soạn, không có dòng `job failed`
-- [ ] Xóa tài khoản thử ở `APP/account`
+- [ ] Đăng nhập được. Lỗi `request failed` với chữ `permission denied` trong Logs nghĩa là migration chưa chạy đủ
+- [ ] Làm hết onboarding, có đọc một file PDF dài, rồi ký một hợp đồng thử
+- [ ] Extension báo đã kết nối. Ngày ký chưa có việc nên chưa khóa gì; muốn thử ngay thì bật tự khóa trên web, rồi mở một site trong danh sách, cả trong cửa sổ ẩn danh
+- [ ] Cloudflare Dashboard > `uncooked-api` > Settings: đủ 4 cron, và cron đã chạy ít nhất một lần
+- [ ] Mục Metrics của `uncooked-api`: xem thời gian CPU và số lần bị dừng vì quá CPU. Gói Free cho 10 ms mỗi lần chạy; đọc PDF nhiều khả năng vượt. Ghi lại số trang và số đo
+
+Ngày hôm sau:
+
+- [ ] Có task của ngày mới. Logs có dòng `job` và không có `job failed`
+- [ ] Trong khung giờ, site trong danh sách bị khóa
+
+Xong thì xóa tài khoản thử ở `APP/account`.
 
 ## 6. Theo dõi
 
-- **Logs của Worker** (`uncooked-api`) giữ vài ngày. Chỉ có dòng do code ghi: id, loại sự kiện và lỗi. Từng yêu cầu, với địa chỉ IP, thì không được ghi. Các dòng cần để ý: `job failed`, `grading failed`, `plan without AI`, `email not sent`, `cleanup failed`.
+- **Logs của Worker** (`uncooked-api`) giữ vài ngày. Chỉ có dòng do code ghi: id, loại sự kiện và lỗi. Từng yêu cầu, với địa chỉ IP, thì không được ghi. Các dòng cần để ý: `request failed`, `job failed`, `grading failed`, `plan without AI`, `email not sent`, `cleanup failed`.
 - **Số yêu cầu mỗi ngày:** mỗi trình duyệt có extension gọi `/ext/sync` khoảng 5 phút một lần, tức gần 300 lần mỗi ngày nếu mở cả ngày. Với 100.000 yêu cầu/ngày, vài trăm trình duyệt là tới trần. Quá trần thì API trả lỗi tới 0 giờ UTC; extension vẫn khóa theo lịch đã lưu trong 48 giờ.
 - **Supabase tạm dừng** sau một tuần không hoạt động. Cron gọi database vài phút một lần nên bình thường không xảy ra.
 

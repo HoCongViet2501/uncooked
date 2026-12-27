@@ -8,7 +8,11 @@ const ADDRESSES = {
   web: ["VITE_SUPABASE_URL", "VITE_API_ORIGIN"],
   extension: ["VITE_SUPABASE_URL", "VITE_API_ORIGIN", "VITE_APP_ORIGIN"],
 } as const;
-const EMAIL = /^[^\s@<>]+@[^\s@<>.]+(\.[^\s@<>.]+)+$/;
+/** The same pattern as `z.email()`, with which the web app reads the address when it starts. */
+const EMAIL =
+  /^(?!\.)(?!.*\.\.)([A-Za-z0-9_'+\-.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$/;
+/** Names with a dot. No `*`, `;` or `,`, which would mean something in a header. */
+const HOST = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 
 /** An https address on the internet, written exactly as scheme and host (it goes into headers). */
 function isPublicOrigin(value: string): boolean {
@@ -19,9 +23,9 @@ function isPublicOrigin(value: string): boolean {
     return false;
   }
   const host = url.hostname;
-  const local = !host.includes(".") || /\.(local|localhost|internal|test)$/.test(host);
+  const local = /\.(local|localhost|internal|test)$/.test(host);
   const ip = /^[\d.]+$/.test(host);
-  return url.protocol === "https:" && url.origin === value && !local && !ip;
+  return url.protocol === "https:" && url.origin === value && HOST.test(host) && !local && !ip;
 }
 
 /** Supabase has two kinds of keys, old and new; the secret one opens the whole database. */
@@ -39,12 +43,16 @@ function isPublicKey(key: string): boolean {
 }
 
 /** Values that may be missing, but with which the app would not start if they were wrong. */
-const OPTIONAL: [name: string, valid: RegExp, problem: string][] = [
-  ["VITE_EXTENSION_ID", /^[a-p]{32}$/, "is not the id of an extension"],
-  ["VITE_EXTENSION_URL", /^https:\/\//, "must start with https://"],
+const OPTIONAL: [name: string, valid: (value: string) => boolean, problem: string][] = [
+  ["VITE_EXTENSION_ID", (v) => /^[a-p]{32}$/.test(v), "is not the id of an extension"],
+  [
+    "VITE_EXTENSION_URL",
+    (v) => URL.canParse(v) && new URL(v).protocol === "https:",
+    "must be an https address",
+  ],
   [
     "VITE_AUTH_PROVIDERS",
-    /^\s*(github|google)(\s*,\s*(github|google))*\s*$/,
+    (v) => v.split(",").every((name) => ["", "github", "google"].includes(name.trim())),
     "may contain github and google only",
   ],
 ];
@@ -63,7 +71,7 @@ export function releaseProblems(kind: keyof typeof ADDRESSES, env: BuildEnv): st
     check("VITE_SUPABASE_ANON_KEY", isPublicKey, "is not a public key of Supabase");
     check("VITE_CONTACT_EMAIL", (value) => EMAIL.test(value), "must be an email address");
     for (const [name, valid, problem] of OPTIONAL)
-      if (env[name] && !valid.test(env[name])) problems.push(`${name} ${problem}`);
+      if (env[name] && !valid(env[name])) problems.push(`${name} ${problem}`);
   }
   return problems;
 }
