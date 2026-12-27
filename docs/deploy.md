@@ -106,7 +106,7 @@ Ngay sau khi deploy:
 - [ ] `APP/privacy` và `APP/exit` mở được khi gõ thẳng địa chỉ
 - [ ] Đăng nhập được. Lỗi `request failed` với chữ `permission denied` trong Logs nghĩa là migration chưa chạy đủ
 - [ ] Làm hết onboarding, có đọc một file PDF dài, rồi ký một hợp đồng thử
-- [ ] Extension báo đã kết nối. Ngày ký chưa có việc nên chưa khóa gì; muốn thử ngay thì bật tự khóa trên web, rồi mở một site trong danh sách, cả trong cửa sổ ẩn danh
+- [ ] Extension báo đã kết nối. Ngày ký chưa có việc nên chưa khóa gì; muốn thử ngay thì bật tự khóa 1 giờ trên web (không hủy được, mọi site ngoài app đều khóa), rồi mở một site bất kỳ, cả trong cửa sổ ẩn danh
 - [ ] Cloudflare Dashboard > `uncooked-api` > Settings: đủ 4 cron, và cron đã chạy ít nhất một lần
 - [ ] Mục Metrics của `uncooked-api`: xem thời gian CPU và số lần bị dừng vì quá CPU. Gói Free cho 10 ms mỗi lần chạy; đọc PDF nhiều khả năng vượt. Ghi lại số trang và số đo
 
