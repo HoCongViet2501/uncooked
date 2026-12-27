@@ -301,6 +301,29 @@ test("the week that ended has a report", async () => {
   expect(await blocked("another.test")).toBe(true);
 });
 
+test("a sick day cancels the orders of today without debt", async () => {
+  await page.goto(`${APP}/app/time-off`);
+  await button("Take today as a sick day").click();
+  await button("Yes, sick today").click();
+  await see("Sick");
+  await page.goto(`${APP}/app/record`);
+  await see("Sick day");
+  const today = `user_id = '${userId}' and date = '${dateIn(0)}' and not is_debt`;
+  expect(sql(`select distinct status from public.tasks where ${today}`)).toBe("cancelled");
+  await see("Open debt: 2");
+});
+
+test("another time zone is asked about, and counts from tomorrow", async () => {
+  // As if the profile came from a trip; the browser is at home again.
+  sql(`update public.profiles set timezone = 'Asia/Kolkata' where id = '${userId}'`);
+  await page.goto(`${APP}/app`);
+  await see("the contract on Asia/Kolkata time");
+  await button(/^Change to /).click();
+  await expect(button(/^Change to /)).toBeHidden();
+  const change = `from public.timezone_changes where user_id = '${userId}'`;
+  expect(sql(`select to_tz, effective_at > now() ${change}`)).toBe(`${zone}|t`);
+});
+
 test("ending the contract opens everything at once and keeps the record", async () => {
   await page.goto(`${APP}/app/end`);
   await see("2 orders cooked, 2 owed.");
@@ -309,7 +332,8 @@ test("ending the contract opens everything at once and keeps the record", async 
   await page.waitForURL(`${APP}/app/record`);
   // EXIT-01: ending it openly is no entry in the discipline record; the debts stay in the log.
   await see("Unfinished when the shift ended");
-  await see("Nothing yet.");
+  await see("Sick day");
+  await expect(page.locator("body")).not.toContainText("Contract abandoned");
   expect(sql(`select status from public.contracts where user_id = '${userId}'`)).toBe("terminated");
   expect(await blocked("listed.test")).toBe(false);
 });
