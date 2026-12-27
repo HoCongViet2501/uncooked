@@ -354,9 +354,11 @@ Chia hai PR: **M14a** thoát và gửi email, **M14b** báo cáo tuần, dự b�
 **Phụ thuộc:** M14
 
 - [x] Privacy policy, luồng xóa tài khoản (M15b: `/privacy`, `/account`, luật `ACC-01` đến `ACC-06`; job hằng ngày dọn file không còn dòng nào trỏ tới)
-- [ ] Sentry, PostHog
+- [ ] Sentry, PostHog: chưa làm. Cả hai là bên nhận dữ liệu mới, trái với trang quyền riêng tư hiện tại và cần tài khoản, nên chờ chủ dự án quyết định. Tạm thời dùng log của Workers và SQL (`docs/deploy.md` mục 6)
+- [x] Bản phát hành (M15c): build từ chối địa chỉ của máy dev, header bảo mật, cấu hình host web miễn phí, hướng dẫn cài extension ở bước 7, giới hạn lần gọi AI trong onboarding (`ONB-18`), `docs/deploy.md`
+- [ ] Deploy thật theo `docs/deploy.md` (cần tài khoản của chủ dự án)
 - [x] E2E Playwright: onboarding → làm task → quyết toán → nợ → trả nợ (M15a, job `stack` trong CI; thêm: khóa trong khung giờ, mở khẩn cấp, sửa hợp đồng, ngày nghỉ, ngày ốm, đổi múi giờ, tự khóa, báo cáo tuần, phá sản, ba cách kết thúc hợp đồng)
-- [ ] Hồ sơ Chrome Web Store: mô tả, ảnh, giải trình quyền
+- [ ] Hồ sơ Chrome Web Store: đã viết mô tả, giải trình quyền và khai báo dữ liệu trong `docs/store-listing.md`; còn ảnh chụp và phí đăng ký (chủ dự án quyết định)
 - [ ] Tự dùng 14 ngày với hợp đồng thật; chỉnh prompt, rubric, ngưỡng; ghi kết quả vào `docs/dogfood.md`
 
 **Hoàn thành khi:** đạt toàn bộ tiêu chí hoàn thành MVP ở mục 21 của plan.

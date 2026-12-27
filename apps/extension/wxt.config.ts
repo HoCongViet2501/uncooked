@@ -11,7 +11,7 @@ export default defineConfig({
   // A function, so that the .env files are read before it runs.
   manifest: ({ mode }) => {
     const store = mode === "store";
-    if (store) requireRelease("extension", process.env);
+    if (store || mode === "unpacked") requireRelease("extension", process.env);
     return {
       name: APP_NAME,
       description: "__MSG_description__",

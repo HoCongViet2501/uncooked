@@ -37,9 +37,11 @@ jobs:
         run: pnpm --filter e2e release
       - name: The extension as it goes to the store
         run: |
-          if pnpm --filter extension zip:store; then
-            echo "a build without addresses must fail"; exit 1
-          fi
+          for build in zip:store build:unpacked; do
+            if pnpm --filter extension $build; then
+              echo "$build must fail without addresses"; exit 1
+            fi
+          done
           export VITE_SUPABASE_URL=https://abc.supabase.co VITE_API_ORIGIN=https://api.app.example
           VITE_APP_ORIGIN=https://app.example pnpm --filter extension zip:store
           jq -e '.key == null and .externally_connectable.matches == ["https://app.example/*"]' \

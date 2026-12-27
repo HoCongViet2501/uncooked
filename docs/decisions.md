@@ -9,12 +9,12 @@ Short log of decisions: date, decision, reason. Newest first.
 | Nothing is deployed and no account is opened; M15c only makes a release possible | Accounts, domains and publishing are the owner's |
 | The Chrome Web Store asks for a one-time registration fee, so the listing is only written down. Until the owner decides, the extension is installed unpacked | No step may cost money |
 | A release build stops when an address is missing, is not https, or points to this machine, and the web build also without a contact address | A build with the defaults of a developer looks fine and talks to nobody |
-| The store build has no `key` in its manifest; every other build keeps it | The store gives its own id. The web app learns it through `VITE_EXTENSION_ID` |
+| The store build has no `key` in its manifest; every other build keeps it. `build:unpacked` is a release for people who load the folder | The store gives its own id. The web app learns it through `VITE_EXTENSION_ID` |
 | The web app is hosted as static assets of a Worker, with the single-page fallback | Free and unlimited requests, the same account and tool as the API. `/exit` and `/privacy` have to open by address |
 | Security headers, with a content security policy built from the addresses of the release | The app shows text of users and of an AI. The policy allows scripts of the app only, and no frames |
 | At most 30 AI calls per user and UTC day in onboarding (`ONB-18`); calls for grading have their own limit (`VER-13`) | The free quota is shared by everybody, and every "try again" cost a call. A full onboarding needs about 5 to 10 |
 | The count is one row per user and day, raised before the call | Two tabs at once cannot pass the limit. A call that fails counts too: it used quota |
-| No Sentry and no PostHog for now; the logs of Workers are turned on (free plan, a daily cap, kept for days) | Both would be new receivers of user data, would make the privacy page wrong, and need accounts. The numbers of plan §22 can be read with SQL |
+| No Sentry and no PostHog for now; the logs of Workers are turned on (free plan, a daily cap, kept for days), but without a line per request | Both would be new receivers of user data, would make the privacy page wrong, and need accounts. The numbers of plan §22 can be read with SQL |
 
 ## 2026-12-27 — M15b privacy page and account deletion (provisional, taken during the overnight run)
 
