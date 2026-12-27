@@ -38,6 +38,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
+      # First of all: Linux hands out these ports to outgoing connections, also to those of the steps
+      # below, and then Supabase cannot open them.
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54520-54530
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
@@ -49,20 +52,19 @@ jobs:
           version: 3.5.0
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter e2e exec playwright install --with-deps --no-shell chromium
-      # Linux hands out these ports to outgoing connections, and then Supabase cannot open them.
-      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54520-54530
       - run: supabase start --yes -x studio,imgproxy,vector,logflare < /dev/null
       - run: pnpm e2e
 
   db:
     runs-on: ubuntu-latest
     steps:
+      # First of all: Linux hands out these ports to outgoing connections, also to those of the steps
+      # below, and then Supabase cannot open them.
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54520-54530
       - uses: actions/checkout@v7
       - uses: supabase/setup-cli@v3
         with:
           version: 3.5.0
-      # Linux hands out these ports to outgoing connections, and then Supabase cannot open them.
-      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54520-54530
       - run: supabase start --yes -x studio,mailpit,imgproxy,vector,logflare < /dev/null
       - run: supabase test db < /dev/null
       - name: Generated types match the schema
