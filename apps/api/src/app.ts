@@ -2,6 +2,7 @@ import { APP_NAME } from "@repo/config";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { requireReady, requireUser } from "./auth";
+import { boardRoutes } from "./routes/board";
 import { meRoutes } from "./routes/me";
 import { type OnboardingDeps, onboardingRoutes } from "./routes/onboarding";
 import { type PlacementDeps, placementRoutes } from "./routes/placement";
@@ -36,6 +37,7 @@ export function createApp(deps: Deps) {
   app.use("/me/*", requireUser(deps.verifyToken));
   app.use("/me", requireUser(deps.verifyToken));
   app.route("/me", meRoutes(deps));
+  app.route("/me", boardRoutes(deps));
   app.use("/onboarding/*", requireUser(deps.verifyToken), requireReady(deps.store));
   app.route("/onboarding", onboardingRoutes(deps));
   // Before the step 3 routes, whose middleware covers every later /onboarding path.

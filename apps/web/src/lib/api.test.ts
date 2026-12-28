@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ApiError, createApiClient } from "./api";
 
 const profile = { displayName: null, timezone: "UTC", ageConfirmed: false, locale: "vi" };
@@ -35,6 +35,21 @@ describe("api client", () => {
     await expect(api.saveProfile({ timezone: "UTC" })).rejects.toEqual(
       new ApiError(422, "AGE_NOT_CONFIRMED"),
     );
+  });
+
+  it("VER-06: a quiz request that hangs is given up, so that the answer can be sent again", async () => {
+    vi.spyOn(AbortSignal, "timeout").mockReturnValue(AbortSignal.abort());
+    const api = createApiClient(
+      "http://api.test",
+      async () => "tok",
+      (_input, init) => {
+        init?.signal?.throwIfAborted();
+        return new Promise(() => {});
+      },
+    );
+    await expect(api.takeQuiz("t1", null)).rejects.toThrow();
+    expect(AbortSignal.timeout).toHaveBeenCalledWith(8000);
+    vi.restoreAllMocks();
   });
 
   it("rejects a response that does not match the schema (Zod at the boundary)", async () => {

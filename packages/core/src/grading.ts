@@ -25,8 +25,8 @@ export function checkCommits(
   return total > 0 && total >= minChangedLines ? ok(total) : err("COMMIT_NOT_FOUND");
 }
 
-/** A word has a letter or a digit; a lone dash does not count. */
-const countWords = (text: string) =>
+/** Words as VER-03 counts them: a letter or a digit makes a word, a lone dash does not. */
+export const countWords = (text: string): number =>
   text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
 
 /** VER-03. The editor reports what was pasted, so this only stops the lazy way. */

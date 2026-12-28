@@ -1,8 +1,19 @@
 import { GRADING } from "@repo/config";
-import { type Instant, openSession, sessionLapsesAt } from "@repo/core";
+import {
+  canAppeal,
+  type Instant,
+  leftUnsubmitted,
+  openSession,
+  sessionLapsesAt,
+  sessionLimitMin,
+  startBlock,
+} from "@repo/core";
+import { candidateUrl, getTaskType } from "@repo/playbooks";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { AuthVariables } from "../auth";
+import type { BoardStore } from "../board/board-store";
+import { appealContext } from "../work/context";
 import type { WorkDeps } from "../work/deps";
 import { appealWork, gradeSubmission, regrade } from "../work/grade";
 import { takeQuiz } from "../work/quiz";
@@ -11,7 +22,7 @@ import { quizOf } from "../work/quiz-writer";
 import { findTask, type LoadedWork, type SubmissionItem, type WorkTask } from "../work/state";
 import { prepareUpload, startWork, submitWork } from "../work/submit";
 
-export type TaskDeps = { tasks: WorkDeps };
+export type TaskDeps = { tasks: WorkDeps; board: BoardStore };
 
 const UploadBody = z.strictObject({ type: z.enum(GRADING.IMAGE_TYPES) });
 const SubmitBody = z.strictObject({
@@ -43,10 +54,14 @@ const STATUS: Record<string, 404 | 422 | 429 | 503> = {
 /** Everything else is about the state the task is in. */
 const statusOf = (code: string) => STATUS[code] ?? 409;
 
-function quizState(item: SubmissionItem, now: Instant): "none" | "preparing" | "open" | "done" {
+type QuizState = "none" | "preparing" | "open" | "running" | "done";
+
+function quizState(item: SubmissionItem, now: Instant): QuizState {
   if (quizOf(item.verify) === undefined || item.results.quiz !== undefined) return "none";
   if (item.quiz === null) return "preparing";
-  return closedQuiz(item, now) === null ? "open" : "done";
+  if (closedQuiz(item, now) !== null) return "done";
+  const { questionStartedAt, responses } = item.quiz;
+  return questionStartedAt === null && responses.length === 0 ? "open" : "running";
 }
 
 /** What the page shows of a submission. Nothing of the quiz but its state (rule 6). */
@@ -68,32 +83,57 @@ function submissionView(task: WorkTask, item: SubmissionItem, work: LoadedWork, 
       .map((m) => m.type)
       .filter((type) => type !== "quiz" && results[type] === undefined),
     quiz: verdict === null ? quizState(item, now) : "none",
+    quizScore:
+      verdict === null || item.quiz === null || item.quiz.score === null
+        ? null
+        : { correct: item.quiz.score, total: item.quiz.items.length },
     appeal: appeal === undefined ? null : (appeal.result ?? "pending"),
   };
 }
 
+/** Rule 4: only code builds links. Null if the task is about the user's own material. */
+function taskLink({ taskType, candidateId }: WorkTask): string | null {
+  const source = getTaskType(taskType)?.source;
+  return source === undefined || candidateId === null ? null : candidateUrl(source, candidateId);
+}
+
 /** Plan §18, rules-spec §20. Handlers parse, call apps/api/src/work and answer with the task. */
-export function taskRoutes({ tasks: deps }: TaskDeps) {
+export function taskRoutes({ tasks: deps, board }: TaskDeps) {
   async function view(userId: string, taskId: string) {
     const work = await deps.work.loadWork(userId);
     const task = work === null ? null : findTask(work.state, taskId);
     if (work === null || task === null) return null;
     const now = deps.now();
     const open = openSession(work.state, now);
-    const item =
-      task.attempts === 0 ? null : await deps.work.loadSubmission(userId, taskId, task.attempts);
+    const context = appealContext(work, now);
+    const [item, [text]] = await Promise.all([
+      task.attempts === 0 ? null : deps.work.loadSubmission(userId, taskId, task.attempts),
+      board.taskTexts(userId, [taskId]),
+    ]);
     const { id, date, status, attempts, isDebt, title, instructions, acceptance, verify } = task;
     return {
+      now,
       id,
       date,
       status,
       attempts,
       isDebt,
       title,
+      why: text?.why ?? null,
+      link: taskLink(task),
       instructions,
       acceptance,
       verify,
       timeboxMin: task.timeboxMin,
+      limitMin: sessionLimitMin(task),
+      blocked: startBlock(work.state, taskId, context, now),
+      // The last session closed and nothing was handed in (BOARD-07).
+      lapsed: leftUnsubmitted(work.state, taskId, now),
+      canAppeal: canAppeal(work.state, taskId, context, now),
+      // The task that took the place of a failed one (VER-12).
+      replacedBy:
+        work.state.tasks.find((t) => t.originTaskId === taskId && t.status !== "cancelled")?.id ??
+        null,
       session:
         open?.taskId === taskId
           ? {

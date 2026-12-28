@@ -14,3 +14,6 @@ export const TASK_LIMITS = {
   ACCEPTANCE_MAX: 4,
   ACCEPTANCE_CHARS: 200,
 } as const;
+
+/** BOARD-05: lines of the debt log on the record page. */
+export const BOARD = { RECORD_LIMIT: 50 } as const;

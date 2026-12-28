@@ -311,6 +311,32 @@ describe("starting", () => {
   });
 });
 
+describe("what the page sees", () => {
+  it("BOARD-06: the server's time comes along, because the user's clock may be wrong", async () => {
+    await call(`${T1}/start`, {});
+    now = at(10);
+    expect((await call(T1)).json.task).toMatchObject({ now: at(10), session: { endsAt: at(60) } });
+  });
+
+  it("VER-06: a quiz that began is running, and its score shows after the verdict", async () => {
+    textScore = 90;
+    await handInText();
+    const quiz = async () => (await call(T1)).json.task.submission;
+    expect(await quiz()).toMatchObject({ quiz: "open", quizScore: null });
+    await call(`${T1}/quiz`, { answer: null });
+    expect(await quiz()).toMatchObject({ quiz: "running", quizScore: null });
+    await call(`${T1}/quiz`, { answer: { question: 0, option: 0 } });
+    // Between two questions no clock runs, but the quiz did begin.
+    expect(await quiz()).toMatchObject({ quiz: "running" });
+    await call(`${T1}/quiz`, { answer: { question: 1, option: 1 } });
+    expect(await quiz()).toMatchObject({
+      verdict: "pass",
+      quiz: "none",
+      quizScore: { correct: 1, total: 2 },
+    });
+  });
+});
+
 describe("evidence", () => {
   it("VER-03: a short or pasted text costs no attempt", async () => {
     await call(`${T1}/start`, {});

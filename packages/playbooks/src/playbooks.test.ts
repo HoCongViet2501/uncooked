@@ -4,7 +4,14 @@ import { sourceNeeds } from "./needs";
 import { devAiOss } from "./playbooks/dev-ai-oss";
 import { devLeetcode } from "./playbooks/dev-leetcode";
 import { studentExam } from "./playbooks/student-exam";
-import { definePlaybook, getPlaybook, getRubric, latestPlaybook, PLAYBOOKS } from "./registry";
+import {
+  definePlaybook,
+  getPlaybook,
+  getRubric,
+  getTaskType,
+  latestPlaybook,
+  PLAYBOOKS,
+} from "./registry";
 import { isAutomaticVerifier, Playbook, type PlaybookInput, Rubric } from "./schema";
 
 const PHASE_2 = ["codeforces_ac", "ai_audio"];
@@ -65,6 +72,12 @@ describe("registry", () => {
     expect(getPlaybook("dev-leetcode", 1)?.name.en).toBe("Algorithms / LeetCode");
     expect(getPlaybook("dev-leetcode", 2)).toBeUndefined();
     expect(getPlaybook("nope", 1)).toBeUndefined();
+  });
+
+  it("a task type id has one source everywhere", () => {
+    for (const type of PLAYBOOKS.flatMap((p) => p.taskTypes))
+      expect(getTaskType(type.id)?.source).toBe(type.source);
+    expect(getTaskType("gone")).toBeUndefined();
   });
 
   it("latestPlaybook returns the highest version", () => {

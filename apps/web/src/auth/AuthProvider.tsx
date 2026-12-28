@@ -5,6 +5,8 @@ import { useServices } from "../app/services";
 import type { MeResponse } from "../lib/api";
 
 import { ApiError } from "../lib/api";
+import { browserStorage } from "../lib/storage";
+import { clearDrafts } from "../pages/task/draft";
 
 type Auth = {
   /** undefined until the stored session (or the sign-in redirect) has been read. */
@@ -47,11 +49,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       session,
       me: me.data,
-      meFailed: me.isError,
+      // A failed refresh keeps what is known, and with it the page and what is typed there.
+      meFailed: me.isError && me.data === undefined,
       refreshMe: () => queryClient.invalidateQueries({ queryKey: ["me"] }),
       signOut: async () => {
         await supabase.auth.signOut();
         queryClient.clear();
+        // Someone else may use this browser next. A session that ran out keeps the drafts.
+        clearDrafts(browserStorage());
       },
     }),
     [session, me.data, me.isError, queryClient, supabase],

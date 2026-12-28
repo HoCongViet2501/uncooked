@@ -2,6 +2,28 @@
 
 Short log of decisions: date, decision, reason. Newest first.
 
+## 2026-12-27 — M10 review fixes (provisional, taken during the overnight run)
+
+| Decision | Reason |
+|---|---|
+| The phase of the day and a session that closed without a submission come from core (`BOARD-06`, `BOARD-07`) | The page guessed both and was wrong: "a few more minutes" stayed up all day, and a lapsed second attempt vanished without a word |
+| The dry run behind the board also closes appeals that ran out | Starting would have worked while the board said `APPEAL_PENDING` |
+| An answer chosen in time is sent again until the grace of the server is over | One failed request at the last second made the question wrong |
+| Photos may also come from the gallery | `capture` opens only the camera on most phones. The session code already proves when the photo was taken |
+| Signing out removes the drafts of this browser | Someone else may use it next. A session that ran out keeps them |
+
+## 2026-12-27 — M10 tasks on the web (provisional, taken during the overnight run)
+
+| Decision | Reason |
+|---|---|
+| The board and its reasons come from core (`BOARD-01` to `BOARD-04`): a dry run of the same function that starts a task or takes an appeal | The page can never promise something the API refuses |
+| `GET /me/state` serves the web now and the extension from M11 | One snapshot, one set of rules |
+| The editor blocks a paste that would go over the limit instead of counting it afterwards | Someone who pastes by mistake and deletes it again would be stuck with `TEXT_PASTED`. Moving one's own text inside the editor is not a paste |
+| Text is kept in the browser until the task is closed | A lost connection must not cost 150 words; a second attempt starts from the first text |
+| The photo is redrawn in the browser as a JPEG of at most 300 KB | Removes the location and other metadata, and keeps the grading inside the free CPU limit |
+| The page asks for grading and then looks every few seconds; the board looks once a minute and when the window gets focus | Works without websockets, and picks up what another tab or the cron did |
+| Emergency unlock, rest days and contract changes stay out | They are in M13 |
+
 ## 2026-12-27 — M9 review fixes (provisional, taken during the overnight run)
 
 | Decision | Reason |

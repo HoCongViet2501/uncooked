@@ -1,4 +1,4 @@
-// Public API of @repo/core: pure rule functions (rules-spec v3.10). No I/O, no clock.
+// Public API of @repo/core: pure rule functions (rules-spec v3.11). No I/O, no clock.
 export { type AlertInput, windowAlerts } from "./alerts";
 export {
   type AppealContext,
@@ -9,6 +9,16 @@ export {
   resolveAppeal,
 } from "./appeal";
 export { applyBankruptcy, bankruptcyThreshold } from "./bankruptcy";
+export {
+  type Board,
+  type BoardItem,
+  canAppeal,
+  type DayPhase,
+  dayBoard,
+  dayPhase,
+  leftUnsubmitted,
+  startBlock,
+} from "./board";
 export {
   applyDueChanges,
   type ChangeInput,
@@ -68,6 +78,7 @@ export {
   checkCommits,
   checkText,
   codeMatches,
+  countWords,
   decideSubmission,
   gaveUp,
   rubricTotal,
@@ -170,6 +181,7 @@ export {
   sessionAllowedDomains,
   sessionEnd,
   sessionLapsesAt,
+  sessionLimitMin,
   sessionTick,
   startTask,
   submitTask,

@@ -9,9 +9,13 @@ export type WorkState = { tasks: Task[]; sessions: Session[] };
 const taskOf = (state: WorkState, s: Session): Task | undefined =>
   state.tasks.find((t) => t.id === s.taskId);
 
+/** SESS-12: how long a session of this task may last. */
+export const sessionLimitMin = (task: Pick<Task, "timeboxMin">): number =>
+  RULES.OVERTIME_FACTOR * task.timeboxMin;
+
 /** SESS-12: a session lapses at OVERTIME_FACTOR × timebox after it started. */
 export function sessionLapsesAt(session: Session, task: Task): Instant {
-  return addMinutes(session.startedAt, RULES.OVERTIME_FACTOR * task.timeboxMin);
+  return addMinutes(session.startedAt, sessionLimitMin(task));
 }
 
 /**
