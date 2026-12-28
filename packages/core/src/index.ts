@@ -26,6 +26,7 @@ export {
   cancelChange,
   changeProtectedBlocks,
   effectiveTerms,
+  pendingChanges,
   requestChange,
 } from "./contract";
 export { dayAt, dayFor } from "./days";
@@ -233,6 +234,7 @@ export {
   type SourceState,
 } from "./sources";
 export { emergencyInDay, nextStreak, type StreakInput, streakOnEmergencyGranted } from "./streak";
+export { editTerms, projectedTerms, type TermsEdit } from "./terms";
 export {
   addDays,
   addHours,

@@ -320,6 +320,8 @@ const Device = z.object({
 });
 const Unlock = z.object({
   now: z.string(),
+  /** Of the open day (EMG-11). */
+  tz: z.string(),
   sentence: z.string(),
   /** Why a new request would be refused; null if it would not. */
   blocked: z.string().nullable(),
@@ -329,6 +331,100 @@ const Unlock = z.object({
 });
 /** The emergency unlock of the active contract (EMG-11). */
 export type UnlockView = z.output<typeof Unlock>;
+const Window = Range.extend({ id: z.string() });
+const Terms = z.object({
+  schedule: z.array(Window),
+  tasksPerHour: z.number(),
+  deadline: z.string(),
+  budgetMin: z.number(),
+  blockMode: z.enum(["blacklist", "whitelist"]),
+  blacklist: z.array(z.string()),
+  whitelist: z.array(z.string()),
+});
+export type TermsView = z.output<typeof Terms>;
+/** The ops that the page can cause (TERM-05). */
+const Op = z.union([
+  z.object({ op: z.literal("setWindow"), window: Window }),
+  z.object({ op: z.literal("removeWindow"), windowId: z.string() }),
+  z.object({
+    op: z.literal("set"),
+    field: z.enum(["tasksPerHour", "budgetMin"]),
+    value: z.number(),
+  }),
+  z.object({ op: z.literal("set"), field: z.literal("deadline"), value: z.string() }),
+  z.object({
+    op: z.literal("set"),
+    field: z.literal("blockMode"),
+    value: z.enum(["blacklist", "whitelist"]),
+  }),
+  z.object({
+    op: z.enum(["addDomain", "removeDomain"]),
+    list: z.enum(["blacklist", "whitelist"]),
+    domain: z.string(),
+  }),
+]);
+export type OpView = z.output<typeof Op>;
+const Change = z.object({
+  group: z.enum(["schedule", "blocking"]),
+  kind: z.enum(["tighten", "relax"]),
+  ops: z.array(Op),
+  effectiveAt: z.string(),
+});
+export type ChangeView = z.output<typeof Change>;
+const Consequences = z.object({
+  /** Null without an estimate of the goal. */
+  check: z
+    .object({
+      verdict: z.enum(["ok", "ok_with_warning", "reject"]),
+      committedHours: z.number(),
+      minHours: z.number(),
+      maxHours: z.number(),
+    })
+    .nullable(),
+  blockedStudyDomains: z.array(z.string()),
+});
+const Contract = Consequences.extend({
+  now: z.string(),
+  /** The zone in force; the profile may already carry the next one (TERM-10). */
+  tz: z.string(),
+  /** Sent back with an edit, so that no other change is undone unread (TERM-02). */
+  version: z.string(),
+  goal: z.object({ statement: z.string(), metric: z.string(), target: z.string() }).nullable(),
+  inForce: Terms,
+  /** With every pending change in force; an edit starts from here. */
+  edited: Terms,
+  pending: z.array(Change.extend({ id: z.string(), cancellable: z.boolean() })),
+  protectedBlocks: z.array(LabeledRange),
+  restDays: z.array(
+    z.object({
+      id: z.string(),
+      date: z.string(),
+      kind: z.enum(["planned", "sick"]),
+      cancellable: z.boolean(),
+    }),
+  ),
+  /** Why no sick day can be taken now; null if one can. */
+  sickDay: z.string().nullable(),
+  lockdown: z.object({ kind: z.enum(["bankrupt", "voluntary"]), endsAt: z.string() }).nullable(),
+  nextZone: z.object({ tz: z.string(), effectiveAt: z.string() }).nullable(),
+});
+/** The signed contract and what is pending (TERM-01). */
+export type ContractView = z.output<typeof Contract>;
+const Preview = Consequences.extend({
+  now: z.string(),
+  /** Sent back with the edit: nothing else than this may be stored. */
+  preview: z.string(),
+  changes: z.array(Change),
+});
+/** What an edit would store (TERM-03). */
+export type PreviewView = z.output<typeof Preview>;
+export type EditInput = {
+  version: string;
+  terms: Omit<TermsView, "schedule"> & {
+    /** Without an id: a new window. */
+    schedule: (z.output<typeof Range> & { id: string | null })[];
+  };
+};
 export type GoalResponse = z.output<typeof GoalResponse>;
 export type MeResponse = z.output<typeof MeResponse>;
 export type ProfileBody = Partial<z.output<typeof Profile>>;
@@ -386,7 +482,21 @@ export function createApiClient(
         body,
       )
     ).unlock;
+  const contractCall = async (method: string, path = "", body?: unknown) =>
+    (await send(method, `/contract${path}`, z.object({ contract: Contract.nullable() }), body))
+      .contract;
   return {
+    getContract: () => contractCall("GET"),
+    previewEdit: (body: EditInput) => send("POST", "/contract/changes/preview", Preview, body),
+    sendEdit: (body: EditInput & { preview: string }) => contractCall("POST", "/changes", body),
+    cancelChange: (id: string) => contractCall("DELETE", `/changes/${encodeURIComponent(id)}`),
+    saveProtected: (version: string, protectedBlocks: ScheduleRange[]) =>
+      contractCall("PUT", "/protected", { version, protectedBlocks }),
+    requestRestDay: (date: string) => contractCall("POST", "/rest-days", { date }),
+    cancelRestDay: (id: string) => contractCall("DELETE", `/rest-days/${encodeURIComponent(id)}`),
+    takeSickDay: () => contractCall("POST", "/sick-day"),
+    startLockdown: (hours: number) => contractCall("POST", "/lockdowns", { hours }),
+    changeTimezone: (timezone: string) => contractCall("POST", "/timezone", { timezone }),
     /** Tokens for the extension of this browser, shown once (EXT-01). */
     connectDevice: (deviceId: string | null) => send("POST", "/me/devices", Device, { deviceId }),
     getUnlock: () => unlockCall("GET"),

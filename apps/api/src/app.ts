@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { requireReady, requireUser } from "./auth";
 import { boardRoutes } from "./routes/board";
+import { type ContractDeps, contractRoutes } from "./routes/contract";
 import { deviceRoutes, type ExtensionDeps, extensionRoutes } from "./routes/extension";
 import { meRoutes } from "./routes/me";
 import { type OnboardingDeps, onboardingRoutes } from "./routes/onboarding";
@@ -19,7 +20,8 @@ export type Deps = OnboardingDeps &
   ScheduleDeps &
   SigningDeps &
   TaskDeps &
-  ExtensionDeps & {
+  ExtensionDeps &
+  ContractDeps & {
     /** The web app origin; the only one allowed by CORS (Review Focus 5). */
     allowedOrigin: string;
     verifyToken: (token: string) => Promise<string | null>;
@@ -55,6 +57,9 @@ export function createApp(deps: Deps) {
   app.route("/tasks", taskRoutes(deps));
   app.use("/unlock/*", requireUser(deps.verifyToken), requireReady(deps.store));
   app.route("/unlock", unlockRoutes(deps));
+  app.use("/contract/*", requireUser(deps.verifyToken), requireReady(deps.store));
+  app.use("/contract", requireUser(deps.verifyToken), requireReady(deps.store));
+  app.route("/contract", contractRoutes(deps));
   // Not for users: these routes check the token of a device themselves (EXT-02).
   app.route("/ext", extensionRoutes(deps));
   return app;

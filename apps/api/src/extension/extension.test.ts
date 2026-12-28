@@ -202,6 +202,7 @@ beforeEach(() => {
       revision: 0,
       status: "active",
       sentence: SENTENCE,
+      tz: TZ,
       streak: { current: 4, best: 6 },
       lockdowns: [],
       unlocks: [],
@@ -256,7 +257,7 @@ describe("POST /me/devices", () => {
 describe("POST /ext/sync", () => {
   it("EXT-02: a device token opens /ext only, and a user token never does", async () => {
     const { token } = await connect();
-    for (const path of ["/me", "/me/state", `/tasks/${T1}`, "/unlock/emergency"])
+    for (const path of ["/me", "/me/state", `/tasks/${T1}`, "/unlock/emergency", "/contract"])
       expect((await call("GET", path, undefined, token)).status).toBe(401);
     expect((await call("POST", "/me/devices", { deviceId: null }, token)).status).toBe(401);
     expect((await sync("good")).status).toBe(401);
@@ -595,7 +596,15 @@ describe("/unlock/emergency", () => {
 
   it("EMG-01, EMG-11: request, wait, type the sentence of the contract", async () => {
     expect(await view()).toEqual({
-      unlock: { now, sentence: SENTENCE, blocked: null, left: 2, pending: null, openUntil: null },
+      unlock: {
+        now,
+        tz: TZ,
+        sentence: SENTENCE,
+        blocked: null,
+        left: 2,
+        pending: null,
+        openUntil: null,
+      },
     });
     const { json } = await call("POST", "/unlock/emergency");
     const pending = {

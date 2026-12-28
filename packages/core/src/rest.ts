@@ -1,9 +1,10 @@
 import { RULES } from "@repo/config";
 import { err, type Output, ok, type Result } from "./result";
 import { closeSessions } from "./session";
-import { addHours, inHalfOpen, isBefore, localDate, localMidnight } from "./time";
+import { addDays, addHours, inHalfOpen, isBefore, localDate, localMidnight } from "./time";
 import type {
   DayPlanState,
+  DaySnapshot,
   DisciplineRecord,
   Instant,
   LocalDate,
@@ -32,16 +33,17 @@ export function isRestDay(restDays: RestDay[], date: LocalDate): boolean {
 
 export type RestInput = { restDays: RestDay[]; tz: string };
 
-/** REST-01..04, 09, 10: a planned rest day needs REST_NOTICE_H hours before its local 00:00. */
+/** REST-01..04, 09 to 11: a planned rest day needs REST_NOTICE_H hours before its local 00:00. */
 export function requestRestDay(
   input: RestInput,
   date: LocalDate,
   now: Instant,
 ): Result<
   Output<RestDay[]>,
-  "RETROACTIVE" | "ALREADY_REQUESTED" | "NOTICE_TOO_SHORT" | "MONTHLY_LIMIT"
+  "RETROACTIVE" | "TOO_FAR" | "ALREADY_REQUESTED" | "NOTICE_TOO_SHORT" | "MONTHLY_LIMIT"
 > {
   if (date < localDate(now, input.tz)) return err("RETROACTIVE");
+  if (date > addDays(localDate(now, input.tz), RULES.REST_HORIZON_DAYS)) return err("TOO_FAR");
   if (approvedOn(input.restDays, date)) return err("ALREADY_REQUESTED");
   if (isBefore(localMidnight(date, input.tz), addHours(now, RULES.REST_NOTICE_H)))
     return err("NOTICE_TOO_SHORT");
@@ -95,15 +97,19 @@ export function requestSickDay(
   });
 }
 
-/** REST-08: a planned rest day that has not started can be cancelled; its monthly slot is freed. */
+/**
+ * REST-08: a planned rest day that has not started can be cancelled; its monthly slot is freed.
+ * Not once the day has its plan: after a move west that is before the midnight of the new zone.
+ */
 export function cancelRestDay(
-  input: RestInput,
+  input: RestInput & { days: Pick<DaySnapshot, "date">[] },
   restDayId: string,
   now: Instant,
 ): Result<Output<RestDay[]>, "NOT_FOUND" | "NOT_CANCELLABLE"> {
   const day = input.restDays.find((r) => r.id === restDayId && r.status === "approved");
   if (day === undefined) return err("NOT_FOUND");
-  if (day.kind !== "planned" || !isBefore(now, localMidnight(day.date, input.tz)))
+  const begun = input.days.some((d) => d.date === day.date);
+  if (day.kind !== "planned" || begun || !isBefore(now, localMidnight(day.date, input.tz)))
     return err("NOT_CANCELLABLE");
   return ok({
     state: input.restDays.map((r) => (r === day ? { ...r, status: "cancelled" as const } : r)),

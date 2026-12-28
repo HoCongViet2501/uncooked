@@ -1,6 +1,7 @@
 import { LOCALES, RULES } from "@repo/config";
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { useServices } from "../app/services";
+import { TimezoneQuestion } from "../app/TimezoneQuestion";
 import { useExtension } from "../app/useExtension";
 import { useAuth } from "../auth/AuthProvider";
 import { Button } from "../components/ui/button";
@@ -29,12 +30,18 @@ function AppLayout() {
   return (
     <div className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 p-4 sm:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <nav className="flex gap-4">
+        <nav className="flex flex-wrap gap-x-4 gap-y-1">
           <Link to="/app" activeOptions={{ exact: true }} className={NAV} activeProps={ACTIVE}>
             {t("nav.today")}
           </Link>
           <Link to="/app/record" className={NAV} activeProps={ACTIVE}>
             {t("nav.record")}
+          </Link>
+          <Link to="/app/contract" className={NAV} activeProps={ACTIVE}>
+            {t("nav.contract")}
+          </Link>
+          <Link to="/app/time-off" className={NAV} activeProps={ACTIVE}>
+            {t("nav.timeOff")}
           </Link>
         </nav>
         <div className="flex items-center gap-2">
@@ -65,6 +72,7 @@ function AppLayout() {
             : t("onboarding.blocking.extension.INCOGNITO_REQUIRED")}
         </p>
       )}
+      <TimezoneQuestion />
       <Outlet />
     </div>
   );

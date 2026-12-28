@@ -1,10 +1,11 @@
-import { BLOCK_PRESETS, EXTENSION, PUBLIC_SUFFIXES } from "@repo/config";
+import { BLOCK_PRESETS, EXTENSION } from "@repo/config";
 import { sameSentence } from "./emergency";
 import { type BlockContract, overlaps, validateBlocklist } from "./enforcement";
 import { startContract } from "./plan";
 import { err, ok, type Result } from "./result";
 import { stretchRoadmap } from "./schedule-step";
 import { type OnboardingStep, roadmapWeekCount } from "./sources";
+import { isSuffix } from "./terms";
 import { addMinutes, isBefore } from "./time";
 import type { BlockMode, ContractTerms, DayPlanState, Instant } from "./types";
 
@@ -41,7 +42,6 @@ export function buildBlocklist(
   const lists: Record<string, readonly string[]> = BLOCK_PRESETS;
   if (input.presets.some((p) => !Object.hasOwn(lists, p))) return err("UNKNOWN_PRESET");
   const whitelist = input.blockMode === "whitelist" ? input.whitelist : [];
-  const isSuffix = (d: string) => !d.includes(".") || PUBLIC_SUFFIXES.includes(d.toLowerCase());
   if ([...input.custom, ...whitelist].some(isSuffix)) return err("INVALID_DOMAIN");
   if (input.custom.some((d) => appHosts.some((host) => overlaps(host, d))))
     return err("APP_DOMAIN");

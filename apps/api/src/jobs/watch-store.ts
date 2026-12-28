@@ -1,15 +1,14 @@
 import { PLANNER, RULES } from "@repo/config";
 import { addHours, type Instant, type LocalDate } from "@repo/core";
 import { z } from "zod";
+import { type PlanCheck, PlanFacts } from "../contract/feasibility";
 import type { ServiceClient } from "../store";
 import { Contract, Day, instant, Sessions, Span, TaskRow } from "./contract-state";
 
 /** A contract with changes that took effect and are not marked yet (JOB-01). */
 export const DueRow = Contract.extend({
+  ...PlanFacts.shape,
   protectedBlocks: z.array(Span),
-  estimate: z.object({ minHours: z.number(), maxHours: z.number() }).nullable(),
-  /** Settled days that had a plan. */
-  worked: z.array(z.object({ hours: z.number(), quota: z.number(), passed: z.number() })),
 });
 /** A contract that no browser of its user has reported for (JOB-03). */
 export const SilentRow = z.object({
@@ -48,16 +47,6 @@ export function readRows<T extends z.ZodType>(
     });
 }
 
-/** What the check of the plan said once a change was in force (JOB-02). */
-export type StoredFeasibility = {
-  verdict: "ok" | "ok_with_warning" | "reject";
-  reason: string | null;
-  committedHours: number;
-  /** What is left of the estimate. */
-  minHours: number;
-  maxHours: number;
-};
-
 /** Data of the hourly jobs. They work across users; ids come from here, never from a client. */
 export type WatchStore = {
   dueChanges(now: Instant): Promise<z.output<typeof DueRow>[]>;
@@ -67,7 +56,7 @@ export type WatchStore = {
     revision: number,
     changeIds: string[],
     appliedAt: Instant,
-    feasibility: StoredFeasibility | null,
+    feasibility: PlanCheck | null,
   ): Promise<boolean>;
   silent(
     now: Instant,

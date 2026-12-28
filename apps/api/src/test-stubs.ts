@@ -83,6 +83,7 @@ export const step3 = {
   board,
   devices: { connect: unused, seen: unused, beat: unused, recordBudget: unused },
   locks: { loadLocks: async () => null, saveUnlock: unused },
+  terms: { loadTerms: async () => null, saveTerms: unused },
   sources,
   placements,
   schedules,

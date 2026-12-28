@@ -111,6 +111,15 @@ function superseded(c: ContractChange, op: ChangeOp, changes: ContractChange[]):
   );
 }
 
+/** TERM-01: what is still to come, without the parts that a newer request replaced. */
+export function pendingChanges(changes: ContractChange[], now: Instant): ContractChange[] {
+  return changes
+    .filter((c) => c.cancelledAt === null && isBefore(now, c.effectiveAt))
+    .map((c) => ({ ...c, ops: c.ops.filter((op) => !superseded(c, op, changes)) }))
+    .filter((c) => c.ops.length > 0)
+    .sort(byEffectiveThenRequested);
+}
+
 function byEffectiveThenRequested(a: ContractChange, b: ContractChange): number {
   return (
     toMillis(a.effectiveAt) - toMillis(b.effectiveAt) ||
@@ -289,11 +298,19 @@ export function requestChange(
   const current = effectiveTerms(input.base, input.changes, now);
   const ops = diff(effectiveTerms(input.base, input.changes, null), desired);
   if (ops.length === 0) return err("NO_CHANGE");
+  // CHG-12: a switch to allowed sites only waits until each of those sites is allowed.
+  const waits =
+    current.blockMode === "blacklist" &&
+    desired.whitelist.some((d) => !hasDomain(current.whitelist, d));
+  const kindFor = (op: ChangeOp): ChangeKind =>
+    waits && op.op === "set" && op.field === "blockMode" && op.value === "whitelist"
+      ? "relax"
+      : kindOf(op, current);
 
   const created: ContractChange[] = [];
   const events: CoreEvent[] = [];
   for (const [group, kind] of ORDER) {
-    const groupOps = ops.filter((op) => groupOf(op) === group && kindOf(op, current) === kind);
+    const groupOps = ops.filter((op) => groupOf(op) === group && kindFor(op) === kind);
     if (groupOps.length === 0) continue;
     const at = effectiveAt(group, kind, now, input.tz);
     const immediate = at === now;

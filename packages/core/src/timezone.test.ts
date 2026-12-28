@@ -22,6 +22,14 @@ const change = (fromTz: string, toTz: string, effectiveAt: string): TimezoneChan
   effectiveAt,
 });
 
+it("TZ-08: only names that the profile takes", () => {
+  for (const name of ["+14:00", "asia/tokyo", "Mars/Base"])
+    expect(requestTimezoneChange({ baseTz: VN, changes: [], today }, name, MON_15)).toEqual({
+      ok: false,
+      code: "INVALID_TIMEZONE",
+    });
+});
+
 function rollover(
   over: {
     terms?: ContractTerms;
@@ -98,10 +106,18 @@ describe("timezone changes", () => {
   });
 
   it("TZ-03: a device zone different from the profile asks the user instead of changing", () => {
-    expect(checkTimezoneMismatch(VN, TOKYO)).toEqual([
-      { type: "TZ_MISMATCH", profileTz: VN, deviceTz: TOKYO },
-    ]);
-    expect(checkTimezoneMismatch(VN, VN)).toEqual([]);
+    const winter = "2026-12-07T08:00:00.000Z";
+    const check = (profile: string, device: string) =>
+      checkTimezoneMismatch(profile, device, winter);
+    expect(check(VN, TOKYO)).toEqual([{ type: "TZ_MISMATCH", profileTz: VN, deviceTz: TOKYO }]);
+    expect(check(VN, VN)).toEqual([]);
+    // Chrome still uses the old name.
+    expect(check(VN, "Asia/Saigon")).toEqual([]);
+    // The same time now, but not in summer.
+    expect(check("Europe/London", "Africa/Abidjan")).toHaveLength(1);
+    expect(check(NY, "America/Detroit")).toEqual([]);
+    // Nothing to offer the user.
+    expect(check(VN, "Not/AZone")).toEqual([]);
   });
 
   it("TZ-04: New York DST days are 23 and 25 hours long; quota stays nominal", () => {

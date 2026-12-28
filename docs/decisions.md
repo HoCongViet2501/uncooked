@@ -2,6 +2,28 @@
 
 Short log of decisions: date, decision, reason. Newest first.
 
+## 2026-12-27 — M13b contract pages (provisional, taken during the overnight run)
+
+| Decision | Reason |
+|---|---|
+| All routes under `/contract`; the plan's `/contracts/:id`, `/lockdowns` and `/rest-days` are dropped | A user has one active contract, so an id would only be one more thing to check |
+| Goal and playbook cannot be edited (`TERM-05`) | Roadmap, materials, placement and estimate hang on them. The rule in core stays (`CHG`) |
+| The roadmap is not stretched when the deadline moves | The planner stays on the last phase when the roadmap is over. Stretching a roadmap under way would send the user back |
+| The form edits the terms with every pending change in force, and sends all of them back with a version (`TERM-02`) | Core compares with exactly these terms. The version stops a second tab from undoing the first |
+| Preview is a call to the API, always before sending (`TERM-03`) | Dates of three days ahead and the feasibility need the server's clock and data |
+| A change that makes the goal infeasible is shown, never refused | `CHG-05`. Refusing would lock a user into hours they cannot keep |
+| The blocklist is edited as sites, not as presets | A change is stored per domain (`CHG`); taking one site out of a preset must be possible |
+| The profile gets the new time zone at once, the zone in force comes from `timezone_changes` (`TERM-10`) | No job is needed to update the profile, and the question on the page stops |
+| Time zones are compared by their offsets over a year, not by name (`TZ-03`) | Chrome says `Asia/Saigon` where the profile says `Asia/Ho_Chi_Minh` |
+| At most 20 change records in 24 hours (`TERM-07`) | Terms are never rewritten (M13a), so each record is read again at every sync |
+| A sick day asks once more before it is stored; so does a lockdown | Neither can be taken back |
+| Review: switching to allowed sites only waits for its sites (`CHG-12`) | The switch is a tighten and new sites are a relax, so every first switch would have closed all sites in working hours for 72 hours |
+| Review: allowed sites cannot be removed while that mode still holds and is on its way out (`WHITELIST_IN_USE`) | The same harm in two steps |
+| Review: sending needs the code of the preview (`PREVIEW_STALE`) | At midnight, or when a pending change lands, the same form would store something else than what was read |
+| Review: a rest day is at most 365 days ahead, and a cancelled one is deleted (`REST-11`) | Every settlement reads these rows; without a bound a user could make their own settlement fail |
+| Review: a rest day whose day is planned cannot be cancelled (`REST-08`) | After a move west the new day exists before its midnight; the day would stay free and its slot come back |
+| Far west, then far east within a month can create hours without tasks; left as it is | §16 allows two changes a month, and the server cannot know where a user is |
+
 ## 2026-12-27 — M13a hourly jobs and outbox (provisional, taken during the overnight run)
 
 | Decision | Reason |

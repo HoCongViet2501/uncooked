@@ -13,6 +13,7 @@ import { createAi } from "./ai";
 import { createApp } from "./app";
 import { supabaseBoardStore } from "./board/board-store";
 import { newOwnershipCode, randomUnit } from "./code";
+import { supabaseTermsStore } from "./contract/terms-store";
 import { type Env, parseEnv } from "./env";
 import { supabaseDeviceStore } from "./extension/device-store";
 import { supabaseLockStore } from "./extension/lock-store";
@@ -130,6 +131,7 @@ export default {
       board: supabaseBoardStore(db),
       devices: supabaseDeviceStore(db),
       locks: supabaseLockStore(db),
+      terms: supabaseTermsStore(db),
       leetcodeProfile: (username) => fetchLeetcodeProfile(username),
       leetcodeStats: (username) => fetchLeetcodeStats(username),
       recentAccepted: (username) => fetchRecentAccepted(username),
