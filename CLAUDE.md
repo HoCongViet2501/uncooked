@@ -21,7 +21,7 @@ Tên app là **Uncooked** (*Your brain isn't cooked. Yet.*). Persona của AI l�
 ## Cấu trúc repo
 
 ```
-apps/web          React + Vite PWA
+apps/web          React + Vite
 apps/extension    WXT (Manifest V3)
 apps/api          Hono trên Cloudflare Workers (REST + cron)
 packages/core     rules engine thuần

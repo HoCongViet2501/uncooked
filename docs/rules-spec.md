@@ -235,7 +235,7 @@ Khi hợp đồng không còn `active`, mọi thông báo, email và báo cáo �
 | `ABANDON_MIN_MISSED_WINDOWS` | 2 |
 | `EXIT_FACTS_DAYS` | 30 |
 
-`ALWAYS_ALLOW` (danh sách luôn được cho phép: origin của web app, origin của API, trang của extension, domain đăng nhập OAuth) nằm trong `packages/config/blocking.ts`.
+`ALWAYS_ALLOW` (danh sách luôn được cho phép: origin của web app, origin của API, trang của extension, domain đăng nhập OAuth) được dựng lúc build extension, trong `apps/extension/src/origins.ts`, vì origin khác nhau theo môi trường. Domain đăng nhập là `SIGN_IN_HOSTS` trong `packages/config/src/extension.ts`.
 
 ---
 

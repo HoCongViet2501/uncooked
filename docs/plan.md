@@ -512,7 +512,7 @@ Tất cả template nằm trong `packages/voice`. LLM chỉ điền phần `feed
 ```mermaid
 flowchart LR
   subgraph Client
-    W[Web app - React PWA]
+    W[Web app - React]
     E[Chrome extension - WXT]
   end
   subgraph Cloudflare
@@ -551,16 +551,15 @@ flowchart LR
 | Ngôn ngữ, monorepo | TypeScript, pnpm workspaces, Turborepo | Chia sẻ schema và luật giữa web, extension, API. Scope package: `@repo/*` |
 | i18n | Template thông điệp trong `packages/voice` (vi, en); UI dùng cùng cơ chế key | MVP mặc định tiếng Việt |
 | Múi giờ | Luxon | Core không dùng `Date` trực tiếp |
-| Web | React, Vite, TanStack Router và Query, Tailwind CSS, shadcn/ui, PWA | Host trên Cloudflare |
+| Web | React, Vite, TanStack Router và Query, Tailwind CSS, shadcn/ui | Host trên Cloudflare. Chưa làm PWA: chưa có manifest và service worker |
 | Extension | WXT (Manifest V3) | Cùng một codebase cho Chrome và Edge |
 | API, jobs | Hono trên Cloudflare Workers, Cron Triggers | Theo dõi giới hạn CPU và số subrequest mỗi lần chạy của gói free (đo ở spike S5). Job chia thành lô nhỏ, chạy qua nhiều lần cron; khi số user lớn thì tách sang queue |
-| Database, auth, file | Supabase: Postgres, RLS, Auth (email, GitHub, Google), Storage | Free: 500 MB DB, 1 GB storage, 50.000 MAU. Project bị tạm dừng nếu ít hoạt động trong một tuần, nhưng app dùng hằng ngày thì không sao |
+| Database, auth, file | Supabase: Postgres, RLS, Auth (email, GitHub; Google chưa bật), Storage | Free: 500 MB DB, 1 GB storage, 50.000 MAU. Project bị tạm dừng nếu ít hoạt động trong một tuần, nhưng app dùng hằng ngày thì không sao |
 | AI | Gemini API (free tier), structured output qua Vercel AI SDK với Zod; OpenRouter `:free` làm dự phòng | Quota Gemini tính theo project, xem trong AI Studio. OpenRouter `:free`: 20 request/phút, 50 request/ngày (1.000/ngày sau khi mua 10 USD credit) |
-| AI trên máy | Chrome built-in AI (Gemini Nano) | Phân loại tab mà không gửi lịch sử duyệt web đi |
 | Email | Một dịch vụ có free tier (ví dụ Resend) | Chỉ dùng cho last warning khi mất heartbeat |
 | Dữ liệu ngoài | `leetcode-query`, GitHub REST, Hugging Face Hub API | |
 | Test, CI | Vitest, Playwright, GitHub Actions | `packages/core` phải có độ phủ test cao |
-| Theo dõi | Sentry, PostHog (free tier) | |
+| Theo dõi | Log của Workers và SQL (`docs/deploy.md` mục 6) | Sentry và PostHog chưa dùng, chờ chủ dự án quyết định (decisions 27/12/2026) |
 | Phát hành | Chrome Web Store (phí đăng ký một lần) | |
 
 **Cấu trúc monorepo**
@@ -568,7 +567,7 @@ flowchart LR
 ```
 <repo>/             # package scope: @repo/*
 ├─ apps/
-│  ├─ web/          # React + Vite PWA: onboarding, dashboard, nộp bài, exit page
+│  ├─ web/          # React + Vite: onboarding, dashboard, nộp bài, exit page
 │  ├─ extension/    # WXT: chặn, trang chặn, theo dõi tab, heartbeat, thông báo
 │  └─ api/          # Hono on Workers: REST + cron handlers
 ├─ packages/
@@ -617,6 +616,8 @@ Mọi bảng chứa dữ liệu user đều có cột `user_id`, kể cả bản
 | `discipline_records` | id, user_id, kind (`bankruptcy`/`emergency_unlock`/`abandoned`/`sick_day`), ref_id, at | Hồ sơ kỷ luật vĩnh viễn |
 | `devices` | id, user_id, kind (`extension`), last_heartbeat_at, uninstall_token_hash, incognito_allowed | Khoảng mất heartbeat được phát hiện lúc nhận heartbeat (so với `last_heartbeat_at`), và bởi watchdog cho khoảng đang diễn ra |
 | `usage_daily` | user_id, date, distraction_minutes, budget_used_min | Dùng cho gương thời gian và báo cáo |
+| `device_usage` | device_id, user_id, date, minutes | Số phút từng trình duyệt đã báo trong ngày, để gửi lại không cộng hai lần (`EXT-07`) |
+| `ai_calls` | user_id, day, calls | Số lần gọi AI trong onboarding mỗi ngày (`ONB-18`) |
 | `weekly_reports` | id, user_id, week_start, stats (jsonb), forecast (jsonb), message | |
 | `appeals` | id, user_id, submission_id, requested_at, result, resolved_at | Khiếu nại 1 lần trong 7 ngày trượt |
 | `notifications` | id, user_id, contract_id, kind, dedupe_key, channel, payload (jsonb), status, created_at, sent_at | Outbox. Bộ lọc chặn mọi thông báo của hợp đồng không còn `active`, trừ đúng một `last_warning`. Unique `(contract_id, kind)` khi `kind = last_warning`; unique `(user_id, kind, dedupe_key)` khi `dedupe_key` có giá trị (nhắc theo khung giờ, `PLAN_MISSING`) |
@@ -629,19 +630,27 @@ Mọi bảng chứa dữ liệu user đều có cột `user_id`, kể cả bản
 
 | Method | Path | Mục đích |
 |---|---|---|
+| GET | `/health` | Kiểm tra API còn chạy, không đụng tới database |
+| GET | `/me` | Hồ sơ, có hợp đồng `active` hay không, tiến độ onboarding |
+| PUT | `/me/profile` | Sửa hồ sơ, xác nhận đủ 18 tuổi |
+| POST | `/onboarding/start` | Chọn playbook, tạo hợp đồng nháp |
 | POST · PUT | `/onboarding/goal` | Chuẩn hóa mục tiêu; PUT để sửa và xác nhận |
 | GET | `/onboarding/sources` | Trạng thái bước 3: kết nối, tài liệu, lộ trình, còn thiếu gì |
 | POST | `/onboarding/connections/leetcode` · `/connections/leetcode/verify` | Cấp mã, xác minh qua `aboutMe` |
 | POST · PUT | `/onboarding/connections/github` · `/connections/github/repo` | Nhận tài khoản từ OAuth; chọn repo learning-log |
 | POST · DELETE | `/onboarding/materials` · `/materials/:id/outline` · `/materials/:id` | Cấp signed upload URL; trích dàn ý; xóa |
 | POST | `/onboarding/roadmap` | Dựng (lại) lộ trình theo tuần |
-| POST | `/onboarding/placement` · `/placement/submit` | Bài kiểm tra đầu vào |
-| POST | `/onboarding/feasibility` | Kiểm tra tính khả thi |
-| POST | `/onboarding/sign` | Ký |
+| GET · POST | `/onboarding/placement` · POST `/onboarding/placement/submit` | Bài kiểm tra đầu vào |
+| GET · PUT | `/onboarding/schedule` | Khung giờ và giờ không được đụng tới, kèm kết quả kiểm tra khả thi |
+| POST | `/onboarding/schedule/estimate` | AI ước tính số giờ cần, mỗi bài kiểm tra đầu vào một lần (`ONB-12`) |
+| PUT | `/onboarding/schedule/deadline` | Lùi hạn khi không đủ giờ |
+| GET · PUT | `/onboarding/blocking` | Danh sách chặn, chế độ chặn, trạng thái extension |
+| GET · POST | `/onboarding/sign` | Bản tóm tắt; ký |
 | GET | `/contract` | Điều khoản, thay đổi đang chờ, ngày nghỉ, khóa, múi giờ |
 | POST · DELETE | `/contract/changes/preview` · `/contract/changes` · `/contract/changes/:id` | Xem trước, sửa theo cooldown, hủy thay đổi nới đang chờ |
 | PUT | `/contract/protected` | Giờ không được đụng tới |
 | GET | `/me/state` | Bảng việc hôm nay cho web: nợ, quota, khung giờ, task |
+| GET | `/me/reports` | Các báo cáo tuần |
 | POST | `/me/devices` | Cấp mã thiết bị cho extension |
 | POST | `/ext/sync` | Extension gửi phút giải trí, heartbeat, lần lạc đề; nhận bản chụp để tự tính trạng thái |
 | GET | `/me/record` | Streak, nợ, nhật ký nợ, hồ sơ kỷ luật |
@@ -651,22 +660,26 @@ Mọi bảng chứa dữ liệu user đều có cột `user_id`, kể cả bản
 | POST | `/contract/lockdowns` | Phiên nhốt |
 | POST · DELETE | `/contract/rest-days` · `/contract/rest-days/:id` · POST `/contract/sick-day` | Ngày nghỉ, ngày ốm |
 | POST | `/contract/timezone` | Đổi múi giờ |
+| GET · POST | `/contract/exit` · `/contract/terminate` | Số liệu cho màn last warning; kết thúc hợp đồng |
+| POST | `/exit` | Trang `/exit` của web gọi sau khi gỡ extension, xác thực bằng token gỡ thay cho phiên đăng nhập (`EXIT-02`) |
 | POST | `/account/delete` | Xóa tài khoản |
-| GET | `/exit` | Trang last warning khi gỡ extension (route của web app) |
 
 **Cron**
 
 | Job | Tần suất | Việc |
 |---|---|---|
 | `refresh-pools` | Hằng ngày | Cache bài LeetCode, model/repo trending (dùng chung) |
+| `remove-orphans` | Hằng ngày | Xóa file không còn dòng nào trỏ tới (`ACC-04`) |
 | `rollover-day` | Mỗi 5 phút | State machine trên `day_plans`. Với user đã qua 00:00: quyết toán ngày cũ khi không còn bài hoặc khiếu nại đang chấm, hoặc đã quá 15 phút; rồi tạo snapshot ngày mới và gọi LLM khi đến `plan_after` (rải trong 30 phút) |
 | `grade-sweep` | Mỗi 5 phút, lệch 2 phút | Chấm nốt bài và khiếu nại còn chờ, đóng quiz hết giờ, bỏ qua verifier không chạy được (`VER-08`) |
+| `late-start` | Mỗi 5 phút, lệch 2 phút | Ghi vi phạm vào ca trễ, kể cả khi không mở trình duyệt (`JOB-05`) |
 | `plan-guard` | Mỗi 5 phút | Khung giờ sắp bắt đầu mà ngày chưa có kế hoạch: sinh task mẫu |
 | `apply-changes` | Mỗi giờ | Ghi vào DB các thay đổi đã đến hạn và chạy lại kiểm tra khả thi. Core đã tự tính hợp đồng có hiệu lực, nên job chạy trễ không ảnh hưởng luật |
 | `heartbeat-watchdog` | Mỗi giờ | Ghi vi phạm cho khoảng mất heartbeat đang diễn ra (khoảng đã kết thúc được ghi lúc nhận heartbeat); mất ≥ 72 giờ thì gửi last warning |
 | `weekly-report` | Mỗi giờ | Báo cáo tuần và dự báo, sau khi Chủ nhật được quyết toán |
+| `send-emails` | Mỗi giờ | Gửi email đang chờ trong `notifications`; bỏ qua nếu chưa cấu hình email (`OUT-07`) |
 
-Các job nằm chung một Worker. Mỗi biểu thức cron (5 phút, mỗi giờ, hằng ngày) là một trigger, và handler phân nhánh theo `event.cron`. Mỗi lần chạy xử lý một lô nhỏ để nằm trong giới hạn CPU và subrequest của gói free.
+Các job nằm chung một Worker. Mỗi biểu thức cron (5 phút, 5 phút lệch 2 phút, mỗi giờ, hằng ngày) là một trigger, và handler phân nhánh theo `event.cron`. Mỗi lần chạy xử lý một lô nhỏ để nằm trong giới hạn CPU và subrequest của gói free.
 
 ---
 
@@ -754,7 +767,7 @@ Các job nằm chung một Worker. Mỗi biểu thức cron (5 phút, mỗi gi�
 
 | Rủi ro | Giảm thiểu |
 |---|---|
-| API LeetCode không chính thức bị hỏng | Tự chuyển sang quiz kèm `ai_text`; cảnh báo lỗi qua Sentry |
+| API LeetCode không chính thức bị hỏng | Tự chuyển sang quiz kèm `ai_text`; theo dõi lỗi qua log của Workers |
 | Hết quota LLM free | Batch đêm, cache pool dùng chung, chuỗi dự phòng, task mẫu |
 | AI chấm sai | Rubric rõ ràng, có khiếu nại, đo tỷ lệ khiếu nại thắng |
 | AI bịa nội dung | Chỉ chọn từ candidate pool; kiểm tra ID; không để LLM tự viết URL |
