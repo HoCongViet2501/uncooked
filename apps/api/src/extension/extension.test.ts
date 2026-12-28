@@ -559,6 +559,15 @@ describe("POST /ext/sync: signals", () => {
     expect(gaps).toEqual([]);
   });
 
+  it("SIG-06, PLAN-12: nor in a window that a late plan dropped", async () => {
+    const { windows, ...rest } = day();
+    setup(contract({ days: [{ ...rest, windows: windows.map((w) => ({ ...w, tasks: 0 })) }] }), []);
+    now = "2026-12-07T14:00:00.000Z";
+    heartbeat = "2026-12-07T12:00:00.000Z";
+    await sync((await connect()).token);
+    expect(gaps).toEqual([]);
+  });
+
   it("SIG-07: tells which day was settled last", async () => {
     const settled = day({
       date: "2026-12-06",

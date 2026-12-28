@@ -60,6 +60,24 @@ export function earliestDeadline(
   return null;
 }
 
+/** A settled day: hours of its windows with tasks, and how many of the `quota` tasks passed. */
+export type WorkedDay = { hours: number; quota: number; passed: number };
+
+/** JOB-02: what is left of the estimate for the whole goal after the days that were worked. */
+export function remainingEstimate(
+  estimate: { minHours: number; maxHours: number },
+  days: WorkedDay[],
+): { minHours: number; maxHours: number } {
+  const done = days.reduce(
+    (sum, d) => sum + (d.quota > 0 ? d.hours * Math.min(1, d.passed / d.quota) : 0),
+    0,
+  );
+  return {
+    minHours: Math.max(0, estimate.minHours - done),
+    maxHours: Math.max(0, estimate.maxHours - done),
+  };
+}
+
 export type FeasibilityInput = {
   estimate: { minHours: number; maxHours: number };
   schedule: ScheduleWindow[];

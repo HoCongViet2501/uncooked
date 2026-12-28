@@ -99,14 +99,14 @@ isOneToOne: false
                   ]
                 },"contract_changes": {
                   Row: {
-                    "applied_at": string | null,"cancelled_at": string | null,"change_group": Database["public"]['Enums']["change_group"],"contract_id": string,"effective_at": string,"id": string,"kind": Database["public"]['Enums']["change_kind"],"ops": NonNullable<Json>,"requested_at": string,"user_id": string
+                    "applied_at": string | null,"cancelled_at": string | null,"change_group": Database["public"]['Enums']["change_group"],"contract_id": string,"effective_at": string,"feasibility": Json | null,"id": string,"kind": Database["public"]['Enums']["change_kind"],"ops": NonNullable<Json>,"requested_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "applied_at"?: string | null,"cancelled_at"?: string | null,"change_group": Database["public"]['Enums']["change_group"],"contract_id": string,"effective_at": string,"id"?: string,"kind": Database["public"]['Enums']["change_kind"],"ops": NonNullable<Json>,"requested_at": string,"user_id": string
+                    "applied_at"?: string | null,"cancelled_at"?: string | null,"change_group": Database["public"]['Enums']["change_group"],"contract_id": string,"effective_at": string,"feasibility"?: Json | null,"id"?: string,"kind": Database["public"]['Enums']["change_kind"],"ops": NonNullable<Json>,"requested_at": string,"user_id": string
                   }
                   Update: {
-                    "applied_at"?: string | null,"cancelled_at"?: string | null,"change_group"?: Database["public"]['Enums']["change_group"],"contract_id"?: string,"effective_at"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["change_kind"],"ops"?: NonNullable<Json>,"requested_at"?: string,"user_id"?: string
+                    "applied_at"?: string | null,"cancelled_at"?: string | null,"change_group"?: Database["public"]['Enums']["change_group"],"contract_id"?: string,"effective_at"?: string,"feasibility"?: Json | null,"id"?: string,"kind"?: Database["public"]['Enums']["change_kind"],"ops"?: NonNullable<Json>,"requested_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -555,7 +555,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "claim_plan":
+            "abandon_contract":
+{ Args: { "p_contract_id": string,"p_heartbeat": string,"p_now": string,"p_revision": number,"p_seen_since": string }; Returns: boolean
+                           },
+"claim_plan":
 { Args: { "p_contract_id": string,"p_date": string,"p_now": string,"p_until": string }; Returns: boolean
                            },
 "clear_derived":
@@ -588,8 +591,17 @@ isOneToOne: false
               "attempt_no": number,"closing": boolean,"kind": string,"task_id": string,"user_id": string
             }[]
                            },
+"enqueue_notification":
+{ Args: { "p_contract_id": string,"p_key": string,"p_kind": string,"p_payload": Json }; Returns: boolean
+                           },
 "extend_deadline":
 { Args: { "p_contract_id": string,"p_deadline": string,"p_old_deadline": string,"p_user_id": string,"p_weeks": Json }; Returns: boolean
+                           },
+"load_due_changes":
+{ Args: { "p_limit": number,"p_now": string }; Returns: Json
+                           },
+"load_late":
+{ Args: { "p_late_since": string,"p_limit": number,"p_now": string }; Returns: Json
                            },
 "load_locks":
 { Args: { "p_device_id": string,"p_since": string,"p_user_id": string }; Returns: Json
@@ -600,14 +612,23 @@ isOneToOne: false
 "load_settlement":
 { Args: { "p_contract_id": string }; Returns: Json
                            },
+"load_silent":
+{ Args: { "p_abandon_since": string,"p_gap_since": string,"p_limit": number,"p_missed": number,"p_now": string }; Returns: Json
+                           },
 "load_work":
 { Args: { "p_user_id": string }; Returns: Json
                            },
 "record_budget":
 { Args: { "p_date": string,"p_device_id": string,"p_minutes": number }; Returns: undefined
                            },
+"record_violations":
+{ Args: { "p_at": string,"p_rows": Json }; Returns: undefined
+                           },
 "save_blocklist":
 { Args: { "p_block_mode": Database["public"]['Enums']["block_mode"],"p_contract_id": string,"p_custom": (string)[],"p_presets": (string)[],"p_user_id": string,"p_whitelist": (string)[] }; Returns: boolean
+                           },
+"save_changes":
+{ Args: { "p_applied_at": string,"p_contract_id": string,"p_feasibility": Json,"p_ids": (string)[],"p_revision": number }; Returns: boolean
                            },
 "save_plan":
 { Args: { "p_contract_id": string,"p_date": string,"p_day": Json,"p_planned_at": string,"p_quota": number,"p_tasks": Json }; Returns: boolean

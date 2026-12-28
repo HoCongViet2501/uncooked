@@ -1,4 +1,4 @@
-// Public API of @repo/core: pure rule functions (rules-spec v3.11). No I/O, no clock.
+// Public API of @repo/core: pure rule functions (docs/rules-spec.md). No I/O, no clock.
 export { type AlertInput, windowAlerts } from "./alerts";
 export {
   type AppealContext,
@@ -73,6 +73,8 @@ export {
   committedHours,
   type Feasibility,
   type FeasibilityInput,
+  remainingEstimate,
+  type WorkedDay,
 } from "./feasibility";
 export {
   acceptedSince,
@@ -244,3 +246,4 @@ export {
 } from "./time";
 export { checkTimezoneMismatch, requestTimezoneChange, timezoneAt } from "./timezone";
 export type * from "./types";
+export { dutyDays, lateStart, watchContract } from "./watchdog";

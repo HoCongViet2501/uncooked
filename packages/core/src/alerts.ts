@@ -10,7 +10,9 @@ export function windowDuty(input: AlertInput, now: Instant) {
   const { today, tasks, sessions } = input;
   if (today === null || today.quota === 0) return null;
   const w = today.windows.find((x) => inHalfOpen(now, x.startsAt, x.endsAt));
-  if (w === undefined || !tasks.some((t) => isToDo(t) && belongsTo(t, today))) return null;
+  // A late plan gives no tasks to a window that is well under way (PLAN-12).
+  if (w === undefined || w.tasks === 0) return null;
+  if (!tasks.some((t) => isToDo(t) && belongsTo(t, today))) return null;
   return {
     date: today.date,
     window: w,

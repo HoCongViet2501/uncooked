@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkFeasibility, committedHours } from "./feasibility";
+import { checkFeasibility, committedHours, remainingEstimate } from "./feasibility";
 import type { ScheduleWindow, Weekday } from "./types";
 
 const weekdays2h: ScheduleWindow[] = ([1, 2, 3, 4, 5] as Weekday[]).map((weekday) => ({
@@ -23,6 +23,17 @@ const check = (
   });
 
 describe("feasibility", () => {
+  it("JOB-02: the hours that were worked come off the estimate", () => {
+    const estimate = { minHours: 10, maxHours: 20 };
+    const day = (hours: number, quota: number, passed: number) => ({ hours, quota, passed });
+    expect(remainingEstimate(estimate, [])).toEqual(estimate);
+    // All of 2 hours, half of 3, nothing on a day off, and more than asked is not more hours.
+    const days = [day(2, 3, 3), day(3, 2, 1), day(2, 0, 0), day(1, 1, 4), day(5, 5, 0)];
+    expect(remainingEstimate(estimate, days)).toEqual({ minHours: 5.5, maxHours: 15.5 });
+    expect(remainingEstimate(estimate, [day(12, 1, 1)])).toEqual({ minHours: 0, maxHours: 8 });
+    expect(remainingEstimate(estimate, [day(30, 1, 1)])).toEqual({ minHours: 0, maxHours: 0 });
+  });
+
   it("FEAS-07: Monday 2027-01-04 to 2027-01-31, weekdays 2h → ≈ 36.27 committed hours", () => {
     expect(committedHours(weekdays2h, "2027-01-04", "2027-01-31")).toBeCloseTo(
       40 - ((2 * 28) / 30) * 2,

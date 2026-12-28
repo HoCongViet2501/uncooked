@@ -58,11 +58,11 @@ export const GRADING = {
   QUIZ_CLAIM_S: 60,
   /**
    * Per cron run; a free Worker may make 50 subrequests in one. An item that calls the AI needs up
-   * to 17, one that is only closed about 7.
+   * to 17, one that is only closed about 7. The same run reads and writes late starts first: 2.
    */
   SWEEP_AI: 2,
   SWEEP_AI_BESIDE_CLOSING: 1,
-  SWEEP_CLOSING: 4,
+  SWEEP_CLOSING: 3,
   /** The cron leaves fresh submissions to the page that is still open. */
   SWEEP_DELAY_MIN: 1,
 } as const;
