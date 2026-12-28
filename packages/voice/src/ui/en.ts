@@ -678,4 +678,27 @@ export const en: Record<UiKey, string> = {
   "zone.effect": "A change counts from tomorrow. The day in progress keeps the old time.",
   "zone.change": "Change to {device}",
   "zone.keep": "Keep it",
+  "nav.sign": "Sign a new contract",
+  "end.title": "End the contract",
+  "end.back": "Back to the contract",
+  "end.unlocks":
+    "This browser unlocks at once, others within minutes. The debts of this contract are closed.",
+  "end.record": "The discipline record stays.",
+  "end.lockdown":
+    "A lock that runs is not lost: sign again before the {hours} hours of a closed kitchen or your own lock are over, and it still holds.",
+  "end.type": "Type “{phrase}” to end it.",
+  "end.submit": "End the contract",
+  "end.error.PHRASE_MISMATCH": "That is not the phrase.",
+  "end.error.UNKNOWN": "No answer. It is unknown whether the contract is over. Try again.",
+  "end.error.TRY_AGAIN": "Not ended. Try again.",
+  "exit.title": "Extension removed",
+  "exit.none": "Nothing to end here.",
+  "exit.kept": "The contract goes on: another browser reported at {time}.",
+  "exit.keptHint":
+    "This browser does not count any more. To end the contract, open the Contract page.",
+  "exit.lost":
+    "The first answer was lost. The page Debt and record tells whether the contract is over.",
+  "exit.failed": "The server did not answer, so it is unknown whether the contract is over.",
+  "exit.retry": "Try again",
+  "exit.home": "To the start page",
 };

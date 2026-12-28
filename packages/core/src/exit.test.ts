@@ -7,6 +7,7 @@ import {
   enqueueNotification,
   exitViaUninstall,
   heartbeatGap,
+  isExitPhrase,
   terminateContract,
 } from "./exit";
 import { buildDaySnapshot } from "./plan";
@@ -128,6 +129,8 @@ describe("abandonment", () => {
 
 describe("exit", () => {
   const NOW = "2026-12-07T08:00:00.000Z";
+  /** The only browser of the user. */
+  const alone = { tokenValid: true, otherSeenAt: null };
 
   it("EXIT-01: ending in the app terminates, records the warning and frees the browser", () => {
     const out = terminateContract(exitState(), NOW);
@@ -160,14 +163,35 @@ describe("exit", () => {
     });
   });
 
+  it("OUT-02: the phrase, whatever its capitals and spaces, and nothing close to it", () => {
+    const is = (typed: string) => isExitPhrase(typed, ["kết thúc", "end contract"]);
+    expect(
+      ["kết thúc", " Kết  Thúc ", "kết thúc".normalize("NFD"), "End contract"].map(is),
+    ).toEqual([true, true, true, true]);
+    expect(["", "ket thuc", "kết thúc hợp đồng", "end"].map(is)).toEqual([
+      false,
+      false,
+      false,
+      false,
+    ]);
+  });
+
   it("EXIT-02: opening /exit with a valid token abandons; the page is the last warning", () => {
-    const out = exitViaUninstall(exitState(), true, NOW);
+    const out = exitViaUninstall(exitState(), alone, NOW);
     expect(out.state.contract).toEqual({ ...active, status: "abandoned", lastWarningSentAt: NOW });
     expect(out.state.discipline).toEqual([{ kind: "abandoned", at: NOW }]);
     expect(out.events).toEqual([
       { type: "CONTRACT_ABANDONED" },
       { type: "LAST_WARNING", channel: "page" },
     ]);
+  });
+
+  it("EXIT-02: another browser that reported within 72 hours keeps the contract", () => {
+    const seen = (otherSeenAt: string) =>
+      exitViaUninstall(exitState(), { tokenValid: true, otherSeenAt }, NOW);
+    expect(seen(addHours(NOW, -1))).toEqual({ state: exitState(), events: [] });
+    expect(seen(addMinutes(addHours(NOW, -72), 1)).events).toEqual([]);
+    expect(seen(addHours(NOW, -72)).state.contract.status).toBe("abandoned");
   });
 
   it("EXIT-03: once a last warning was sent no channel sends another", () => {
@@ -179,7 +203,7 @@ describe("exit", () => {
         addHours(LAST, 100),
       ).events,
     ).toEqual([]);
-    const out = exitViaUninstall(exitState(warned), true, NOW);
+    const out = exitViaUninstall(exitState(warned), alone, NOW);
     expect(out.events).toEqual([{ type: "CONTRACT_ABANDONED" }]);
     expect(out.state.contract.lastWarningSentAt).toBe("2026-12-01T00:00:00.000Z");
     const ended = terminateContract(exitState(warned), NOW);
@@ -198,9 +222,12 @@ describe("exit", () => {
   });
 
   it("EXIT-05: a wrong or used token does nothing", () => {
-    expect(exitViaUninstall(exitState(), false, NOW)).toEqual({ state: exitState(), events: [] });
+    expect(exitViaUninstall(exitState(), { ...alone, tokenValid: false }, NOW)).toEqual({
+      state: exitState(),
+      events: [],
+    });
     const terminated = exitState({ ...active, status: "terminated", lastWarningSentAt: NOW });
-    expect(exitViaUninstall(terminated, true, NOW)).toEqual({ state: terminated, events: [] });
+    expect(exitViaUninstall(terminated, alone, NOW)).toEqual({ state: terminated, events: [] });
   });
 
   it("EXIT-06: a retried LAST_WARNING is not queued twice; keyed signals are deduped", () => {

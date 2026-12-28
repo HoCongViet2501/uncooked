@@ -105,7 +105,8 @@ SUPABASE_URL=
 SUPABASE_SERVICE_ROLE_KEY=
 GEMINI_API_KEY=
 OPENROUTER_API_KEY=
-EMAIL_API_KEY=
+EMAIL_API_KEY=           # tùy chọn; thiếu nó hoặc EMAIL_FROM thì không gửi email
+EMAIL_FROM=
 GITHUB_TOKEN=            # tùy chọn, token không có quyền gì, chỉ để đọc commit public
 
 # apps/web, apps/extension (public)

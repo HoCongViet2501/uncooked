@@ -248,6 +248,23 @@ const DebtRecord = z.object({
 });
 /** Debts and the record of the user (BOARD-05). */
 export type RecordView = z.output<typeof DebtRecord>;
+const ExitFacts = z.object({
+  days: z.number(),
+  minutes: z.number(),
+  passed: z.number(),
+  debts: z.number(),
+  streak: z.number(),
+});
+/** The numbers of the last warning (OUT-01). */
+export type ExitFactsView = z.output<typeof ExitFacts>;
+const Leave = z.discriminatedUnion("result", [
+  z.object({ result: z.literal("ended"), facts: ExitFacts }),
+  /** Another browser still works under the contract. */
+  z.object({ result: z.literal("kept"), otherSeenAt: z.string() }),
+  z.object({ result: z.literal("none") }),
+]);
+/** What removing the extension did (EXIT-02, EXIT-05). */
+export type LeaveView = z.output<typeof Leave>;
 const Submission = z.object({
   attemptNo: z.number(),
   verdict: z.enum(["pass", "fail"]).nullable(),
@@ -453,13 +470,15 @@ export function createApiClient(
   async function call<T>(path: string, schema: z.ZodType<T>, init: RequestInit = {}): Promise<T> {
     const token = await getToken();
     if (token === null) throw new ApiError(401, "UNAUTHORIZED");
+    return ask(path, schema, {
+      ...init,
+      headers: { ...init.headers, Authorization: `Bearer ${token}` },
+    });
+  }
+  async function ask<T>(path: string, schema: z.ZodType<T>, init: RequestInit): Promise<T> {
     const res = await fetchFn(`${origin}${path}`, {
       ...init,
-      headers: {
-        ...init.headers,
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
+      headers: { ...init.headers, "Content-Type": "application/json" },
     });
     const json: unknown = await res.json().catch(() => null);
     if (!res.ok) {
@@ -497,6 +516,14 @@ export function createApiClient(
     takeSickDay: () => contractCall("POST", "/sick-day"),
     startLockdown: (hours: number) => contractCall("POST", "/lockdowns", { hours }),
     changeTimezone: (timezone: string) => contractCall("POST", "/timezone", { timezone }),
+    /** Null without an active contract. */
+    getExitFacts: async () =>
+      (await call("/contract/exit", z.object({ facts: ExitFacts.nullable() }))).facts,
+    endContract: (phrase: string) =>
+      send("POST", "/contract/terminate", z.object({ facts: ExitFacts }), { phrase }),
+    /** With the token of a browser that lost the extension; nobody has to be signed in. */
+    leave: (token: string) =>
+      ask("/exit", Leave, { method: "POST", body: JSON.stringify({ token }) }),
     /** Tokens for the extension of this browser, shown once (EXT-01). */
     connectDevice: (deviceId: string | null) => send("POST", "/me/devices", Device, { deviceId }),
     getUnlock: () => unlockCall("GET"),

@@ -40,6 +40,7 @@ export const RULES = {
   HEARTBEAT_GAP_VIOLATION_MIN: 15,
   ABANDON_GAP_H: 72,
   ABANDON_MIN_MISSED_WINDOWS: 2,
+  EXIT_FACTS_DAYS: 30,
 } as const;
 
 export type Rules = typeof RULES;

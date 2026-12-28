@@ -11,10 +11,12 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/app'
+import { Route as ExitRouteImport } from './routes/exit'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppContractRouteImport } from './routes/app.contract'
+import { Route as AppEndRouteImport } from './routes/app.end'
 import { Route as AppRecordRouteImport } from './routes/app.record'
 import { Route as AppTimeOffRouteImport } from './routes/app.time-off'
 import { Route as AppUnlockRouteImport } from './routes/app.unlock'
@@ -37,6 +39,11 @@ const AppRoute = AppRouteImport.update({
   path: '/app',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ExitRoute = ExitRouteImport.update({
+  id: '/exit',
+  path: '/exit',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
@@ -55,6 +62,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
 const AppContractRoute = AppContractRouteImport.update({
   id: '/contract',
   path: '/contract',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppEndRoute = AppEndRouteImport.update({
+  id: '/end',
+  path: '/end',
   getParentRoute: () => AppRoute,
 } as any)
 const AppRecordRoute = AppRecordRouteImport.update({
@@ -116,9 +128,11 @@ const AppTasksTaskIdRoute = AppTasksTaskIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/app': typeof AppRouteWithChildren
+  '/exit': typeof ExitRoute
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
   '/app/contract': typeof AppContractRoute
+  '/app/end': typeof AppEndRoute
   '/app/record': typeof AppRecordRoute
   '/app/time-off': typeof AppTimeOffRoute
   '/app/unlock': typeof AppUnlockRoute
@@ -134,9 +148,11 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/exit': typeof ExitRoute
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
   '/app/contract': typeof AppContractRoute
+  '/app/end': typeof AppEndRoute
   '/app/record': typeof AppRecordRoute
   '/app/time-off': typeof AppTimeOffRoute
   '/app/unlock': typeof AppUnlockRoute
@@ -154,9 +170,11 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/app': typeof AppRouteWithChildren
+  '/exit': typeof ExitRoute
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
   '/app/contract': typeof AppContractRoute
+  '/app/end': typeof AppEndRoute
   '/app/record': typeof AppRecordRoute
   '/app/time-off': typeof AppTimeOffRoute
   '/app/unlock': typeof AppUnlockRoute
@@ -175,9 +193,11 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/app'
+    | '/exit'
     | '/login'
     | '/setup'
     | '/app/contract'
+    | '/app/end'
     | '/app/record'
     | '/app/time-off'
     | '/app/unlock'
@@ -193,9 +213,11 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/exit'
     | '/login'
     | '/setup'
     | '/app/contract'
+    | '/app/end'
     | '/app/record'
     | '/app/time-off'
     | '/app/unlock'
@@ -212,9 +234,11 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/app'
+    | '/exit'
     | '/login'
     | '/setup'
     | '/app/contract'
+    | '/app/end'
     | '/app/record'
     | '/app/time-off'
     | '/app/unlock'
@@ -232,6 +256,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
+  ExitRoute: typeof ExitRoute
   LoginRoute: typeof LoginRoute
   SetupRoute: typeof SetupRoute
   OnboardingBlockingRoute: typeof OnboardingBlockingRoute
@@ -257,6 +282,13 @@ declare module '@tanstack/react-router' {
       path: '/app'
       fullPath: '/app'
       preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/exit': {
+      id: '/exit'
+      path: '/exit'
+      fullPath: '/exit'
+      preLoaderRoute: typeof ExitRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -285,6 +317,13 @@ declare module '@tanstack/react-router' {
       path: '/contract'
       fullPath: '/app/contract'
       preLoaderRoute: typeof AppContractRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/end': {
+      id: '/app/end'
+      path: '/end'
+      fullPath: '/app/end'
+      preLoaderRoute: typeof AppEndRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/record': {
@@ -369,6 +408,7 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppContractRoute: typeof AppContractRoute
+  AppEndRoute: typeof AppEndRoute
   AppRecordRoute: typeof AppRecordRoute
   AppTimeOffRoute: typeof AppTimeOffRoute
   AppUnlockRoute: typeof AppUnlockRoute
@@ -378,6 +418,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppContractRoute: AppContractRoute,
+  AppEndRoute: AppEndRoute,
   AppRecordRoute: AppRecordRoute,
   AppTimeOffRoute: AppTimeOffRoute,
   AppUnlockRoute: AppUnlockRoute,
@@ -390,6 +431,7 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
+  ExitRoute: ExitRoute,
   LoginRoute: LoginRoute,
   SetupRoute: SetupRoute,
   OnboardingBlockingRoute: OnboardingBlockingRoute,

@@ -645,6 +645,27 @@ export const vi = {
   "zone.effect": "Đổi thì tính từ ngày mai. Ngày đang chạy giữ giờ cũ.",
   "zone.change": "Đổi sang {device}",
   "zone.keep": "Giữ nguyên",
+  "nav.sign": "Ký hợp đồng mới",
+  "end.title": "Kết thúc hợp đồng",
+  "end.back": "Về hợp đồng",
+  "end.unlocks":
+    "Trình duyệt này mở khóa ngay, trình duyệt khác trong vài phút. Nợ của hợp đồng này đóng lại.",
+  "end.record": "Hồ sơ kỷ luật giữ nguyên.",
+  "end.lockdown":
+    "Khóa đang chạy không mất: ký lại trước khi hết {hours} giờ đóng bếp hay giờ tự khóa thì vẫn bị khóa tiếp.",
+  "end.type": "Gõ “{phrase}” để kết thúc.",
+  "end.submit": "Kết thúc hợp đồng",
+  "end.error.PHRASE_MISMATCH": "Gõ chưa đúng.",
+  "end.error.UNKNOWN": "Không có câu trả lời. Chưa biết hợp đồng đã hết hay chưa. Thử lại.",
+  "end.error.TRY_AGAIN": "Chưa kết thúc được. Thử lại.",
+  "exit.title": "Đã gỡ extension",
+  "exit.none": "Không có gì để kết thúc ở đây.",
+  "exit.kept": "Hợp đồng vẫn chạy: một trình duyệt khác báo về lúc {time}.",
+  "exit.keptHint": "Trình duyệt này không còn được tính. Muốn kết thúc thì vào trang Hợp đồng.",
+  "exit.lost": "Câu trả lời đầu tiên bị mất. Trang Nợ và hồ sơ cho biết hợp đồng còn hay hết.",
+  "exit.failed": "Server chưa trả lời, nên chưa biết hợp đồng còn hay hết.",
+  "exit.retry": "Thử lại",
+  "exit.home": "Về trang đầu",
 } as const;
 
 export type UiKey = keyof typeof vi;

@@ -2,14 +2,15 @@ import { bankruptcyThreshold, dayBoard, dayPhase, openDebts, openSession } from 
 import { Hono } from "hono";
 import type { AuthVariables } from "../auth";
 import type { BoardStore } from "../board/board-store";
+import type { ProfileStore } from "../store";
 import { appealContext } from "../work/context";
 import type { WorkDeps } from "../work/deps";
 import { findTask } from "../work/state";
 
-export type BoardDeps = { tasks: WorkDeps; board: BoardStore };
+export type BoardDeps = { tasks: WorkDeps; board: BoardStore; store: ProfileStore };
 
 /** Rules-spec §21: what core says about the open day, with the words the page shows. */
-export function boardRoutes({ tasks: { work, now }, board }: BoardDeps) {
+export function boardRoutes({ tasks: { work, now }, board, store }: BoardDeps) {
   return (
     new Hono<{ Variables: AuthVariables }>()
       /** Null without an active contract. */
@@ -75,7 +76,8 @@ export function boardRoutes({ tasks: { work, now }, board }: BoardDeps) {
         );
         return c.json({
           record: {
-            tz: day?.tz ?? "UTC",
+            // Without a contract there is no day (OUT-06).
+            tz: day?.tz ?? (await store.getProfile(userId))?.timezone ?? "UTC",
             streak,
             threshold: day === undefined ? null : bankruptcyThreshold(day.quotaRef),
             debts: openDebts(loaded?.state.tasks ?? []).map((t) => ({

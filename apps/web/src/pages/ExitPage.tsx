@@ -1,0 +1,51 @@
+import { lastWarning } from "@repo/voice";
+import { Button } from "../components/ui/button";
+import { Card } from "../components/ui/card";
+import { useI18n } from "../i18n/I18nProvider";
+import type { LeaveView } from "../lib/api";
+import { formatInstant } from "../lib/dates";
+
+type Props = {
+  /** Null while the server is asked. */
+  answer: LeaveView | { result: "lost" } | "failed" | null;
+  onRetry: () => void;
+};
+
+/** Plan §15: what Chrome opens when the extension is removed; the one last warning (EXIT-02). */
+export function ExitPage({ answer, onRetry }: Props) {
+  const { t, locale } = useI18n();
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  function content() {
+    if (answer === null) return <p className="text-neutral-500">{t("common.loading")}</p>;
+    if (answer === "failed")
+      return (
+        <>
+          <p role="alert">{t("exit.failed")}</p>
+          <Button className="self-start" onClick={onRetry}>
+            {t("exit.retry")}
+          </Button>
+        </>
+      );
+    if (answer.result === "ended")
+      return <p className="font-medium">{lastWarning(locale, answer.facts, "after")}</p>;
+    if (answer.result === "kept")
+      return (
+        <>
+          <p>{t("exit.kept", { time: formatInstant(locale, answer.otherSeenAt, zone) })}</p>
+          <p className="text-neutral-600 text-sm">{t("exit.keptHint")}</p>
+        </>
+      );
+    return <p>{t(answer.result === "lost" ? "exit.lost" : "exit.none")}</p>;
+  }
+  return (
+    <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center gap-6 p-6">
+      <Card className="flex flex-col gap-4">
+        <h1 className="font-semibold text-xl">{t("exit.title")}</h1>
+        {content()}
+        <a className="text-neutral-600 text-sm underline" href="/">
+          {t("exit.home")}
+        </a>
+      </Card>
+    </main>
+  );
+}

@@ -13,13 +13,16 @@ import { createAi } from "./ai";
 import { createApp } from "./app";
 import { supabaseBoardStore } from "./board/board-store";
 import { newOwnershipCode, randomUnit } from "./code";
+import { supabaseExitStore } from "./contract/exit-store";
 import { supabaseTermsStore } from "./contract/terms-store";
+import { resendMailer } from "./email/resend";
 import { type Env, parseEnv } from "./env";
 import { supabaseDeviceStore } from "./extension/device-store";
 import { supabaseLockStore } from "./extension/lock-store";
 import { supabaseEngineStore } from "./jobs/engine-store";
 import { runHourly } from "./jobs/hourly";
 import { recordLateStarts } from "./jobs/late-start";
+import { supabaseOutboxStore } from "./jobs/outbox-store";
 import { refreshPools } from "./jobs/refresh-pools";
 import { runTick } from "./jobs/run";
 import { supabaseWatchStore } from "./jobs/watch-store";
@@ -66,6 +69,14 @@ function workDeps(env: Env, db: ServiceClient): WorkDeps {
   };
 }
 
+/** Null without an account; the mail then waits until it is too old (OUT-07, OUT-09). */
+function emailOf({ EMAIL_API_KEY: apiKey, EMAIL_FROM: from }: Env, db: ServiceClient) {
+  if (apiKey === undefined || from === undefined) return null;
+  // Called as a plain function: Workers refuse a fetch that belongs to an object.
+  const send = resendMailer({ apiKey, from, fetch: (url, init) => fetch(url, init) });
+  return { outbox: supabaseOutboxStore(db, log), send };
+}
+
 // Cloudflare Workers requires the handlers as the default export.
 export default {
   async scheduled(controller: ScheduledController, bindings: unknown): Promise<void> {
@@ -79,7 +90,7 @@ export default {
       return;
     }
     if (controller.cron === HOURLY_CRON) {
-      await runHourly(watch);
+      await runHourly({ ...watch, email: emailOf(env, db) });
       return;
     }
     const store = supabaseEngineStore(db);
@@ -132,6 +143,7 @@ export default {
       devices: supabaseDeviceStore(db),
       locks: supabaseLockStore(db),
       terms: supabaseTermsStore(db),
+      exits: supabaseExitStore(db),
       leetcodeProfile: (username) => fetchLeetcodeProfile(username),
       leetcodeStats: (username) => fetchLeetcodeStats(username),
       recentAccepted: (username) => fetchRecentAccepted(username),

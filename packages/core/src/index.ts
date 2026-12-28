@@ -67,8 +67,11 @@ export {
   exitViaUninstall,
   type HeartbeatInput,
   heartbeatGap,
+  isExitPhrase,
   terminateContract,
+  type UninstallInput,
 } from "./exit";
+export { type ExitFacts, type ExitWork, exitFacts } from "./exit-facts";
 export {
   checkFeasibility,
   committedHours,
