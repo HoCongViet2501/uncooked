@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AppealState } from "./appeal";
-import { canAppeal, dayBoard, dayPhase, leftUnsubmitted } from "./board";
+import { canAppeal, dayBoard, dayPhase, leftUnsubmitted, sessionVoided } from "./board";
 import { daysIn, makeTask, passed, submitted } from "./testing";
 import type { DayPlanState, Session, Submission, Task } from "./types";
 
@@ -186,6 +186,21 @@ describe("a session that closed", () => {
     expect(leftUnsubmitted(state([active()]), "t", lapse)).toBe(false);
     const voided = active({ status: "scheduled" });
     expect(leftUnsubmitted(state([voided], [ended]), "t", lapse)).toBe(false);
+  });
+});
+
+describe("voided session", () => {
+  it("BOARD-08: the last session was voided and the task was not started again", () => {
+    const voided = { ...session("t"), violationCount: 3, endedAt: "2026-12-07T13:25:00.000Z" };
+    const earlier = { ...voided, startedAt: "2026-12-07T13:00:00.000Z", violationCount: 0 };
+    const again = { ...session("t"), startedAt: "2026-12-07T13:29:00.000Z" };
+    const waiting = [makeTask({ id: "t" })];
+    const running = [makeTask({ id: "t", status: "active" })];
+    expect(sessionVoided(state(waiting, [voided, earlier]), "t")).toBe(true);
+    expect(sessionVoided(state(running, [voided, again]), "t")).toBe(false);
+    expect(sessionVoided(state(waiting, [earlier]), "t")).toBe(false);
+    expect(sessionVoided(state(waiting, [{ ...voided, taskId: "x" }]), "t")).toBe(false);
+    expect(sessionVoided(state(waiting), "t")).toBe(false);
   });
 });
 

@@ -1,5 +1,5 @@
 import { GRADING } from "@repo/config";
-import type { ConnectionProvider, Instant } from "@repo/core";
+import type { ConnectionProvider, Instant, OffTaskReport } from "@repo/core";
 import { VerifyMethod } from "@repo/playbooks";
 import { z } from "zod";
 import { instant } from "../jobs/contract-state";
@@ -34,6 +34,8 @@ export type WorkStore = {
   loadWork(userId: string): Promise<LoadedWork | null>;
   /** False if the contract changed since it was loaded. */
   saveWork(contractId: string, revision: number, patch: WorkPatch): Promise<boolean>;
+  /** Off-task visits stored for a session. Read after loadWork: a later one makes saveWork refuse. */
+  offTaskOf(userId: string, sessionId: string): Promise<OffTaskReport[]>;
   loadSubmission(userId: string, taskId: string, attemptNo: number): Promise<SubmissionItem | null>;
   /** False if it is decided, not due, or another run has it. */
   claimSubmission(id: string, now: Instant, until: Instant, tries: number): Promise<boolean>;
@@ -101,6 +103,7 @@ const Submission = z.object({
   feedback: z.string().nullable(),
   grade_tries: z.number(),
 });
+const Visit = z.object({ id: z.string(), domain: z.string(), at: instant });
 const Quiz = z.object({
   id: z.string(),
   revision: z.number(),
@@ -128,6 +131,16 @@ export function supabaseWorkStore(db: ServiceClient): WorkStore {
       });
       if (error) throw error;
       return data;
+    },
+    async offTaskOf(userId, sessionId) {
+      const { data, error } = await db
+        .from("violations")
+        .select("id, domain, at")
+        .eq("user_id", userId)
+        .eq("session_id", sessionId)
+        .eq("kind", "off_task");
+      if (error) throw error;
+      return z.array(Visit).parse(data);
     },
     async loadSubmission(userId, taskId, attemptNo) {
       const [submission, quiz] = await Promise.all([

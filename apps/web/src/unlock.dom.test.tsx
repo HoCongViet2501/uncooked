@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { browser, button, json, see, text, type } from "./dom-harness";
+import { browser, button, json, see, settle, text, type } from "./dom-harness";
 
 const SENTENCE = "I sign to reach 8/10 before 2027-01-31.";
 const USER = "u";
@@ -24,6 +24,7 @@ let refuse: string | null;
 let down: boolean;
 let calls: { request: string; body: unknown }[];
 let messages: string[];
+let installable: boolean;
 let hello: { userId: string | null; deviceId: string | null; incognitoAllowed: boolean } | null;
 
 async function api(url: string, init?: RequestInit): Promise<Response> {
@@ -53,7 +54,7 @@ async function api(url: string, init?: RequestInit): Promise<Response> {
       unlock = { ...BASE, left: 1, openUntil: "2027-01-05T13:15:00.000Z" };
       return json({ unlock });
     case "POST /me/devices":
-      return json({ deviceId: PENDING.id, token: "t".repeat(43) });
+      return json({ deviceId: PENDING.id, token: "t".repeat(43), uninstallToken: "b".repeat(43) });
   }
   return json({ board: null });
 }
@@ -64,6 +65,7 @@ beforeEach(() => {
   down = false;
   calls = [];
   messages = [];
+  installable = false;
   hello = { userId: USER, deviceId: PENDING.id, incognitoAllowed: true };
   page = browser(
     api,
@@ -78,6 +80,7 @@ beforeEach(() => {
         messages.push("sync");
         return true;
       },
+      installable: () => installable,
     },
   );
 });
@@ -165,6 +168,49 @@ describe("the extension under the app", () => {
     page.open("/app/unlock");
     await vi.waitFor(() => expect(messages).toEqual([`connect ${USER}`]));
     expect(calls.find((c) => c.request === "POST /me/devices")?.body).toEqual({ deviceId: null });
+  });
+
+  const MISSING = "This browser has no extension";
+  const NO_INCOGNITO = "may not run in incognito windows";
+
+  it("SIG-10: says on every page that the extension is missing, until it is there", async () => {
+    installable = true;
+    hello = null;
+    page.open("/app/unlock");
+    await see(MISSING);
+    hello = { userId: null, deviceId: null, incognitoAllowed: true };
+    window.dispatchEvent(new Event("focus"));
+    await vi.waitFor(() => expect(text()).not.toContain(MISSING));
+    expect(messages).toEqual([`connect ${USER}`]);
+    // Once all is well, coming back to the page asks for nothing.
+    window.dispatchEvent(new Event("focus"));
+    await settle();
+    expect(messages).toHaveLength(1);
+  });
+
+  it("SIG-10: says that incognito windows are open", async () => {
+    installable = true;
+    hello = { userId: USER, deviceId: "d", incognitoAllowed: false };
+    page.open("/app/unlock");
+    await see(NO_INCOGNITO);
+    expect(text()).not.toContain(MISSING);
+    // Coming back asks the extension only: every sync is a request to the server.
+    const before = messages.length;
+    window.dispatchEvent(new Event("focus"));
+    await settle();
+    expect(messages).toHaveLength(before);
+    hello = { ...hello, incognitoAllowed: true };
+    window.dispatchEvent(new Event("focus"));
+    await vi.waitFor(() => expect(text()).not.toContain(NO_INCOGNITO));
+    expect(messages).toHaveLength(before);
+  });
+
+  it("SIG-10: not on a phone, where nobody can install it", async () => {
+    hello = null;
+    page.open("/app/unlock");
+    await see("Wait 30 minutes");
+    await settle();
+    expect(text()).not.toContain(MISSING);
   });
 
   it("the app works without an extension", async () => {

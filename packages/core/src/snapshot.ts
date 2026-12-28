@@ -40,6 +40,8 @@ export type EnforcementSnapshot = {
   usage: { date: LocalDate; usedMin: number }[];
   budgetMin: number;
   lists: BlockContract;
+  /** The day that was settled last. */
+  settled: { date: LocalDate; at: Instant; quota: number } | null;
 };
 
 export type Enforcement = {

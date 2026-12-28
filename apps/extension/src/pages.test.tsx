@@ -3,9 +3,10 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../entrypoints/popup/App";
-import { BlockedPage, blockedHost } from "./BlockedPage";
-import { untilText } from "./Status";
+import { BlockedPage } from "./BlockedPage";
+import { blockedHost } from "./rules";
 import type { View } from "./schemas";
+import { untilText } from "./until";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 beforeEach(() => vi.useFakeTimers({ now: new Date("2031-01-01T00:00:00Z") }));

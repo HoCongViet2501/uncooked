@@ -51,7 +51,23 @@ select is(pg_temp.save(0, jsonb_build_object('tasks', pg_temp.task('active', 0),
 select results_eq($$ select status::text, started_at, session_code, quiz_version from public.tasks where id = '30000000-0000-0000-0000-0000000000d1' $$,
   $$ values ('active', '2040-01-08T13:00Z'::timestamptz, 'K7PQ', 1) $$, 'VER-04: with its code and first start');
 select is((select revision from public.contracts where id = '10000000-0000-0000-0000-0000000000d1'), 1, 'every write is a new revision');
-select is(pg_temp.save(1, jsonb_build_object('tasks', pg_temp.task('submitted', 1),
+-- SIG-04: off-task visits are stored with the count of the session, all or nothing.
+create function pg_temp.visit(p_id text, p_count integer, p_session uuid) returns jsonb language sql as $$
+  select jsonb_build_object('sessions', jsonb_build_array(jsonb_build_object('id', (select id from public.sessions where task_id = '30000000-0000-0000-0000-0000000000d1'),
+      'taskId', '30000000-0000-0000-0000-0000000000d1', 'startedAt', '2040-01-08T13:00:00Z', 'endedAt', null, 'violationCount', p_count, 'overtimeAt', null)),
+    'violations', jsonb_build_array(jsonb_build_object('id', p_id, 'sessionId', p_session, 'domain', 'youtube.com', 'at', '2040-01-08T13:05:00Z')))
+$$;
+create function pg_temp.session() returns uuid language sql as $$ select id from public.sessions where task_id = '30000000-0000-0000-0000-0000000000d1' $$;
+insert into public.sessions (id, task_id, user_id, started_at, ended_at) values
+  ('50000000-0000-0000-0000-0000000000d2', '30000000-0000-0000-0000-0000000000d4', '00000000-0000-0000-0000-0000000000d2', '2040-01-08T12:00Z', '2040-01-08T12:30Z');
+select throws_ok($$ select pg_temp.save(1, pg_temp.visit('60000000-0000-0000-0000-0000000000d1', 1, '50000000-0000-0000-0000-0000000000d2')) $$,
+  '23503', null, 'SIG-04: never on the session of someone else');
+select is((select violation_count from public.sessions where id = pg_temp.session()), 0, 'SIG-04: and then nothing is stored');
+select is(pg_temp.save(1, pg_temp.visit('60000000-0000-0000-0000-0000000000d1', 1, pg_temp.session())), true, 'SIG-04: a visit is stored');
+select results_eq($$ select v.kind::text, v.domain, v.at, v.user_id, s.violation_count from public.violations v join public.sessions s on s.id = v.session_id
+    where v.id = '60000000-0000-0000-0000-0000000000d1' $$,
+  $$ values ('off_task', 'youtube.com', '2040-01-08T13:05Z'::timestamptz, '00000000-0000-0000-0000-0000000000d1'::uuid, 1) $$, 'SIG-04: with the count of its session');
+select is(pg_temp.save(2, jsonb_build_object('tasks', pg_temp.task('submitted', 1),
   'sessions', jsonb_build_array(jsonb_build_object('id', (select id from public.sessions where task_id = '30000000-0000-0000-0000-0000000000d1'),
     'taskId', '30000000-0000-0000-0000-0000000000d1', 'startedAt', '2040-01-08T13:00:00Z', 'endedAt', '2040-01-08T13:20:00Z', 'violationCount', 1, 'overtimeAt', null)),
   'submissions', '[{"taskId": "30000000-0000-0000-0000-0000000000d1", "attemptNo": 1, "submittedAt": "2040-01-08T13:20:00Z", "verdict": null, "verdictAt": null, "verifier": null,
@@ -78,7 +94,7 @@ select results_eq($$ select pg_temp.closing('2040-01-08T13:29Z') $$, $$ values (
 select results_eq($$ select pg_temp.closing('2040-01-08T13:30Z') $$, $$ values (true) $$, 'VER-08: tried and ten minutes old: only to be closed');
 
 -- A failing verdict with a variant, then an appeal that is won.
-select is(pg_temp.save(2, jsonb_build_object('tasks', pg_temp.task('failed', 2),
+select is(pg_temp.save(3, jsonb_build_object('tasks', pg_temp.task('failed', 2),
   'submissions', '[{"taskId": "30000000-0000-0000-0000-0000000000d1", "attemptNo": 1, "submittedAt": "2040-01-08T13:20:00Z", "verdict": "fail", "verdictAt": "2040-01-08T13:22:00Z", "verifier": "ai_text", "grade": {"score": 40, "feedback": "f"}}]'::jsonb,
   'ledger', '[{"taskId": "30000000-0000-0000-0000-0000000000d1", "delta": 1, "reason": "failed", "at": "2040-01-08T13:22:00Z"}]'::jsonb,
   'newTasks', '[{"windowId": null, "taskType": "exam_explain", "candidateId": "a:5", "title": "variant", "why": "w", "instructions": ["i"], "timeboxMin": 30,
@@ -90,19 +106,19 @@ select results_eq($$ select title, is_debt, debt_since::text, user_id::text, sta
   $$ values ('variant', true, '2040-01-08', '00000000-0000-0000-0000-0000000000d1', 'scheduled') $$, 'VER-12: the variant is a debt of the same user');
 select is((select sum(delta) from public.debt_ledger where contract_id = '10000000-0000-0000-0000-0000000000d1'), 1::bigint, 'DEBT-08: the ledger has the new debt');
 select is_empty($$ select pg_temp.due('2040-01-09T13:21Z') $$, 'nothing is due after the verdict');
-select is(pg_temp.save(3, '{"appeals": [{"taskId": "30000000-0000-0000-0000-0000000000d1", "attemptNo": 1, "requestedAt": "2040-01-08T13:30:00Z", "result": null, "resolvedAt": null}]}'), true, 'an appeal is stored');
+select is(pg_temp.save(4, '{"appeals": [{"taskId": "30000000-0000-0000-0000-0000000000d1", "attemptNo": 1, "requestedAt": "2040-01-08T13:30:00Z", "result": null, "resolvedAt": null}]}'), true, 'an appeal is stored');
 select results_eq($$ select pg_temp.due('2040-01-08T13:31Z') $$, $$ values ('appeal 1') $$, 'APL-08: an open appeal is due');
 select is(jsonb_array_length(public.load_work('00000000-0000-0000-0000-0000000000d1') -> 'appeals'), 1, 'APL-02: and is loaded');
-select is(pg_temp.save(4, jsonb_build_object('appeals', jsonb_build_array(jsonb_build_object('id', (select a.id from public.appeals a where a.user_id = '00000000-0000-0000-0000-0000000000d1'),
+select is(pg_temp.save(5, jsonb_build_object('appeals', jsonb_build_array(jsonb_build_object('id', (select a.id from public.appeals a where a.user_id = '00000000-0000-0000-0000-0000000000d1'),
   'taskId', '30000000-0000-0000-0000-0000000000d1', 'attemptNo', 1, 'requestedAt', '2040-01-08T13:30:00Z', 'result', 'won', 'resolvedAt', '2040-01-08T13:32:00Z')))), true, 'its result is stored');
 select results_eq($$ select result::text, resolved_at from public.appeals where user_id = '00000000-0000-0000-0000-0000000000d1' $$,
   $$ values ('won', '2040-01-08T13:32Z'::timestamptz) $$, 'APL-01: the appeal is won');
 select is_empty($$ select pg_temp.due('2040-01-08T14:00Z') $$, 'and no longer due');
 
 -- Rows of someone else.
-select throws_ok($$ select pg_temp.save(5, '{"tasks": [{"id": "30000000-0000-0000-0000-0000000000d4", "status": "passed", "isDebt": false, "attempts": 1, "quizVersion": 1}]}') $$,
+select throws_ok($$ select pg_temp.save(6, '{"tasks": [{"id": "30000000-0000-0000-0000-0000000000d4", "status": "passed", "isDebt": false, "attempts": 1, "quizVersion": 1}]}') $$,
   'save_work: unknown task', 'a task of another contract is refused');
-select throws_ok($$ select pg_temp.save(5, '{"submissions": [{"taskId": "30000000-0000-0000-0000-0000000000d4", "attemptNo": 1, "submittedAt": "2040-01-08T13:20:00Z", "work": {"payload": {}, "verify": [], "results": {}}}]}') $$,
+select throws_ok($$ select pg_temp.save(6, '{"submissions": [{"taskId": "30000000-0000-0000-0000-0000000000d4", "attemptNo": 1, "submittedAt": "2040-01-08T13:20:00Z", "work": {"payload": {}, "verify": [], "results": {}}}]}') $$,
   'save_work: unknown task', 'so is a submission for it');
 
 -- Privileges and storage.

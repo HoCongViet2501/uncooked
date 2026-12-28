@@ -382,6 +382,11 @@ export const en: Record<UiKey, string> = {
   "task.start": "Start",
   "task.restart": "Start again",
   "task.starting": "Preparing. This can take half a minute.",
+  "app.noExtension":
+    "This browser has no extension, so nothing is blocked here. In a shift, {min} minutes without a signal from any browser is a violation.",
+  "task.voided":
+    "The last session was void: you left the kitchen {max} times. The order starts over. No attempt was lost.",
+  "task.violations": "Left the kitchen: {count}/{max}. At {max} the session is void.",
   "task.lapsed":
     "The last session closed without a submission. That cost no attempt. Start again to hand in.",
   "task.clock": "The session closes in",
@@ -514,6 +519,29 @@ export const en: Record<UiKey, string> = {
   "ext.openApp": "Open {app}",
   "ext.incognito":
     'Not allowed in incognito windows. Open the details page of the extension and turn on "Allow in Incognito".',
+  "notice.window_start": "{start}. The shift is on. Start cooking.",
+  "notice.window_start.task":
+    "{start}. Order {number}/{quota}: {title}. {minutes} minutes. Start cooking.",
+  "notice.window_start.debt": "{start}. Debt first: {title}. {minutes} minutes. Start cooking.",
+  "notice.remind_start": "{late} minutes. The kitchen is cold. A violation in {left} minutes.",
+  "notice.late_start": "{late} minutes and nothing started. Counted as a violation.",
+  "notice.idle": "The kitchen has been empty for {minutes} minutes. Orders are waiting.",
+  "notice.off_task": "{domain} is not in the recipe. Left the kitchen {count}/{max}.",
+  "notice.off_task.last":
+    "{domain} is not in the recipe. Left the kitchen {count}/{max}. Once more ends the session.",
+  "notice.session_voided":
+    "Left the kitchen {max} times. The session is void. The order starts over, attempts stay the same.",
+  "notice.verdict.pass": "Cooked. Orders left: {left}.",
+  "notice.verdict.pass.none": "Cooked. No orders left.",
+  "notice.verdict.fail": "Still raw. Attempts left: {left}.",
+  "notice.verdict.fail.none": "Still raw. No attempts left.",
+  "notice.day_settled.clean": "Shift over. No debt.",
+  "notice.day_settled.debts":
+    "Shift over. No new debt. Debt: {debts}. Entertainment stays locked until it is paid.",
+  "notice.day_settled.missed":
+    "Shift over. Orders not served: {missed}. Debt: {debts}. Entertainment stays locked until it is paid.",
+  "notice.bankrupt":
+    "Debt over the limit. Kitchen closed until {time}. Debt cleared, everything locked, no emergency unlock. On your record.",
   "unlock.title": "Emergency unlock",
   "unlock.back": "Back to the board",
   "unlock.cost":

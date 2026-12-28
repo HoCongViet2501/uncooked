@@ -20,6 +20,7 @@ const snapshot = (over: Partial<EnforcementSnapshot> = {}): EnforcementSnapshot 
   unlocks: [],
   usage: [],
   budgetMin: 60,
+  settled: null,
   lists: { blockMode: "blacklist", blacklist: ["youtube.com"], whitelist: [] },
   ...over,
 });

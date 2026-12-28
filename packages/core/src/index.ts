@@ -17,6 +17,7 @@ export {
   dayBoard,
   dayPhase,
   leftUnsubmitted,
+  sessionVoided,
   startBlock,
 } from "./board";
 export {
@@ -191,6 +192,15 @@ export {
 } from "./session";
 export { canSettle, type SettleInput, settleDay } from "./settle";
 export {
+  isRepeat,
+  type Notice,
+  notices,
+  type OffTaskReport,
+  offTask,
+  reportOffTask,
+  voidedSince,
+} from "./signals";
+export {
   buildBlocklist,
   checkBlockingStep,
   checkExtension,
@@ -226,6 +236,7 @@ export {
   addHours,
   addMillis,
   addMinutes,
+  isBefore,
   isValidDate,
   localDate,
   nominalMinutes,

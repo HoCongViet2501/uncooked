@@ -562,13 +562,21 @@ isOneToOne: false
 { Args: { "p_contract_id": string,"p_roadmap": boolean,"p_user_id": string }; Returns: boolean
                            },
 "connect_device":
-{ Args: { "p_device_id": string,"p_max": number,"p_now": string,"p_token_hash": string,"p_user_id": string }; Returns: string
+{ Args: { "p_device_id": string,"p_max": number,"p_now": string,"p_token_hash": string,"p_uninstall_hash": string,"p_user_id": string }; Returns: string
                            },
 "contract_json":
 { Args: { "c": Omit<Database["public"]['Tables']["contracts"]['Row'], Database["public"]['Tables']["contracts"]['ComputedFields']> }; Returns: Json
                            },
 "day_json":
 { Args: { "d": Omit<Database["public"]['Tables']["day_plans"]['Row'], Database["public"]['Tables']["day_plans"]['ComputedFields']> }; Returns: Json
+                           },
+"device_beat":
+{ Args: { "p_device_id": string,"p_gap_started_at": string,"p_now": string }; Returns: undefined
+                           },
+"device_seen":
+{ Args: { "p_incognito": boolean,"p_now": string,"p_token_hash": string }; Returns: {
+              "device_id": string,"heartbeat_before": string,"user_id": string
+            }[]
                            },
 "due_days":
 { Args: { "p_guard": number,"p_guard_until": string,"p_late_since": string,"p_now": string,"p_plan": number,"p_settle": number }; Returns: {

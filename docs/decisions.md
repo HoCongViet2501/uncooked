@@ -2,6 +2,28 @@
 
 Short log of decisions: date, decision, reason. Newest first.
 
+## 2026-12-27 — M12 extension signals (provisional, taken during the overnight run)
+
+| Decision | Reason |
+|---|---|
+| Off-task is decided on the device by a fixed rule: a host on the blacklist during a session (`SIG-01`). No Gemini Nano, no classification by the server | Plan §13 wanted unknown hosts classified from title and domain. The AI we have is a free tier, and rule 11 forbids sending device usage there. A wrong "off-task" voids a session, so a rule that the user can read is also fairer |
+| Unknown hosts are never off-task, also in whitelist mode | They are blocked there already. Looking something up is not leaving the work |
+| The list entry is stored, not the host that was opened | The user wrote the entry; a subdomain can tell more than needed |
+| Opening, switching to, and still watching count, at most once per entry every 5 minutes (`SIG-02`, `SIG-03`) | Outside the window nothing is blocked during a session, so a video that was open before must count too. Three quick reloads must not void a session |
+| Off-task reports travel with `/ext/sync` instead of `POST /ext/violations` | One request, one transaction loop, one answer that already holds the new count. The plan's route is dropped |
+| The server takes a report only while that session is open | A late report cannot void a session whose work was already handed in |
+| Every sync is a heartbeat. The gap goes by the latest heartbeat of any browser of the user | Working in one of two browsers is no gap. No extra requests |
+| A computer without network during a window makes a gap (`HB-01`), although it goes on blocking | The server cannot tell the two apart. A gap costs nothing by itself; it is reported |
+| Notices are computed on the device from the snapshot (`SIG-07`); no push, no outbox yet | Works offline and needs no service. The outbox (M13) is for email |
+| Verdict notices also show when the web page is open | The grade may come minutes later from the cron, when the user is elsewhere |
+| The uninstall link carries its token after `#`; the page itself comes in M14 | Whoever hosts the web app gets no token in its logs. Until M14 the link opens the "not found" page |
+| New permission `notifications` | Needed for `chrome.notifications`. Chrome adds "Display notifications" to the list at install time |
+| Review: only the tab the user looks at counts as opening (`SIG-02`) | A video list that plays on in the background changes its address by itself and would void the session |
+| Review: an unattended second computer that shows a listed site in front still counts every 5 minutes | `chrome.idle` cannot tell somebody who watches a video from somebody who left |
+| Review: the server drops visits made during an emergency unlock | Another browser learns of the unlock up to 5 minutes later |
+| Review: a heartbeat and the gap before it are stored by one function, after the contract was read | An error in between lost the gap for good |
+| Review: `uninstallToken` may be missing, in what is stored and in the message | An update from M11 threw the connection away and with it every lock. The web app connects again when `hello` says that it is missing. The API must still be deployed before the extension: an older one refuses the new body |
+
 ## 2026-12-27 — M11 extension core (provisional, taken during the overnight run)
 
 | Decision | Reason |

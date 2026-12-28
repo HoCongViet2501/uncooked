@@ -6,6 +6,7 @@ import {
   openSession,
   sessionLapsesAt,
   sessionLimitMin,
+  sessionVoided,
   startBlock,
 } from "@repo/core";
 import { candidateUrl, getTaskType } from "@repo/playbooks";
@@ -129,6 +130,8 @@ export function taskRoutes({ tasks: deps, board }: TaskDeps) {
       blocked: startBlock(work.state, taskId, context, now),
       // The last session closed and nothing was handed in (BOARD-07).
       lapsed: leftUnsubmitted(work.state, taskId, now),
+      // Off-task visits ended the last session (BOARD-08).
+      voided: sessionVoided(work.state, taskId),
       canAppeal: canAppeal(work.state, taskId, context, now),
       // The task that took the place of a failed one (VER-12).
       replacedBy:
@@ -140,6 +143,7 @@ export function taskRoutes({ tasks: deps, board }: TaskDeps) {
               startedAt: open.startedAt,
               endsAt: sessionLapsesAt(open, task),
               code: task.sessionCode,
+              violations: open.violationCount,
             }
           : null,
       submission: item === null ? null : submissionView(task, item, work, now),

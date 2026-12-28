@@ -429,13 +429,10 @@ Mỗi user mỗi ngày dùng khoảng: 1 lượt soạn kế hoạch, cộng k l
 - **Trang chặn:** hiện task hiện tại, đồng hồ, số nợ, thời gian đã mất hôm nay, và nút mở khẩn cấp (chờ 30 phút).
 - **Chế độ danh sách trắng:** một rule chặn toàn bộ `main_frame` với độ ưu tiên thấp, cộng các rule cho phép với độ ưu tiên cao hơn.
 - **Ngân sách giải trí:** đếm thời gian trên các domain giải trí khi đang ở trạng thái `BUDGET`.
-- **Theo dõi tab trong phiên:** dùng `tabs.onActivated` và `tabs.onUpdated`. Domain nằm ngoài `allowedDomains` của task sẽ được phân loại:
-  - Ưu tiên chạy trên máy bằng Chrome built-in AI (Gemini Nano). Cần kiểm tra mức hỗ trợ cho extension khi implement.
-  - Nếu không dùng được, chỉ gửi domain và tiêu đề trang lên server, không gửi URL đầy đủ.
-  - Kết quả lạc đề thì ghi vi phạm và hiện thông báo.
+- **Theo dõi tab trong phiên:** dùng `tabs.onActivated`, `tabs.onUpdated` và nhịp mỗi phút. Lạc đề là domain trong danh sách đen, quyết định ngay trên máy (`SIG-01`). Không phân loại domain lạ: LLM đang dùng là free tier (luật 11).
 - **Heartbeat:** dùng `chrome.alarms` gửi tín hiệu mỗi 5 phút.
 - **Thông báo:** dùng `chrome.notifications` cho giao task, nhắc nhở, nghiệm thu, quyết toán. Đây là kênh thông báo chính của MVP.
-- **Gỡ extension:** gọi `chrome.runtime.setUninstallURL("https://<app>/exit?t=<token>")` sau khi đăng nhập.
+- **Gỡ extension:** gọi `chrome.runtime.setUninstallURL("https://<app>/exit#t=<token>")` sau khi đăng nhập.
 - **Incognito:** kiểm tra `chrome.extension.isAllowedIncognitoAccess()`. Nếu chưa bật thì dashboard và trang chặn hiện cảnh báo, và chưa cho ký hợp đồng.
 - **Đăng nhập:** web app xin cho trình duyệt một mã thiết bị (`EXT-01`) rồi gửi sang extension qua `externally_connectable`. Session Supabase không rời web app.
 - **Hoạt động offline:** cache snapshot trạng thái và tự tính lại theo đồng hồ máy.
@@ -501,7 +498,7 @@ Tất cả template nằm trong `packages/voice`. LLM chỉ điền phần `feed
 | Kênh | Cơ chế | Kết quả |
 |---|---|---|
 | Thoát trong app | Cài đặt → Kết thúc hợp đồng → màn last warning với số liệu thật → gõ "kết thúc" | `contract.status = terminated`. Extension chuyển về `FREE` và gỡ toàn bộ rule |
-| Gỡ extension | `setUninstallURL` mở `/exit?t=token`, và chính trang này là last warning | `contract.status = abandoned`. Không gửi email |
+| Gỡ extension | `setUninstallURL` mở `/exit#t=token`, và chính trang này là last warning | `contract.status = abandoned`. Không gửi email |
 | Mất heartbeat kéo dài | Không có heartbeat liên tục ≥ 72 giờ **và** trong khoảng đó bỏ lỡ trọn vẹn ít nhất 2 khung giờ cam kết (ngày nghỉ đã duyệt không tính) | Gửi **1 email** last warning, `contract.status = abandoned` |
 
 - Mọi kênh dùng chung cờ `last_warning_sent_at`, nên **tối đa một lần cho mỗi hợp đồng**.
@@ -643,14 +640,13 @@ Mọi bảng chứa dữ liệu user đều có cột `user_id`, kể cả bản
 | POST | `/contracts` · PATCH `/contracts/:id` · POST `/contracts/:id/terminate` | Ký, sửa (theo cooldown), kết thúc |
 | GET | `/me/state` | Bảng việc hôm nay cho web: nợ, quota, khung giờ, task |
 | POST | `/me/devices` | Cấp mã thiết bị cho extension |
-| POST | `/ext/sync` | Extension gửi phút giải trí, nhận bản chụp để tự tính trạng thái |
+| POST | `/ext/sync` | Extension gửi phút giải trí, heartbeat, lần lạc đề; nhận bản chụp để tự tính trạng thái |
 | GET | `/me/record` | Streak, nợ, nhật ký nợ, hồ sơ kỷ luật |
 | GET | `/tasks/:id` | Trạng thái một task: phiên, lần nộp, quiz |
 | POST | `/tasks/:id/start` · `/upload` · `/submit` · `/grade` · `/quiz` · `/appeal` | Phiên làm và nghiệm thu. `/upload` cấp signed URL cho ảnh; `/grade` chấm phần còn chờ; `/quiz` lấy câu đang mở hoặc trả lời |
 | GET · POST | `/unlock/emergency` · POST `/unlock/emergency/confirm` | Mở khẩn cấp: xem, yêu cầu, xác nhận |
 | POST | `/lockdowns` | Phiên nhốt |
 | POST | `/rest-days` | Xin ngày nghỉ |
-| POST | `/ext/violations` | Vi phạm gửi từ extension (M12) |
 | GET | `/exit` | Trang last warning khi gỡ extension (route của web app) |
 
 **Cron**
@@ -681,7 +677,7 @@ Các job nằm chung một Worker. Mỗi biểu thức cron (5 phút, mỗi gi�
 
 ## 20. Bảo mật và quyền riêng tư
 
-- **Lịch sử duyệt web:** phân loại ngay trên máy khi có thể. Server chỉ nhận domain và tiêu đề trang của các vi phạm.
+- **Lịch sử duyệt web:** phân loại ngay trên máy khi có thể. Server chỉ nhận mục trong danh sách chặn mà user đã mở trong phiên.
 - **Free tier LLM:** điều khoản Gemini API ghi rõ ở free tier, Google dùng nội dung gửi lên để cải thiện sản phẩm và có thể có người xem dữ liệu. Một số provider `:free` trên OpenRouter cũng có thể dùng prompt để train. Vì vậy:
   - Chỉ gửi nội dung task và bài nộp, không gửi dữ liệu sử dụng thiết bị.
   - Nói rõ điều này với user ngay trong onboarding.

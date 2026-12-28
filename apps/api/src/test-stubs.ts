@@ -41,6 +41,7 @@ const signing: SigningStore = {
 const work: WorkStore = {
   loadWork: async () => null,
   saveWork: unused,
+  offTaskOf: unused,
   loadSubmission: unused,
   claimTask: unused,
   claimSubmission: unused,
@@ -80,7 +81,7 @@ const board: BoardStore = {
 export const step3 = {
   tasks,
   board,
-  devices: { connect: unused, seen: unused, recordBudget: unused },
+  devices: { connect: unused, seen: unused, beat: unused, recordBudget: unused },
   locks: { loadLocks: async () => null, saveUnlock: unused },
   sources,
   placements,

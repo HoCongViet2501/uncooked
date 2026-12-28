@@ -4,10 +4,17 @@ const Hello = z.object({
   userId: z.string().nullable(),
   deviceId: z.string().nullable(),
   incognitoAllowed: z.boolean(),
+  /** Whether it has a token for the uninstall page (SIG-09); missing in versions without one. */
+  canExit: z.boolean().optional(),
 });
 const Done = z.object({ ok: z.boolean() });
 type Hello = z.output<typeof Hello>;
-type Connection = { userId: string; deviceId: string; token: string };
+/** What POST /me/devices gives: the second token is for the uninstall page only (SIG-09). */
+export type DeviceTokens = { deviceId: string; token: string; uninstallToken: string };
+type Connection = Omit<DeviceTokens, "uninstallToken"> & {
+  userId: string;
+  uninstallToken?: string;
+};
 
 /** The part of chrome.runtime that a web page gets when an extension listens to it. */
 type Runtime = {
@@ -25,7 +32,14 @@ export type Extension = {
   /** Something changed on the server: the extension asks for it now, not in a few minutes. False only if
    *  it says that the server does not know it any more. */
   sync: () => Promise<boolean>;
+  /** Whether this browser could have the extension at all (SIG-10). */
+  installable: () => boolean;
 };
+
+type Agent = { userAgentData?: { mobile: boolean } };
+/** Only Chrome and its relatives say this about themselves, and only on a computer they take it. */
+export const canInstall = (agent: Agent | undefined): boolean =>
+  agent?.userAgentData?.mobile === false;
 
 const HELLO_MS = 2_000;
 /** The extension calls the server before it answers, for 10 seconds at most. */
@@ -59,6 +73,7 @@ export function createExtension(
       return Done.safeParse(answer).data?.ok ?? false;
     },
     sync: async () => Done.safeParse(await ask({ type: "sync" }, WORK_MS)).data?.ok ?? true,
+    installable: () => canInstall(globalThis.navigator as Agent | undefined),
   };
 }
 
@@ -68,17 +83,24 @@ function oneAtATime<T>(work: () => Promise<T>): Promise<T> {
   return locks === undefined ? work() : locks.request("extension", work);
 }
 
+/** Whether the extension belongs to `userId` and has all it needs. */
+export const isConnected = (hello: Hello, userId: string): boolean =>
+  hello.userId === userId && hello.canExit !== false;
+
 /** EXT-01: gives this browser's extension a token for `userId`. False if there is no extension. */
 export function connectExtension(
   extension: Extension,
-  connectDevice: (deviceId: string | null) => Promise<{ deviceId: string; token: string }>,
+  connectDevice: (deviceId: string | null) => Promise<DeviceTokens>,
   userId: string,
 ): Promise<boolean> {
   return oneAtATime(async () => {
     const hello = await extension.hello();
     if (hello === null) return false;
     const mine = hello.userId === userId;
-    if (mine && (await extension.sync())) return true;
-    return extension.connect({ userId, ...(await connectDevice(mine ? hello.deviceId : null)) });
+    if (isConnected(hello, userId) && (await extension.sync())) return true;
+    const { uninstallToken, ...device } = await connectDevice(mine ? hello.deviceId : null);
+    // An older extension refuses a message with something it does not know.
+    const exit = hello.canExit === undefined ? {} : { uninstallToken };
+    return extension.connect({ userId, ...device, ...exit });
   });
 }

@@ -1,5 +1,13 @@
 import type { Locale } from "@repo/config";
-import type { AppealState, ContractSetup, DayPlanState, Instant, Session, Task } from "@repo/core";
+import type {
+  AppealState,
+  ContractSetup,
+  DayPlanState,
+  Instant,
+  OffTaskReport,
+  Session,
+  Task,
+} from "@repo/core";
 import { VerifyMethod } from "@repo/playbooks";
 import { z } from "zod";
 import {
@@ -113,7 +121,10 @@ export type Extras = {
   grade?: Grade;
   /** By the id of the task they replace. */
   variants?: Map<string, NewTask>;
+  /** Off-task visits that count (SIG-04). */
+  violations?: OffTask[];
 };
+export type OffTask = OffTaskReport & { sessionId: string };
 
 type NewVariant = Omit<NewTask, "windowId"> & { windowId: null } & Pick<
     Task,
@@ -139,6 +150,7 @@ export type WorkPatch = {
   submissions: (Task["submissions"][number] & { taskId: string; work?: HandedIn; grade?: Grade })[];
   ledger: AppealState["ledger"];
   appeals: AppealState["appeals"];
+  violations: OffTask[];
 };
 
 /** Only the rows that changed (save_work). Core returns untouched rows as the same objects. */
@@ -189,6 +201,7 @@ export function workPatch(before: AppealState, after: AppealState, extras: Extra
     ),
     ledger: after.ledger,
     appeals: after.appeals.filter((a) => !old.has(a)),
+    violations: extras.violations ?? [],
   };
 }
 

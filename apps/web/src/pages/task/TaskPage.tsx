@@ -152,6 +152,7 @@ function Start({ task, onStart }: { task: TaskView; onStart: () => Promise<void>
   return (
     <div className="flex flex-col gap-3 text-sm">
       {task.lapsed && <p>{t("task.lapsed")}</p>}
+      {task.voided && <p>{t("task.voided", { max: RULES.OFFTASK_VOID_THRESHOLD })}</p>}
       {block !== null && <p>{t(block.key, block.params)}</p>}
       {problem !== null && problem.key !== block?.key && (
         <p role="alert" className="text-red-700">

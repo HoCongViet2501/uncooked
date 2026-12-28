@@ -186,7 +186,7 @@ describe("onboarding in a browser", () => {
     page = browser(
       async (url, init) => {
         if (!url.endsWith("/me/devices")) return api(url, init);
-        return json({ deviceId: "d", token: "t".repeat(43) });
+        return json({ deviceId: "d", token: "t".repeat(43), uninstallToken: "b".repeat(43) });
       },
       {},
       {
@@ -197,6 +197,7 @@ describe("onboarding in a browser", () => {
           return true;
         },
         sync: async () => true,
+        installable: () => true,
       },
     );
     server.step = "blocking";

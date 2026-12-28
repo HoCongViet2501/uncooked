@@ -7,7 +7,7 @@ import { ALARM, chromePlatform } from "../src/platform";
 
 export default defineBackground(() => {
   const origins = parseOrigins(import.meta.env);
-  const platform = chromePlatform(origins.api);
+  const platform = chromePlatform(origins.api, origins.app);
   const engine = createEngine(platform, origins.alwaysAllow);
 
   const start = () => {
@@ -23,7 +23,14 @@ export default defineBackground(() => {
     if (changed.url !== undefined) void engine.navigated(tabId, changed.url);
   });
 
-  browser.tabs.onActivated.addListener(() => void engine.wake());
+  browser.tabs.onActivated.addListener(() => void engine.activated());
+  browser.windows.onFocusChanged.addListener((windowId) => {
+    if (windowId !== browser.windows.WINDOW_ID_NONE) void engine.activated();
+  });
+  browser.notifications.onClicked.addListener((key) => {
+    void browser.notifications.clear(key);
+    void browser.tabs.create({ url: `${origins.app}/app` });
+  });
   // Chrome starts this script again whenever something happens.
   void engine.wake();
 

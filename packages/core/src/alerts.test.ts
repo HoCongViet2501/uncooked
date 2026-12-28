@@ -58,7 +58,13 @@ describe("window alerts", () => {
     const sessions = [session(5, 40, done.id)];
     expect(alerts(at(54), [done, todo], sessions)).toEqual([]);
     expect(alerts(at(55), [done, todo], sessions)).toEqual([
-      { type: "IDLE_REMIND", date: "2026-12-07", windowId: "d1", key: `${KEY}:${at(40)}` },
+      {
+        type: "IDLE_REMIND",
+        date: "2026-12-07",
+        windowId: "d1",
+        key: `${KEY}:${at(40)}`,
+        since: at(40),
+      },
     ]);
   });
 

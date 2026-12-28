@@ -295,12 +295,19 @@ Chia làm **M7a** (bước 5 và 6) và **M7b** (bước 7 và 8), mỗi phần 
 
 **Phụ thuộc:** M11
 
-- [ ] Theo dõi tab: `allowedDomains` → Gemini Nano (nếu S4 ổn) → phân loại phía server
-- [ ] Gửi vi phạm theo lô; heartbeat mỗi 5 phút
-- [ ] Thông báo bằng template của `packages/voice`
-- [ ] `setUninstallURL` với token; kiểm tra incognito; nối vào bước 7 của onboarding
+- [x] Theo dõi tab trong phiên: lạc đề là domain trong danh sách đen, quyết định trên máy (`SIG-01`); bỏ Gemini Nano và phân loại phía server (decisions 27/12/2026)
+- [x] Gửi lần lạc đề kèm `/ext/sync`; mỗi lần đồng bộ (5 phút) là một heartbeat, mất quá lâu trong khung giờ thì ghi vi phạm
+- [x] Thông báo bằng template của `packages/voice`
+- [x] `setUninstallURL` với token; kiểm tra incognito; bước 7 của onboarding (đã nối ở M11), web báo khi trình duyệt thiếu extension
 
 **Ghi chú (từ M0):** Kiểm tra trong Chrome thật: rule động còn sau khi khởi động lại Chrome, hành vi ở incognito, chế độ trắng không chặn `chrome://` và Chrome Web Store. Gemini Nano (S4) là tùy chọn; luôn có phân loại phía server.
+
+**Kết quả (27/12/2026):** luật `SIG-01` đến `SIG-10`, `BOARD-08` (rules-spec v3.13). Thử trong Chromium thật (`pnpm --filter extension e2e`, 15 test, có cả gỡ extension) và chạy với web, API, DB local thật: ba lần lạc đề hủy phiên, ghi `heartbeat_gap`, thông báo, trang gỡ.
+
+**Ghi chú cho milestone sau:**
+- M13: cron ghi `late_start` và `heartbeat_gap` (cùng khóa duy nhất với `/ext/sync`: `gap_started_at` là heartbeat cuối). Extension đã hiện thông báo "tính vi phạm" ở phút 30, dòng trong DB do cron ghi.
+- M15: phát hành API trước, extension sau: API cũ từ chối thân request mới của `/ext/sync`.
+- M14: trang `/exit` đọc token ở phần sau dấu `#` (`devices.uninstall_token_hash`, SHA-256). Kết thúc hợp đồng trên web thì phải gọi `extension.sync()` để gỡ rule và thôi thông báo ngay.
 
 ---
 

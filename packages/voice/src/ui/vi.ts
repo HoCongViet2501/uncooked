@@ -364,6 +364,10 @@ export const vi = {
   "task.start": "Lên bếp",
   "task.restart": "Lên bếp lại",
   "task.starting": "Đang chuẩn bị. Có thể mất nửa phút.",
+  "app.noExtension":
+    "Trình duyệt này không có extension nên không chặn được gì ở đây. Trong ca, nếu không trình duyệt nào gửi tín hiệu từ {min} phút trở lên thì tính một vi phạm.",
+  "task.voided": "Phiên trước bị hủy vì rời bếp {max} lần. Order làm lại từ đầu. Không mất lượt.",
+  "task.violations": "Rời bếp: {count}/{max}. Tới {max} là hủy phiên.",
   "task.lapsed": "Phiên trước đã đóng mà chưa nộp. Không mất lượt. Lên bếp lại rồi mới nộp được.",
   "task.clock": "Phiên đóng sau",
   "task.overtime": "Quá {count} phút của order. Vẫn nộp được tới khi phiên đóng.",
@@ -490,6 +494,27 @@ export const vi = {
   "ext.openApp": "Mở {app}",
   "ext.incognito":
     'Chưa được phép chạy trong cửa sổ ẩn danh. Vào trang chi tiết của extension, bật "Cho phép ở chế độ ẩn danh".',
+  "notice.window_start": "{start}. Vào ca. Lên bếp.",
+  "notice.window_start.task": "{start}. Order {number}/{quota}: {title}. {minutes} phút. Lên bếp.",
+  "notice.window_start.debt": "{start}. Trả nợ trước: {title}. {minutes} phút. Lên bếp.",
+  "notice.remind_start": "{late} phút. Bếp vẫn nguội. {left} phút nữa tính vi phạm.",
+  "notice.late_start": "{late} phút chưa lên bếp. Đã tính vi phạm.",
+  "notice.idle": "Bếp trống {minutes} phút. Còn order chưa ra.",
+  "notice.off_task": "{domain} không có trong công thức. Rời bếp {count}/{max}.",
+  "notice.off_task.last":
+    "{domain} không có trong công thức. Rời bếp {count}/{max}. Lần nữa là hủy phiên.",
+  "notice.session_voided":
+    "Rời bếp {max} lần. Phiên bị hủy. Order làm lại từ đầu, số lượt nộp giữ nguyên.",
+  "notice.verdict.pass": "Chín. Còn {left} order.",
+  "notice.verdict.pass.none": "Chín. Hết order.",
+  "notice.verdict.fail": "Còn sống. Còn {left} lượt.",
+  "notice.verdict.fail.none": "Còn sống. Hết lượt.",
+  "notice.day_settled.clean": "Hết ca. Không nợ.",
+  "notice.day_settled.debts": "Hết ca. Không thêm nợ. Nợ: {debts}. Giải trí khóa đến khi trả hết.",
+  "notice.day_settled.missed":
+    "Hết ca. {missed} order chưa ra. Nợ: {debts}. Giải trí khóa đến khi trả hết.",
+  "notice.bankrupt":
+    "Nợ vượt ngưỡng. Đóng bếp tới {time}. Xóa nợ, khóa toàn bộ, không mở khẩn cấp. Đã ghi vào hồ sơ.",
   "unlock.title": "Mở khẩn cấp",
   "unlock.back": "Về bảng việc",
   "unlock.cost":

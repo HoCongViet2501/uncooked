@@ -1,4 +1,4 @@
-import { LOCALES } from "@repo/config";
+import { LOCALES, RULES } from "@repo/config";
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { useServices } from "../app/services";
 import { useExtension } from "../app/useExtension";
@@ -13,7 +13,7 @@ const ACTIVE = { className: "font-semibold text-neutral-900" };
 function AppLayout() {
   const { api } = useServices();
   const { signOut, me, refreshMe, session } = useAuth();
-  useExtension(session?.user.id);
+  const problem = useExtension(session?.user.id);
   const { t, locale, setLocale } = useI18n();
 
   async function changeLocale(value: string) {
@@ -58,6 +58,13 @@ function AppLayout() {
           </Button>
         </div>
       </header>
+      {problem !== null && (
+        <p role="alert" className="rounded-md border border-red-300 p-3 text-red-700 text-sm">
+          {problem === "missing"
+            ? t("app.noExtension", { min: RULES.HEARTBEAT_GAP_VIOLATION_MIN })
+            : t("onboarding.blocking.extension.INCOGNITO_REQUIRED")}
+        </p>
+      )}
       <Outlet />
     </div>
   );

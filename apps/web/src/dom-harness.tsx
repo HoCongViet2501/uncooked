@@ -20,6 +20,7 @@ const NO_EXTENSION: Extension = {
   hello: async () => null,
   connect: async () => false,
   sync: async () => true,
+  installable: () => false,
 };
 
 export function browser(api: Api, storage: object = {}, extension = NO_EXTENSION) {

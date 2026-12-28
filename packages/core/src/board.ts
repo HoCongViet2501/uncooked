@@ -1,10 +1,11 @@
+import { RULES } from "@repo/config";
 import { type AppealContext, type AppealState, expireAppeals, requestAppeal } from "./appeal";
 import { isOpen, openDebts, taskId } from "./debt";
 import { tooLate } from "./planner";
 import { countQuotaMet } from "./quota-met";
 import { openSession, startTask } from "./session";
 import { isBefore, toMillis } from "./time";
-import type { DayPlanState, DaySnapshot, Instant, Task } from "./types";
+import type { DayPlanState, DaySnapshot, Instant, Session, Task } from "./types";
 
 type StartError = Extract<ReturnType<typeof startTask>, { ok: false }>["code"];
 
@@ -54,6 +55,18 @@ export function leftUnsubmitted(state: AppealState, id: string, now: Instant): b
   return state.sessions.some(
     (s) =>
       s.taskId === id && task.submissions.every((sub) => isBefore(sub.submittedAt, s.startedAt)),
+  );
+}
+
+/** BOARD-08: off-task visits ended the last session of a task that waits to be started again. */
+export function sessionVoided(state: AppealState, id: string): boolean {
+  const last = state.sessions
+    .filter((s) => s.taskId === id)
+    .reduce<Session | null>((a, s) => (a && isBefore(s.startedAt, a.startedAt) ? a : s), null);
+  return (
+    last !== null &&
+    last.violationCount >= RULES.OFFTASK_VOID_THRESHOLD &&
+    state.tasks.find((t) => t.id === id)?.status === "scheduled"
   );
 }
 

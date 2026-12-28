@@ -293,6 +293,30 @@ describe("GET /tasks/:id", () => {
     expect((await call(`/tasks/${T1}`)).json.task).toMatchObject({ lapsed: true, session: null });
   });
 
+  it("BOARD-08: the visits counted in this session, and that the last one was voided", async () => {
+    setup([row(T1, { status: "active" })]);
+    const session = {
+      id: "s",
+      taskId: T1,
+      startedAt: "2026-12-07T13:05:00+00:00",
+      endedAt: null as string | null,
+      violationCount: 2,
+      overtimeAt: null,
+    };
+    memory.db.sessions.push(session);
+    expect((await call(`/tasks/${T1}`)).json.task).toMatchObject({
+      voided: false,
+      session: { violations: 2 },
+    });
+    setup([row(T1)]);
+    memory.db.sessions.push({
+      ...session,
+      violationCount: 3,
+      endedAt: "2026-12-07T13:08:00+00:00",
+    });
+    expect((await call(`/tasks/${T1}`)).json.task).toMatchObject({ voided: true, session: null });
+  });
+
   it("no link for an id that is not one", async () => {
     setup([row(T1, { candidateId: "../../evil" }), row(T2, { taskType: "gone" })]);
     expect((await call(`/tasks/${T1}`)).json.task.link).toBeNull();

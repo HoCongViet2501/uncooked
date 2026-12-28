@@ -1,3 +1,4 @@
+import { RULES } from "@repo/config";
 import { SOLUTION_EXPLANATION, type VerifyMethod } from "@repo/playbooks";
 import { useEffect, useState } from "react";
 import { Button } from "../../components/ui/button";
@@ -40,6 +41,14 @@ function Clock({ task, session, receivedAt, now }: Omit<Props, "onSubmit">) {
       </p>
       {left > 0 && total - left > count * 60 && (
         <p className="text-neutral-600">{t("task.overtime", { count })}</p>
+      )}
+      {session.violations > 0 && (
+        <p className="text-red-700">
+          {t("task.violations", {
+            count: session.violations,
+            max: RULES.OFFTASK_VOID_THRESHOLD,
+          })}
+        </p>
       )}
     </div>
   );
