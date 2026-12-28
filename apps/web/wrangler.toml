@@ -1,5 +1,5 @@
 # The web app as static files: free, and requests to it do not count (docs/deploy.md).
-name = "uncooked-web"
+name = "app"
 compatibility_date = "2026-12-01"
 
 [assets]

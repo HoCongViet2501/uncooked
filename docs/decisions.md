@@ -2,6 +2,13 @@
 
 Short log of decisions: date, decision, reason. Newest first.
 
+## 2026-12-28 — First deployment
+
+| Decision | Reason |
+|---|---|
+| The Workers are called `app` and `api`, on the account's subdomain `uncooked.workers.dev` | The address is `<worker>.<subdomain>.workers.dev`, and `uncooked-web.uncooked` said the name twice. Chosen before the first deployment, because sign-in and the extension are tied to the address |
+| The Supabase project made for M0 is used for the release | It exists, is on the free plan, and only two projects may run at once |
+
 ## 2026-12-27 — M15c release (provisional, taken during the overnight run)
 
 | Decision | Reason |
