@@ -24,6 +24,7 @@ import { ExternalApiError, type LeetcodeProfile } from "@repo/verifiers";
 import { type Context, Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import { z } from "zod";
+import { type AiCallDeps, mayCallAi } from "../ai-calls";
 import type { AuthVariables } from "../auth";
 import type { PdfText } from "../pdf";
 import type { PlacementStore } from "../placement-store";
@@ -37,23 +38,24 @@ export type DraftDeps = {
   onboarding: OnboardingStore;
   sources: SourcesStore;
 };
-export type SourcesDeps = DraftDeps & {
-  placements: PlacementStore;
-  signing: SigningStore;
-  now: () => string;
-  newCode: () => string;
-  leetcodeProfile: (username: string) => Promise<LeetcodeProfile | null>;
-  /** GitHub login from the user's linked identity, never from the client. */
-  githubUsername: (userId: string) => Promise<string | null>;
-  publicRepo: (fullName: string) => Promise<{ fullName: string } | null>;
-  readPdf: (bytes: Uint8Array) => Promise<PdfText>;
-  outlineMaterial: (input: {
-    title: string;
-    text: string;
-    locale: Locale;
-  }) => Promise<StructuredResult<RawOutline>>;
-  planRoadmap: (input: RoadmapPromptInput) => Promise<StructuredResult<Roadmap>>;
-};
+export type SourcesDeps = DraftDeps &
+  AiCallDeps & {
+    placements: PlacementStore;
+    signing: SigningStore;
+    now: () => string;
+    newCode: () => string;
+    leetcodeProfile: (username: string) => Promise<LeetcodeProfile | null>;
+    /** GitHub login from the user's linked identity, never from the client. */
+    githubUsername: (userId: string) => Promise<string | null>;
+    publicRepo: (fullName: string) => Promise<{ fullName: string } | null>;
+    readPdf: (bytes: Uint8Array) => Promise<PdfText>;
+    outlineMaterial: (input: {
+      title: string;
+      text: string;
+      locale: Locale;
+    }) => Promise<StructuredResult<RawOutline>>;
+    planRoadmap: (input: RoadmapPromptInput) => Promise<StructuredResult<Roadmap>>;
+  };
 
 export type Sources = Awaited<ReturnType<SourcesStore["getSources"]>>;
 type ConfirmedDraft = Draft & { goal: StoredGoal };
@@ -287,6 +289,7 @@ export function sourcesRoutes(deps: SourcesDeps) {
       const letters = pdf.pages.join("").match(/\p{L}/gu)?.length ?? 0;
       if (letters < MATERIAL_LIMITS.MIN_TEXT_LETTERS)
         return c.json({ error: "MATERIAL_NO_TEXT" }, 422);
+      if (!(await mayCallAi(deps, c.get("userId")))) return c.json({ error: "AI_LIMIT" }, 429);
       let result: StructuredResult<RawOutline>;
       try {
         result = await deps.outlineMaterial({
@@ -327,6 +330,7 @@ export function sourcesRoutes(deps: SourcesDeps) {
       const chapters = outlined(before.materials).flatMap((m) => m.outline?.chapters ?? []);
       const totalWeeks = roadmapWeekCount(goal.deadline, { now, tz });
       if (!totalWeeks.ok) return c.json({ error: totalWeeks.code }, 422);
+      if (!(await mayCallAi(deps, userId))) return c.json({ error: "AI_LIMIT" }, 429);
       let result: StructuredResult<Roadmap>;
       try {
         result = await deps.planRoadmap({

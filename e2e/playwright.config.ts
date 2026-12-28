@@ -24,7 +24,7 @@ const publicEnv = {
 };
 
 export default defineConfig({
-  testMatch: "*.e2e.ts",
+  testMatch: "stack.e2e.ts",
   // One user, one browser, one long story.
   workers: 1,
   timeout: 240_000,

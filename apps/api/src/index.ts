@@ -11,6 +11,7 @@ import {
 } from "@repo/verifiers";
 import { removeOrphans, supabaseAccountStore } from "./account/account";
 import { createAi } from "./ai";
+import { supabaseAiCallStore } from "./ai-calls";
 import { createApp } from "./app";
 import { supabaseBoardStore } from "./board/board-store";
 import { newOwnershipCode, randomUnit } from "./code";
@@ -152,6 +153,7 @@ export default {
       terms: supabaseTermsStore(db),
       exits: supabaseExitStore(db),
       accounts: supabaseAccountStore(db),
+      aiCalls: supabaseAiCallStore(db),
       leetcodeProfile: (username) => fetchLeetcodeProfile(username),
       leetcodeStats: (username) => fetchLeetcodeStats(username),
       recentAccepted: (username) => fetchRecentAccepted(username),

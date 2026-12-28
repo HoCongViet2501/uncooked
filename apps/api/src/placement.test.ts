@@ -180,6 +180,24 @@ describe("placement quiz", () => {
     expect(sources).toEqual([{ source: { model: "flash", promptVersion: "placement-quiz@1" } }]);
   });
 
+  it("ONB-18: past the limit no quiz is written, but an open one can still be seen and handed in", async () => {
+    deps.aiCalls = { take: async () => false };
+    expect(await request("POST")).toEqual({ status: 429, body: { error: "AI_LIMIT" } });
+    expect(calls).toEqual([]);
+    expect(placement).toBeNull();
+    deps.aiCalls = { take: async () => true };
+    await request("POST");
+    deps.aiCalls = { take: async () => false };
+    expect((await request("POST")).body.test).toMatchObject({ id: "p1" });
+    expect((await submit({ answers: right(15) })).status).toBe(200);
+  });
+
+  it("ONB-18: the LeetCode test uses no AI and is not counted", async () => {
+    useLeetcode();
+    deps.aiCalls = { take: async () => false };
+    expect((await request("POST")).status).toBe(200);
+  });
+
   it("shuffles the options but keeps the correct one", async () => {
     await request("POST");
     const items = placement?.items;

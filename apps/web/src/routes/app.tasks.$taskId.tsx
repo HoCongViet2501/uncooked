@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { useServices } from "../app/services";
 import { useAuth } from "../auth/AuthProvider";
 import { useI18n } from "../i18n/I18nProvider";
-import { ApiError, type TaskView } from "../lib/api";
+import { ApiError, isDecision, type TaskView } from "../lib/api";
 import { browserStorage } from "../lib/storage";
 import { ErrorScreen } from "../pages/ErrorScreen";
 import { clearDraft } from "../pages/task/draft";
@@ -42,8 +42,7 @@ function OneTask({ taskId }: { taskId: string }) {
     // The clocks run from when the answer arrived, so never start from an old cached one.
     staleTime: 0,
     gcTime: 0,
-    // A refusal (4xx) does not change by asking again.
-    retry: (count, error) => !(error instanceof ApiError) && count < 3,
+    retry: (count, error) => !isDecision(error) && count < 3,
   });
   const task = query.data;
 

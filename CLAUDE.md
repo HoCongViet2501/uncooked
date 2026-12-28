@@ -15,6 +15,7 @@ Tên app là **Uncooked** (*Your brain isn't cooked. Yet.*). Persona của AI l�
 | `docs/plan.md` | Sản phẩm, kiến trúc, data model, API |
 | `docs/rules-spec.md` | **Nguồn sự thật cho mọi luật nghiệp vụ.** Test phải bám theo ID |
 | `docs/milestones.md` | Thứ tự làm việc và checklist |
+| `docs/deploy.md`, `docs/store-listing.md` | Đưa lên mạng bằng gói miễn phí; nội dung nộp Chrome Web Store |
 | `docs/decisions.md` | Log quyết định ngắn (tạo nếu chưa có): ngày, quyết định, lý do |
 
 ## Cấu trúc repo
@@ -52,6 +53,9 @@ pnpm --filter web dev             # vite
 pnpm --filter extension dev       # wxt; Chrome 137+ không tự load extension: load .output/chrome-mv3-dev bằng tay
 pnpm --filter extension e2e        # extension đã build, chạy trong Chromium thật (lần đầu: pnpm --filter extension exec playwright install chromium)
 pnpm e2e                          # cả sản phẩm trên Supabase local (cần pnpm db:start; tắt pnpm dev trước vì dùng cùng cổng); dịch vụ ngoài được giả lập; cron chạy trên cả DB nên có hợp đồng active khác thì từ chối, trừ khi đặt E2E_SHARED_DB=1
+pnpm --filter e2e release         # bản web phát hành, chạy trong Chromium với header bảo mật thật
+pnpm --filter web build:release   # đọc apps/web/.env.release; dừng nếu thiếu địa chỉ https. Xem docs/deploy.md
+pnpm --filter extension build:unpacked | zip:store   # .env.unpacked | .env.store; bản store không có key trong manifest
 pnpm db:start | pnpm db:stop       # Supabase local (project uncooked, cổng 545xx; cần Docker)
 pnpm db:reset                     # áp lại migrations + seed (user dev: a@uncooked.local / b@uncooked.local, mật khẩu uncooked-dev)
 pnpm db:test                      # pgTAP: ràng buộc, RLS, seed
@@ -117,6 +121,7 @@ VITE_SUPABASE_ANON_KEY=
 VITE_API_ORIGIN=
 VITE_APP_ORIGIN=         # extension: origin của web app mà nó nghe
 VITE_EXTENSION_ID=       # web: chỉ cần khi id khác EXTENSION_ID trong packages/config
+VITE_EXTENSION_URL=      # web: trang của extension trên cửa hàng; trống thì hướng dẫn cài từ thư mục
 VITE_CONTACT_EMAIL=      # web: địa chỉ công khai trên trang quyền riêng tư
 APP_ORIGIN=
 EXTENSION_ID=

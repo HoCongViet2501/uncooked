@@ -52,6 +52,9 @@ describe("onboarding pages", () => {
       <GoalForm examples={[]} questions={[]} error="AI_UNAVAILABLE" onSubmit={sent} />,
     );
     expect(down).toContain("thử lại");
+    // ONB-18: trying again today does not help.
+    const used = render(<GoalForm examples={[]} questions={[]} error="AI_LIMIT" onSubmit={sent} />);
+    expect(used).toContain("Mai quay lại");
   });
 
   it("ONB-03: the proposed goal is shown in editable fields before it is confirmed", () => {

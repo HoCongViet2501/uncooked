@@ -18,6 +18,8 @@ import { useAction } from "./useAction";
 
 type Props = {
   view: BlockingView;
+  /** The extension in the store; without it the guide explains the unpacked build. */
+  extensionUrl: string | undefined;
   /** Handlers throw ApiError; the page explains it. */
   onSave: (input: BlockingInput) => Promise<void>;
   onCheck: () => Promise<void>;
@@ -38,7 +40,7 @@ const errorKey = (code: string): UiKey =>
 const AREA = "min-h-24 rounded-md border border-neutral-300 p-2 text-sm";
 
 /** Plan §7 step 7: what is blocked, and the extension that blocks it (ONB-14 to ONB-16). */
-export function BlockingPage({ view, onSave, onCheck }: Props) {
+export function BlockingPage({ view, extensionUrl, onSave, onCheck }: Props) {
   const { t } = useI18n();
   const { busy, error, run } = useAction();
   const [form, setForm] = useState(() => loadBlocking(view));
@@ -143,6 +145,29 @@ export function BlockingPage({ view, onSave, onCheck }: Props) {
       <Card className="flex flex-col gap-3 text-sm">
         <h2 className="font-medium text-base">{t("onboarding.blocking.extension")}</h2>
         <p role="status">{t(`onboarding.blocking.extension.${view.extension}`)}</p>
+        {view.extension === "EXTENSION_REQUIRED" && (
+          <>
+            <p className="text-neutral-600">{t("onboarding.blocking.install")}</p>
+            <ol className="flex list-decimal flex-col gap-1 pl-5">
+              <li>
+                {extensionUrl === undefined ? (
+                  t("onboarding.blocking.install.unpacked")
+                ) : (
+                  <a
+                    className="underline"
+                    href={extensionUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {t("onboarding.blocking.install.store")}
+                  </a>
+                )}
+              </li>
+              <li>{t("onboarding.blocking.install.incognito")}</li>
+              <li>{t("onboarding.blocking.install.check")}</li>
+            </ol>
+          </>
+        )}
         {view.extension !== "ready" && (
           <Button
             type="button"

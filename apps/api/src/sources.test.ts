@@ -295,6 +295,27 @@ describe("GitHub connection", () => {
   });
 });
 
+describe("the limit of AI calls", () => {
+  beforeEach(() => {
+    deps.aiCalls = { take: async () => false };
+  });
+
+  it("ONB-18: past the limit no file is outlined and no roadmap is written", async () => {
+    await request("POST", "/materials", { title: "Giải tích 1", size: 1000, domains: [] });
+    for (const path of ["/materials/m1/outline", "/roadmap"]) {
+      if (path === "/roadmap") state.materials = [outlined()];
+      expect(await request("POST", path)).toEqual({ status: 429, body: { error: "AI_LIMIT" } });
+    }
+    expect(calls).toEqual([]);
+    expect(state.roadmap).toEqual([]);
+  });
+
+  it("ONB-18: a file that already has its outline needs no call", async () => {
+    state.materials = [outlined()];
+    expect((await request("POST", "/materials/m1/outline")).status).toBe(200);
+  });
+});
+
 describe("materials", () => {
   const input = { title: "Giải tích 1", size: 1000, domains: ["ToanMath.com"] };
 

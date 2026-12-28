@@ -14,6 +14,7 @@ import {
 import { type Context, Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import { z } from "zod";
+import { type AiCallDeps, mayCallAi } from "../ai-calls";
 import type { PlacementStore } from "../placement-store";
 import type { DraftSchedule, ScheduleStore } from "../schedule-store";
 import type { RoadmapWeek } from "../sources-store";
@@ -27,12 +28,13 @@ import {
   type Sources,
 } from "./sources";
 
-export type ScheduleDeps = DraftDeps & {
-  placements: PlacementStore;
-  schedules: ScheduleStore;
-  now: () => string;
-  estimateHours: (input: FeasibilityPromptInput) => Promise<StructuredResult<HoursEstimate>>;
-};
+export type ScheduleDeps = DraftDeps &
+  AiCallDeps & {
+    placements: PlacementStore;
+    schedules: ScheduleStore;
+    now: () => string;
+    estimateHours: (input: FeasibilityPromptInput) => Promise<StructuredResult<HoursEstimate>>;
+  };
 
 /** "HH:mm" shape only; core decides which times are valid (QUOTA-17). */
 const Time = z
@@ -157,6 +159,7 @@ export function scheduleRoutes(deps: ScheduleDeps) {
       const { locale } = c.get("profile");
       const { statement, metric, target, assumptions } = draft.goal;
       const sources = c.get("sources");
+      if (!(await mayCallAi(deps, userId))) return c.json({ error: "AI_LIMIT" }, 429);
       let result: StructuredResult<HoursEstimate>;
       try {
         result = await deps.estimateHours({

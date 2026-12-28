@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { type AccountDeps, accountRoutes } from "./account/account";
 import { requireReady, requireUser, type VerifyToken } from "./auth";
+import { reasonOf } from "./jobs/reason";
 import { boardRoutes } from "./routes/board";
 import { type ContractDeps, contractRoutes } from "./routes/contract";
 import { type ExitDeps, leaveRoutes, terminateRoutes } from "./routes/exit";
@@ -42,6 +43,23 @@ export function createApp(deps: Deps) {
       maxAge: 600,
     }),
   );
+  // Hono hands only an Error to onError, and supabase-js answers with plain objects: without this the
+  // request would end without an answer that the browser may read, and without a line in the log.
+  app.use("*", async (_c, next) => {
+    try {
+      await next();
+    } catch (error) {
+      throw error instanceof Error ? error : new Error(reasonOf(error));
+    }
+  });
+  app.onError((error, c) => {
+    console.error("request failed", {
+      method: c.req.method,
+      path: c.req.path,
+      reason: reasonOf(error),
+    });
+    return c.json({ error: "INTERNAL" }, 500);
+  });
   app.get("/health", (c) => c.json({ ok: true, app: APP_NAME }));
   app.use("/me/*", requireUser(deps.verifyToken));
   app.use("/me", requireUser(deps.verifyToken));

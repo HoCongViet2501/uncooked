@@ -18,6 +18,7 @@
       "!**/.output",
       "!**/dist",
       "!**/dist-e2e",
+      "!**/dist-release",
       "!**/.wrangler"
     ]
   },

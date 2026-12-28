@@ -49,6 +49,7 @@ const ERRORS = [
   "SOURCES_INCOMPLETE",
   "DEADLINE_PASSED",
   "DRAFT_CHANGED",
+  "AI_LIMIT",
   "AI_UNAVAILABLE",
 ] as const;
 const LIMITS = {

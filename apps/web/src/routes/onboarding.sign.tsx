@@ -4,7 +4,7 @@ import { useServices } from "../app/services";
 import { useAuth } from "../auth/AuthProvider";
 import { withoutDraft } from "../auth/routing";
 import { useI18n } from "../i18n/I18nProvider";
-import { ApiError } from "../lib/api";
+import { isDecision } from "../lib/api";
 import { ErrorScreen } from "../pages/ErrorScreen";
 import { SignPage } from "../pages/SignPage";
 import { pageOpen, stepPath } from "../pages/sourcesView";
@@ -23,8 +23,7 @@ function Sign() {
     enabled: ready,
     // Earlier pages change the terms, so never show an old summary first.
     gcTime: 0,
-    // A refusal (4xx) does not change by asking again.
-    retry: (count, error) => !(error instanceof ApiError) && count < 3,
+    retry: (count, error) => !isDecision(error) && count < 3,
   });
 
   if (!draft) return <Navigate to={withoutDraft(me)} replace />;

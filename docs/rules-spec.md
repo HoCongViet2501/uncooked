@@ -1,12 +1,16 @@
 # Uncooked — Rules spec
 
-> Nguồn sự thật cho `packages/core`. Phiên bản: **v3.18** · 27/12/2026
+> Nguồn sự thật cho `packages/core`. Phiên bản: **v3.19** · 27/12/2026
 
 **Cách dùng**
 
 - Mỗi luật có một ID (ví dụ `SETTLE-02`). **Mỗi ID phải có ít nhất một test, và tên test bắt đầu bằng ID đó.**
 - Khi code và spec lệch nhau: sửa spec trước (và ghi lý do vào `docs/decisions.md`), rồi mới sửa code.
 - Ví dụ trong file dùng múi giờ `Asia/Ho_Chi_Minh` (UTC+7, không có giờ mùa hè), trừ khi ghi khác.
+
+### Thay đổi ở v3.19
+
+- `ONB-18`: giới hạn số lần gọi AI trong onboarding.
 
 ### Thay đổi ở v3.18
 
@@ -697,6 +701,7 @@ Mục tiêu do AI chuẩn hóa (plan §7 bước 2) có dạng `{statement, metr
 | ONB-15 | Danh sách đen chứa domain của tài liệu, domain cha hoặc subdomain của nó | Lưu danh sách, thêm tài liệu, lập task | Danh sách chặn thắng: domain đó không được mở trong task. Chỉ áp dụng cho domain user khai báo; `allowedDomains` của playbook vẫn mở trong phiên theo `ENF-16`. Trang cho thấy những domain bị bỏ. Thêm tài liệu có domain như vậy khi đã có danh sách chặn: `DOMAIN_BLOCKED` |
 | ONB-16 | Chưa có thiết bị nào, hoặc thiết bị chưa được phép chạy trong cửa sổ ẩn danh | Kiểm tra extension | `EXTENSION_REQUIRED`, hoặc `INCOGNITO_REQUIRED`. Đạt khi có ít nhất một thiết bị được phép chạy ẩn danh. Thiết bị quá `SEEN_MIN` = 15 phút chưa đồng bộ thì coi như không có |
 | ONB-17 | Bước `sign` | Ký | Chưa tới bước này: `NOT_READY_TO_SIGN`. Kiểm tra khả thi lại theo ngày ký, `reject` thì quay về bước `schedule`. Bản tóm tắt hoặc lộ trình đã đổi so với bản user đọc: `SUMMARY_CHANGED`. Câu cam kết so như `EMG-04`, sai: `SENTENCE_MISMATCH`. Ký xong: `active`, `level` lấy từ bài đầu vào, lộ trình chia lại theo số tuần còn lại, và có kế hoạch cho ngày mai (`PLAN-02`). Ngày ký không có quota. Đã có hợp đồng `active`: `CONTRACT_ACTIVE` |
+| ONB-18 | User đã dùng `ONBOARDING_CALLS_PER_DAY` (30) lần gọi AI trong onboarding hôm nay (ngày UTC) | Chuẩn hóa mục tiêu, trích dàn ý, dựng lộ trình, ra đề đầu vào, ước tính giờ | Từ chối `AI_LIMIT`, không gọi AI. Đếm trước khi gọi, nên lần gọi bị lỗi cũng tính, và hai tab cùng lúc không vượt được. Việc không cần AI (xem, sửa, bài đầu vào LeetCode) không bị ảnh hưởng |
 
 ---
 

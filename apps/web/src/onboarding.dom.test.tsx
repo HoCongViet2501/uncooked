@@ -209,6 +209,16 @@ describe("onboarding in a browser", () => {
     expect(connected).toEqual(["u", "t".repeat(43)]);
   });
 
+  it("ONB-16: the guide links to the store when the build knows its page", async () => {
+    page.close();
+    const extensionUrl = "https://chromewebstore.google.com/detail/x";
+    page = browser(api, {}, undefined, { extensionUrl });
+    server.step = "blocking";
+    page.open("/onboarding/blocking");
+    await see("No extension found");
+    expect(document.querySelector(`a[href="${extensionUrl}"]`)).not.toBeNull();
+  });
+
   it("ONB-16: checking the extension follows a draft that went back a step", async () => {
     server.step = "blocking";
     page.open("/onboarding/blocking");

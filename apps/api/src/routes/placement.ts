@@ -19,6 +19,7 @@ import {
 import type { AcceptedSubmission, LeetcodeStats } from "@repo/verifiers";
 import { type Context, Hono } from "hono";
 import { z } from "zod";
+import { type AiCallDeps, mayCallAi } from "../ai-calls";
 import type {
   Placement,
   PlacementItems,
@@ -40,15 +41,16 @@ type Question = { topic: string; question: string; options: string[]; answer: nu
 export type PlacementAiInput = Omit<PlacementPromptInput, "topics"> & {
   topics: { title: string; details: string[] }[];
 };
-export type PlacementDeps = DraftDeps & {
-  placements: PlacementStore;
-  now: () => string;
-  /** A number in [0, 1). */
-  random: () => number;
-  writePlacement: (input: PlacementAiInput) => Promise<StructuredResult<Question[]>>;
-  leetcodeStats: (username: string) => Promise<LeetcodeStats | null>;
-  recentAccepted: (username: string) => Promise<AcceptedSubmission[]>;
-};
+export type PlacementDeps = DraftDeps &
+  AiCallDeps & {
+    placements: PlacementStore;
+    now: () => string;
+    /** A number in [0, 1). */
+    random: () => number;
+    writePlacement: (input: PlacementAiInput) => Promise<StructuredResult<Question[]>>;
+    leetcodeStats: (username: string) => Promise<LeetcodeStats | null>;
+    recentAccepted: (username: string) => Promise<AcceptedSubmission[]>;
+  };
 
 const SubmitBody = z.union([
   z.strictObject({
@@ -175,6 +177,9 @@ export function placementRoutes(deps: PlacementDeps) {
         if (publicTest(current) !== null) return view(c);
         await deps.placements.discardUnfinished(userId, current.id);
       }
+      // The LeetCode test is picked from a list, without AI.
+      if (testKind(c.get("playbook")) === "quiz" && !(await mayCallAi(deps, userId)))
+        return c.json({ error: "AI_LIMIT" }, 429);
       let test: Awaited<ReturnType<typeof newTest>>;
       try {
         test = await newTest(c, sources);

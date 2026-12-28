@@ -26,7 +26,7 @@ const POLICIES: Record<Locale, Policy> = {
       {
         title: "Lưu trên server",
         items: [
-          "Tài khoản: địa chỉ email, múi giờ, ngôn ngữ, xác nhận đủ 18 tuổi. Đăng nhập bằng GitHub hoặc Google thì có thêm tên, username, ảnh đại diện và mã tài khoản mà họ gửi sang. Mỗi phiên đăng nhập có kèm địa chỉ IP và loại trình duyệt.",
+          "Tài khoản: địa chỉ email, múi giờ, ngôn ngữ, xác nhận đủ 18 tuổi, số lần gọi AI trong ngày. Đăng nhập bằng GitHub hoặc Google thì có thêm tên, username, ảnh đại diện và mã tài khoản mà họ gửi sang. Mỗi phiên đăng nhập có kèm địa chỉ IP và loại trình duyệt.",
           "Hợp đồng: mục tiêu, khung giờ làm, giờ không được đụng tới, danh sách site chặn và site cho phép, các lần sửa, ngày nghỉ, ngày ốm, lần đổi múi giờ, lần tự khóa và mở khẩn cấp.",
           "Việc đã làm: bài kiểm tra đầu vào và trình độ, task, bài nộp (chữ và ảnh), nội dung các commit dùng làm bằng chứng, câu trả lời quiz, kết quả chấm, khiếu nại, thời gian làm, nợ, vi phạm, hồ sơ kỷ luật, báo cáo tuần.",
           "Nguồn học: username LeetCode và GitHub, repo dùng để nộp bài, file PDF đã tải lên và dàn ý của nó, lộ trình.",
@@ -77,7 +77,7 @@ const POLICIES: Record<Locale, Policy> = {
       {
         title: "Stored on the server",
         items: [
-          "Account: email address, time zone, language, the confirmation of being 18 or older. Signing in with GitHub or Google adds the name, username, picture and account id that they send. Each sign-in session comes with the IP address and the kind of browser.",
+          "Account: email address, time zone, language, the confirmation of being 18 or older, the number of AI calls on the current day. Signing in with GitHub or Google adds the name, username, picture and account id that they send. Each sign-in session comes with the IP address and the kind of browser.",
           "Contract: the goal, working hours, hours that must stay free, the blocklist and the allowlist, changes to them, rest days, sick days, changes of the time zone, lockdowns and emergency unlocks.",
           "Work: the placement test and the level, tasks, submissions (text and photos), the content of commits used as proof, quiz answers, grades, appeals, working times, debts, violations, the discipline record, weekly reports.",
           "Sources: the LeetCode and GitHub usernames, the repository used to hand in work, uploaded PDF files and their outline, the roadmap.",

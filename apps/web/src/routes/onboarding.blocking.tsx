@@ -4,14 +4,14 @@ import { useServices } from "../app/services";
 import { useAuth } from "../auth/AuthProvider";
 import { withoutDraft } from "../auth/routing";
 import { useI18n } from "../i18n/I18nProvider";
-import { ApiError } from "../lib/api";
+import { isDecision } from "../lib/api";
 import { connectExtension } from "../lib/extension";
 import { BlockingPage } from "../pages/BlockingPage";
 import { ErrorScreen } from "../pages/ErrorScreen";
 import { pageOpen, stepPath } from "../pages/sourcesView";
 
 function Blocking() {
-  const { api, extension } = useServices();
+  const { api, config, extension } = useServices();
   const { me, refreshMe, signOut, session } = useAuth();
   const { t } = useI18n();
   const queryClient = useQueryClient();
@@ -22,8 +22,7 @@ function Blocking() {
     queryKey: key,
     queryFn: () => api.getBlocking(),
     enabled: ready,
-    // A refusal (4xx) does not change by asking again.
-    retry: (count, error) => !(error instanceof ApiError) && count < 3,
+    retry: (count, error) => !isDecision(error) && count < 3,
   });
 
   if (!draft) return <Navigate to={withoutDraft(me)} replace />;
@@ -43,6 +42,7 @@ function Blocking() {
   return (
     <BlockingPage
       view={view}
+      extensionUrl={config.extensionUrl}
       onSave={async (input) => {
         try {
           const next = await api.saveBlocking(input);

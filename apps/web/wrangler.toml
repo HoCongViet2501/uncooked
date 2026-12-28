@@ -1,0 +1,9 @@
+# The web app as static files: free, and requests to it do not count (docs/deploy.md).
+name = "uncooked-web"
+compatibility_date = "2026-12-01"
+
+[assets]
+# Written by `pnpm --filter web build:release` only, with the security headers in `_headers`.
+directory = "./dist-release"
+# /exit and /privacy are opened by their address.
+not_found_handling = "single-page-application"

@@ -36,6 +36,7 @@ begin
   insert into public.discipline_records (user_id, kind, at) values (u, 'bankruptcy', now());
   insert into public.devices (user_id, uninstall_token_hash) values (u, x);
   insert into public.usage_daily (user_id, date) values (u, '2026-12-07');
+  insert into public.ai_calls (user_id, day, calls) values (u, '2026-12-07', 1);
   insert into public.notifications (user_id, contract_id, kind, channel) values (u, c, 'WEEKLY_REPORT', 'email');
   insert into public.weekly_reports (user_id, week_start, stats) values (u, '2026-12-07', '{}');
   insert into public.connections (user_id, provider, external_username) values (u, 'leetcode', x);
