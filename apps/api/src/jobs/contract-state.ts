@@ -12,7 +12,7 @@ import {
 import { z } from "zod";
 
 /** Postgres writes "+00:00" inside jsonb; core and the clients use "Z". */
-const instant = z.string().transform((s, ctx) => {
+export const instant = z.string().transform((s, ctx) => {
   const at = new Date(s);
   if (!Number.isNaN(at.getTime())) return at.toISOString();
   ctx.addIssue({ code: "custom", message: "not an instant" });
@@ -21,7 +21,7 @@ const instant = z.string().transform((s, ctx) => {
 const localTime = z.string().regex(/^\d\d:\d\d$/) as unknown as z.ZodType<ScheduleWindow["start"]>;
 const weekday = z.number().int().min(1).max(7) as unknown as z.ZodType<Weekday>;
 
-const Day = z.object({
+export const Day = z.object({
   date: z.string(),
   tz: z.string(),
   startsAt: instant,
@@ -45,7 +45,7 @@ const Day = z.object({
   streakAfter: z.number().int().nullable(),
 });
 
-const Contract = z.object({
+export const Contract = z.object({
   contractId: z.string(),
   userId: z.string(),
   revision: z.number().int(),
@@ -95,7 +95,7 @@ const Contract = z.object({
   ),
 });
 
-const RestDays = z.array(
+export const RestDays = z.array(
   z.object({
     id: z.string(),
     date: z.string(),
@@ -106,46 +106,57 @@ const RestDays = z.array(
 );
 const TaskStatus = z.enum(["scheduled", "active", "submitted", "passed", "failed", "cancelled"]);
 
+export const TaskRow = z.object({
+  id: z.string(),
+  date: z.string(),
+  status: TaskStatus,
+  isDebt: z.boolean(),
+  debtSince: z.string().nullable(),
+  originTaskId: z.string().nullable(),
+  cancelReason: z.enum(["sick", "bankrupt", "appeal"]).nullable(),
+  attempts: z.number().int(),
+  createdAt: instant,
+  passedAt: instant.nullable(),
+  allowedDomains: z.array(z.string()),
+  timeboxMin: z.number().int(),
+  quizVersion: z.number().int(),
+  submissions: z.array(
+    z.object({
+      attemptNo: z.number().int(),
+      submittedAt: instant,
+      verdict: z.enum(["pass", "fail"]).nullable(),
+      verdictAt: instant.nullable(),
+      verifier: z.string().nullable(),
+    }),
+  ),
+});
+export const Sessions = z.array(
+  z.object({
+    id: z.string(),
+    taskId: z.string(),
+    startedAt: instant,
+    endedAt: instant.nullable(),
+    violationCount: z.number().int(),
+    overtimeAt: instant.nullable(),
+  }),
+);
+export const Appeals = z.array(
+  z.object({
+    id: z.string(),
+    taskId: z.string(),
+    attemptNo: z.number().int(),
+    requestedAt: instant,
+    result: z.enum(["won", "lost"]).nullable(),
+    resolvedAt: instant.nullable(),
+  }),
+);
+
 const Settlement = Contract.extend({
   streak: z.object({ current: z.number().int(), best: z.number().int() }),
   day: Day,
   restDays: RestDays,
-  tasks: z.array(
-    z.object({
-      id: z.string(),
-      date: z.string(),
-      status: TaskStatus,
-      isDebt: z.boolean(),
-      debtSince: z.string().nullable(),
-      originTaskId: z.string().nullable(),
-      cancelReason: z.enum(["sick", "bankrupt", "appeal"]).nullable(),
-      attempts: z.number().int(),
-      createdAt: instant,
-      passedAt: instant.nullable(),
-      allowedDomains: z.array(z.string()),
-      timeboxMin: z.number().int(),
-      quizVersion: z.number().int(),
-      submissions: z.array(
-        z.object({
-          attemptNo: z.number().int(),
-          submittedAt: instant,
-          verdict: z.enum(["pass", "fail"]).nullable(),
-          verdictAt: instant.nullable(),
-          verifier: z.string().nullable(),
-        }),
-      ),
-    }),
-  ),
-  sessions: z.array(
-    z.object({
-      id: z.string(),
-      taskId: z.string(),
-      startedAt: instant,
-      endedAt: instant.nullable(),
-      violationCount: z.number().int(),
-      overtimeAt: instant.nullable(),
-    }),
-  ),
+  tasks: z.array(TaskRow),
+  sessions: Sessions,
   unlocks: z.array(
     z.object({
       id: z.string(),
@@ -156,20 +167,11 @@ const Settlement = Contract.extend({
       expiresAt: instant.nullable(),
     }),
   ),
-  appeals: z.array(
-    z.object({
-      id: z.string(),
-      taskId: z.string(),
-      attemptNo: z.number().int(),
-      requestedAt: instant,
-      result: z.enum(["won", "lost"]).nullable(),
-      resolvedAt: instant.nullable(),
-    }),
-  ),
+  appeals: Appeals,
 });
 
 /** The signed terms with their changes, as core reads them (CHG-11, TZ-01). */
-function contractSetup(c: z.output<typeof Contract>): Omit<ContractSetup, "restDays"> {
+export function contractSetup(c: z.output<typeof Contract>): Omit<ContractSetup, "restDays"> {
   // Checked when it was signed. A preset may have grown since, and that only blocks more.
   const lists = expandBlocklist({
     presets: [],

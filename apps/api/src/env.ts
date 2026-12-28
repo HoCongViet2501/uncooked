@@ -11,6 +11,8 @@ const Env = z.object({
   // AI keys are optional: a missing key drops that provider from the chain (packages/ai).
   GEMINI_API_KEY: optional(z.string()),
   OPENROUTER_API_KEY: optional(z.string()),
+  /** Optional, without any permission: raises GitHub's limit for reading public commits (VER-02). */
+  GITHUB_TOKEN: optional(z.string()),
   /** Local development only, until the extension exists (M11): pretend it is installed (ONB-16). */
   DEV_FAKE_EXTENSION: optional(z.enum(["true", "false"])),
   // Compared with the Origin header, so keep only scheme://host:port (no trailing slash).

@@ -1,5 +1,11 @@
 // Public API of @repo/verifiers: clients for the outside services that prove work and ownership.
-export { fetchPublicRepo } from "./github";
+export {
+  type Commit,
+  type CommitQuery,
+  fetchCommits,
+  fetchPublicRepo,
+  matchesGlob,
+} from "./github";
 export { ExternalApiError } from "./http";
 export {
   type AcceptedSubmission,

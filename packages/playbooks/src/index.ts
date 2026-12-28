@@ -1,5 +1,5 @@
 // Public API of @repo/playbooks: playbook schema, the MVP playbooks and the registry.
-export { LEETCODE_CORE_TAGS, LEETCODE_EASY_PROBLEMS } from "./leetcode";
+export { LEETCODE_CORE_TAGS, LEETCODE_EASY_PROBLEMS, SOLUTION_EXPLANATION } from "./leetcode";
 export { sourceNeeds } from "./needs";
 export { placementTopics } from "./placement";
 export { devAiOss } from "./playbooks/dev-ai-oss";
@@ -13,7 +13,7 @@ export {
   needsSteps,
   quizWithPlan,
 } from "./pools";
-export { definePlaybook, getPlaybook, latestPlaybook, PLAYBOOKS } from "./registry";
+export { definePlaybook, getPlaybook, getRubric, latestPlaybook, PLAYBOOKS } from "./registry";
 export {
   Hostname,
   isAutomaticVerifier,

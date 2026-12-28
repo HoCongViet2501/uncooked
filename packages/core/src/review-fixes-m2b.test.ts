@@ -4,7 +4,7 @@ import { windowAlerts } from "./alerts";
 import { requestAppeal, resolveAppeal } from "./appeal";
 import { cancelChange, requestChange } from "./contract";
 import { requestSickDay } from "./rest";
-import { combineVerifierResults, startTask } from "./session";
+import { startTask } from "./session";
 import { canSettle, settleDay } from "./settle";
 import { BASE_TERMS, DAILY_SCHEDULE, daysIn, makeDay, makeSettleState, makeTask } from "./testing";
 import { addHours, addMinutes } from "./time";
@@ -208,11 +208,5 @@ describe("appeal boundaries", () => {
     expect(
       resolveAppeal(asked.value.state, { ...r, resolvedAt: addMinutes(T, 15) }, ctx).events,
     ).toEqual([{ type: "APPEAL_RESOLVED", taskId: task.id, won: true }]);
-  });
-});
-
-describe("verifier results", () => {
-  it("ATT-04: an empty verifier list is a programming error", () => {
-    expect(() => combineVerifierResults([])).toThrow();
   });
 });

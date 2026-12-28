@@ -2,10 +2,13 @@ import {
   aliasChapters,
   buildFeasibilityPrompt,
   buildGoalPrompt,
+  buildImageGradePrompt,
   buildOutlinePrompt,
   buildPlacementPrompt,
   buildPlanPrompt,
   buildRoadmapPrompt,
+  buildTaskQuizPrompt,
+  buildTextGradePrompt,
   createModelChain,
   FEASIBILITY_PROMPT_VERSION,
   type FeasibilityPromptInput,
@@ -13,6 +16,8 @@ import {
   type GoalPromptInput,
   generateStructured,
   HoursEstimate,
+  IMAGE_GRADE_PROMPT_VERSION,
+  imageGradeSchema,
   NormalizedGoal,
   nameCandidates,
   OUTLINE_PROMPT_VERSION,
@@ -31,6 +36,11 @@ import {
   roadmapSchema,
   type StructuredRequest,
   sampleTopics,
+  TASK_QUIZ_PROMPT_VERSION,
+  type TaskQuizInput,
+  TEXT_GRADE_PROMPT_VERSION,
+  taskQuizSchema,
+  textGradeSchema,
 } from "@repo/ai";
 import {
   AI_DOCUMENT_BUDGET_MS,
@@ -44,17 +54,22 @@ import type { Env } from "./env";
 /** Lists may contain English terms; half of the fields must carry diacritics. */
 const LIST_VIETNAMESE_SHARE = 0.5;
 
+/** The model that graded first; another one regrades (APL-08). */
+type Regrade = { except?: string };
+
 /** The AI calls of the API, bound to this worker's keys. */
 export function createAi(env: Pick<Env, "GEMINI_API_KEY" | "OPENROUTER_API_KEY">) {
   function call<T>(
     req: Omit<StructuredRequest<T>, "chain" | "mode" | "onResult">,
     mode: AiMode = "interactive",
+    except?: string,
   ) {
     return generateStructured({
       ...req,
       chain: createModelChain(
         { gemini: env.GEMINI_API_KEY, openrouter: env.OPENROUTER_API_KEY },
         mode,
+        except,
       ),
       mode,
       onResult: (info) => console.info("ai", req.promptVersion, info),
@@ -123,6 +138,49 @@ export function createAi(env: Pick<Env, "GEMINI_API_KEY" | "OPENROUTER_API_KEY">
         candidateId: original.get(t.candidateId) ?? t.candidateId,
       }));
       return { ...result, value: { tasks } };
+    },
+    gradeText: ({ except, ...input }: Parameters<typeof buildTextGradePrompt>[0] & Regrade) =>
+      call(
+        {
+          ...buildTextGradePrompt(input),
+          schema: textGradeSchema(input.criteria),
+          locale: input.locale,
+          promptVersion: TEXT_GRADE_PROMPT_VERSION,
+        },
+        "interactive",
+        except,
+      ),
+    gradeImage: ({
+      except,
+      image,
+      ...input
+    }: Parameters<typeof buildImageGradePrompt>[0] &
+      Regrade & { image: { data: Uint8Array; mediaType: string } }) =>
+      call(
+        {
+          ...buildImageGradePrompt(input),
+          images: [image],
+          schema: imageGradeSchema(input.criteria),
+          locale: input.locale,
+          languageFields: (grade) => grade.feedback,
+          promptVersion: IMAGE_GRADE_PROMPT_VERSION,
+          timeoutMs: AI_DOCUMENT_TIMEOUT_MS,
+          budgetMs: AI_DOCUMENT_BUDGET_MS,
+        },
+        "interactive",
+        except,
+      ),
+    /** VER-07: the quiz of one attempt, with its answers. */
+    writeTaskQuiz: async (input: TaskQuizInput) => {
+      const result = await call({
+        ...buildTaskQuizPrompt(input),
+        schema: taskQuizSchema(input.count),
+        locale: input.locale,
+        languageFields: (quiz) => quiz.questions.map((q) => q.question),
+        vietnameseShare: LIST_VIETNAMESE_SHARE,
+        promptVersion: TASK_QUIZ_PROMPT_VERSION,
+      });
+      return { ...result, value: result.value.questions };
     },
     /** Questions with the title of their topic instead of the model's short id. */
     writePlacement: async (

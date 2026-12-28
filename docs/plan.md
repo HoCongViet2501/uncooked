@@ -405,7 +405,7 @@ Mỗi user mỗi ngày dùng khoảng: 1 lượt soạn kế hoạch, cộng k l
 | Verifier | Cách hoạt động | Chống gian lận |
 |---|---|---|
 | `leetcode_ac` | Gọi GraphQL `recentAcSubmissionList` (tối đa 20 bài AC gần nhất, public), khớp `titleSlug` và kiểm tra `timestamp` nằm trong khoảng từ `started_at` đến lúc nộp | Bắt buộc quiz sau đó (hướng giải, độ phức tạp, vì sao chọn cấu trúc dữ liệu đó). Xác minh chủ tài khoản |
-| `github_commit` | GitHub REST: lấy commits với `author` và `since` trên repo đã chọn, có thể lọc thêm theo path | OAuth GitHub đảm bảo đúng chính chủ. Đặt ngưỡng số dòng thay đổi tối thiểu. AI đọc diff để kiểm tra nội dung có khớp task không |
+| `github_commit` | GitHub REST: lấy commits với `author` và `since` trên repo đã chọn, có thể lọc thêm theo path | OAuth GitHub đảm bảo đúng chính chủ. Đặt ngưỡng số dòng thay đổi tối thiểu. Quiz soạn từ chính diff và chủ đề của task (`VER-07`) |
 | `quiz` | 2–5 câu trắc nghiệm, sinh riêng cho từng task | Giới hạn 45 giây/câu, không được quay lại câu trước, xáo thứ tự đáp án |
 | `ai_text` | Viết trong editor của app, AI chấm theo rubric | Editor ghi nhận thao tác dán: dán quá ngưỡng thì bài không hợp lệ. Có quiz vấn đáp về chính bài viết |
 | `ai_image` | Chụp trực tiếp bằng camera trong web app, AI vision chấm theo rubric | **Mã phiên 4 ký tự** phải viết tay lên giấy và xuất hiện trong ảnh. Ưu tiên chụp trực tiếp thay vì chọn file (chỉ ở mức best effort) |
@@ -642,7 +642,8 @@ Mọi bảng chứa dữ liệu user đều có cột `user_id`, kể cả bản
 | POST | `/onboarding/feasibility` | Kiểm tra tính khả thi |
 | POST | `/contracts` · PATCH `/contracts/:id` · POST `/contracts/:id/terminate` | Ký, sửa (theo cooldown), kết thúc |
 | GET | `/me/state` | Snapshot trạng thái cho extension: nợ, quota, khung giờ, ngân sách, khóa, task hôm nay |
-| POST | `/tasks/:id/start` · `/submit` · `/quiz` · `/appeal` | Phiên làm và nghiệm thu |
+| GET | `/tasks/:id` | Trạng thái một task: phiên, lần nộp, quiz |
+| POST | `/tasks/:id/start` · `/upload` · `/submit` · `/grade` · `/quiz` · `/appeal` | Phiên làm và nghiệm thu. `/upload` cấp signed URL cho ảnh; `/grade` chấm phần còn chờ; `/quiz` lấy câu đang mở hoặc trả lời |
 | POST | `/unlock/emergency` · `/unlock/emergency/confirm` | Mở khẩn cấp |
 | POST | `/lockdowns` | Phiên nhốt |
 | POST | `/rest-days` | Xin ngày nghỉ |
@@ -655,6 +656,7 @@ Mọi bảng chứa dữ liệu user đều có cột `user_id`, kể cả bản
 |---|---|---|
 | `refresh-pools` | Hằng ngày | Cache bài LeetCode, model/repo trending (dùng chung) |
 | `rollover-day` | Mỗi 5 phút | State machine trên `day_plans`. Với user đã qua 00:00: quyết toán ngày cũ khi không còn bài hoặc khiếu nại đang chấm, hoặc đã quá 15 phút; rồi tạo snapshot ngày mới và gọi LLM khi đến `plan_after` (rải trong 30 phút) |
+| `grade-sweep` | Mỗi 5 phút, lệch 2 phút | Chấm nốt bài và khiếu nại còn chờ, đóng quiz hết giờ, bỏ qua verifier không chạy được (`VER-08`) |
 | `plan-guard` | Mỗi 5 phút | Khung giờ sắp bắt đầu mà ngày chưa có kế hoạch: sinh task mẫu |
 | `apply-changes` | Mỗi giờ | Ghi vào DB các thay đổi đã đến hạn và chạy lại kiểm tra khả thi. Core đã tự tính hợp đồng có hiệu lực, nên job chạy trễ không ảnh hưởng luật |
 | `heartbeat-watchdog` | Mỗi giờ | Ghi vi phạm cho khoảng mất heartbeat đang diễn ra (khoảng đã kết thúc được ghi lúc nhận heartbeat); mất ≥ 72 giờ thì gửi last warning |

@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { SOLUTION_EXPLANATION } from "./leetcode";
 import { sourceNeeds } from "./needs";
 import { devAiOss } from "./playbooks/dev-ai-oss";
 import { devLeetcode } from "./playbooks/dev-leetcode";
 import { studentExam } from "./playbooks/student-exam";
-import { definePlaybook, getPlaybook, latestPlaybook, PLAYBOOKS } from "./registry";
-import { isAutomaticVerifier, Playbook, type PlaybookInput } from "./schema";
+import { definePlaybook, getPlaybook, getRubric, latestPlaybook, PLAYBOOKS } from "./registry";
+import { isAutomaticVerifier, Playbook, type PlaybookInput, Rubric } from "./schema";
 
 const PHASE_2 = ["codeforces_ac", "ai_audio"];
 
@@ -90,5 +91,14 @@ describe("sourceNeeds", () => {
       materials: false,
     });
     expect(sourceNeeds(studentExam)).toEqual({ connections: [], repo: false, materials: true });
+  });
+});
+
+describe("rubrics", () => {
+  it("VER-05: a rubric id means the same everywhere, and every id can be found", () => {
+    const all = PLAYBOOKS.flatMap((p) => p.rubrics);
+    for (const rubric of all) expect(getRubric(rubric.id)).toEqual(rubric);
+    const { method, rubric } = SOLUTION_EXPLANATION;
+    expect(getRubric(method.rubricId)).toEqual(Rubric.parse(rubric)); // VER-10
   });
 });

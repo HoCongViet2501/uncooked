@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { applyVerdict } from "./debt";
 import { blockPolicy, isDomainBlocked } from "./enforcement";
+import { decideSubmission } from "./grading";
 import {
-  combineVerifierResults,
   openSession,
   recordOffTask,
   sessionAllowedDomains,
@@ -11,7 +11,7 @@ import {
   submitTask,
   type WorkState,
 } from "./session";
-import { daysIn, makeTask } from "./testing";
+import { daysIn, makeTask, submitted } from "./testing";
 import { addMinutes } from "./time";
 import type { Appeal, LedgerEntry, Session, Task } from "./types";
 
@@ -240,17 +240,33 @@ describe("attempts", () => {
   });
 
   it("ATT-04: an accepted solution with a failed quiz is a failed attempt", () => {
-    expect(
-      combineVerifierResults([
-        { verifier: "leetcode_ac", verdict: "pass" },
-        { verifier: "quiz", verdict: "fail" },
-      ]),
-    ).toEqual({ verdict: "fail", verifier: "quiz" });
-    expect(
-      combineVerifierResults([
-        { verifier: "leetcode_ac", verdict: "pass" },
-        { verifier: "quiz", verdict: "pass" },
-      ]),
-    ).toEqual({ verdict: "pass", verifier: null });
+    const verifiers = ["leetcode_ac", "quiz"];
+    expect(decideSubmission(verifiers, { leetcode_ac: "pass", quiz: "fail" })).toEqual({
+      verdict: "fail",
+      verifier: "quiz",
+    });
+    expect(decideSubmission(verifiers, { leetcode_ac: "pass", quiz: "pass" })).toEqual({
+      verdict: "pass",
+      verifier: null,
+    });
   });
+});
+
+it("VER-13: after 30 submissions in 24 hours nothing new starts", () => {
+  const old = (minutesAgo: number, n: number) =>
+    Array.from({ length: n }, () => submitted(addMinutes(AT, -minutesAgo), { status: "passed" }));
+  const next = makeTask();
+  const start = (tasks: Task[]) => startTask(work([...tasks, next]), next.id ?? "", AT);
+  expect(start([...old(60, 29), ...old(24 * 60, 5)]).ok).toBe(true);
+  expect(start(old(60, 30))).toEqual({ ok: false, code: "ATTEMPT_LIMIT" });
+  // The session that is already open goes on.
+  const open = makeTask({ status: "active" });
+  const session = {
+    taskId: open.id ?? "",
+    startedAt: AT,
+    endedAt: null,
+    violationCount: 0,
+    overtimeAt: null,
+  };
+  expect(startTask(work([...old(60, 30), open], [session]), open.id ?? "", AT).ok).toBe(true);
 });

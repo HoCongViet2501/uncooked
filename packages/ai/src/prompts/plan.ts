@@ -3,7 +3,7 @@ import { z } from "zod";
 import { data, LANGUAGE, LANGUAGE_REMINDER } from "./shared";
 
 export const PLAN_PROMPT_VERSION = "day-plan@2";
-const OPTIONS = 4;
+export const OPTIONS = 4;
 
 export type PlanQuizItem = { question: string; options: string[]; answer: number };
 export type PlannedTask = {
@@ -37,7 +37,7 @@ export type PlanRules = {
  * A scheme, "www.", or a host with a common ending. File paths and names such as
  * "llama.cpp/examples", "README.md", "ASP.NET" and "Socket.io" pass.
  */
-const LINK =
+export const LINK =
   /(?:[a-z][a-z0-9+.-]*:\/\/|\bwww\.|\b[a-z0-9-]+\.(?:com|org|vn|xyz|info|site|online|top)\b|\b[a-z0-9-]+\.(?:net|io|dev|co|ai|app|me|ru|cn|tech)\/)/i;
 
 const text = (max: number) =>
@@ -50,7 +50,8 @@ const text = (max: number) =>
 const distinct = (values: string[]) =>
   new Set(values.map((v) => v.trim().toLowerCase())).size === values.length;
 
-const Quiz = z
+/** Multiple-choice questions with their answers; the number of them is up to the caller. */
+export const Quiz = z
   .array(
     z.object({
       question: text(400),

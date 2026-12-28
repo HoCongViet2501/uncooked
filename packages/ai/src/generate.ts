@@ -24,10 +24,20 @@ export type ChainModel = {
 
 export type Attempt = {
   model: string;
-  reason: "unavailable" | "rate_limit" | "invalid_output" | "language" | "timeout" | "error";
+  reason:
+    | "unavailable"
+    | "rate_limit"
+    | "invalid_output"
+    | "language"
+    | "timeout"
+    /** A filter stopped the model because of the content. */
+    | "filtered"
+    | "error";
   /** HTTP status behind an "error", e.g. 400 for a refused schema. */
   status?: number;
 };
+
+const HTTP_BAD_REQUEST = 400;
 
 /** Every model failed; callers decide the fallback (an error for onboarding, a template task in M8). */
 export class AiUnavailableError extends Error {
@@ -36,6 +46,19 @@ export class AiUnavailableError extends Error {
       `All AI models failed: ${attempts.map((a) => `${a.model}:${a.reason}`).join(", ") || "none configured"}`,
     );
   }
+
+  /**
+   * Whether the models refused what they were given instead of being out of reach (VER-08):
+   * "content" for a filter; "request" for HTTP 400, which a broken photo causes, but a wrong key
+   * too. Null if one of them could read it, however bad its answer was. A model that was busy,
+   * down or too slow says nothing about the content.
+   */
+  get refusal(): "content" | "request" | null {
+    if (this.attempts.some((a) => a.reason === "invalid_output" || a.reason === "language"))
+      return null;
+    if (this.attempts.some((a) => a.status === HTTP_BAD_REQUEST)) return "request";
+    return this.attempts.some((a) => a.reason === "filtered") ? "content" : null;
+  }
 }
 
 export type StructuredRequest<T> = {
@@ -43,6 +66,8 @@ export type StructuredRequest<T> = {
   schema: z.ZodType<T>;
   system: string;
   prompt: string;
+  /** Photos that belong to the prompt. */
+  images?: { data: Uint8Array; mediaType: string }[];
   /** Output language; Vietnamese output must carry diacritics (S3 found Flash-Lite dropping them). */
   locale: Locale;
   /** Share of text fields that must carry diacritics when locale is "vi" (default: all). */
@@ -94,6 +119,16 @@ export function looksVietnamese(value: unknown, minShare = 1): boolean {
   return marked.length >= judged.length * minShare;
 }
 
+const CHUNK = 0x8000;
+
+/** Encoded here, or the SDK would do it again for every model it tries. */
+function base64(data: Uint8Array): string {
+  let binary = "";
+  for (let i = 0; i < data.length; i += CHUNK)
+    binary += String.fromCharCode(...data.subarray(i, i + CHUNK));
+  return btoa(binary);
+}
+
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 function failureReason(error: unknown, aborted: boolean): Attempt["reason"] {
@@ -117,6 +152,12 @@ export async function generateStructured<T>(
   const attempts: Attempt[] = [];
   // Not validated by the SDK: safeParse below checks the answer against the full schema.
   const output = Output.object({ schema: jsonSchema<unknown>(wireSchema(req.schema)) });
+  const images = (req.images ?? []).map(({ data, mediaType }) => ({
+    type: "file" as const,
+    data: base64(data),
+    mediaType,
+  }));
+  const content = [{ type: "text" as const, text: req.prompt }, ...images];
   const sleep = req.sleep ?? defaultSleep;
   const interactive = req.mode === "interactive";
   const timeoutMs = req.timeoutMs ?? (interactive ? AI_INTERACTIVE_TIMEOUT_MS : AI_CALL_TIMEOUT_MS);
@@ -137,16 +178,18 @@ export async function generateStructured<T>(
       const controller = new AbortController();
       const limit = deadline === undefined ? callMs : Math.min(callMs, deadline - Date.now());
       const timer = setTimeout(() => controller.abort(), Math.max(0, limit));
+      let filtered = false;
       try {
         const result = await generateText({
           model: entry.model,
           system: req.system,
-          prompt: req.prompt,
+          messages: [{ role: "user", content }],
           output,
           maxRetries: 0,
           abortSignal: controller.signal,
           providerOptions: entry.providerOptions,
         });
+        filtered = result.finishReason === "content-filter";
         const parsed = req.schema.safeParse(result.output);
         if (
           parsed.success &&
@@ -159,7 +202,7 @@ export async function generateStructured<T>(
         attempts.push({ model: entry.id, reason: parsed.success ? "language" : "invalid_output" });
         again = leftOutput-- > 0;
       } catch (error) {
-        const reason = failureReason(error, controller.signal.aborted);
+        const reason = filtered ? "filtered" : failureReason(error, controller.signal.aborted);
         const status = APICallError.isInstance(error) ? error.statusCode : undefined;
         attempts.push({
           model: entry.id,
