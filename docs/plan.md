@@ -389,7 +389,7 @@ Thứ tự model nằm trong `AI_CHAINS` (`packages/config`), có hai chuỗi:
 
 ### Ước tính quota LLM
 
-Mỗi user mỗi ngày dùng khoảng: 1 lượt soạn kế hoạch, cộng k lượt chấm (k là số task cần AI chấm), cộng phần nhỏ cho báo cáo tuần. Với 2 task/ngày thì tối đa khoảng 3 lượt/user/ngày. Lấy con số này đối chiếu với giới hạn request/ngày hiển thị trong AI Studio để biết free tier gánh được bao nhiêu user.
+Mỗi user mỗi ngày dùng khoảng: 1 lượt soạn kế hoạch, cộng k lượt chấm (k là số task cần AI chấm). Báo cáo tuần không dùng AI. Với 2 task/ngày thì tối đa khoảng 3 lượt/user/ngày. Lấy con số này đối chiếu với giới hạn request/ngày hiển thị trong AI Studio để biết free tier gánh được bao nhiêu user.
 
 ### Prompt (cấu trúc)
 
@@ -557,7 +557,7 @@ flowchart LR
 | Database, auth, file | Supabase: Postgres, RLS, Auth (email, GitHub, Google), Storage | Free: 500 MB DB, 1 GB storage, 50.000 MAU. Project bị tạm dừng nếu ít hoạt động trong một tuần, nhưng app dùng hằng ngày thì không sao |
 | AI | Gemini API (free tier), structured output qua Vercel AI SDK với Zod; OpenRouter `:free` làm dự phòng | Quota Gemini tính theo project, xem trong AI Studio. OpenRouter `:free`: 20 request/phút, 50 request/ngày (1.000/ngày sau khi mua 10 USD credit) |
 | AI trên máy | Chrome built-in AI (Gemini Nano) | Phân loại tab mà không gửi lịch sử duyệt web đi |
-| Email | Một dịch vụ có free tier (ví dụ Resend) | Chỉ dùng cho last warning khi mất heartbeat và báo cáo tuần (tùy chọn) |
+| Email | Một dịch vụ có free tier (ví dụ Resend) | Chỉ dùng cho last warning khi mất heartbeat |
 | Dữ liệu ngoài | `leetcode-query`, GitHub REST, Hugging Face Hub API | |
 | Test, CI | Vitest, Playwright, GitHub Actions | `packages/core` phải có độ phủ test cao |
 | Theo dõi | Sentry, PostHog (free tier) | |
@@ -663,7 +663,7 @@ Mọi bảng chứa dữ liệu user đều có cột `user_id`, kể cả bản
 | `plan-guard` | Mỗi 5 phút | Khung giờ sắp bắt đầu mà ngày chưa có kế hoạch: sinh task mẫu |
 | `apply-changes` | Mỗi giờ | Ghi vào DB các thay đổi đã đến hạn và chạy lại kiểm tra khả thi. Core đã tự tính hợp đồng có hiệu lực, nên job chạy trễ không ảnh hưởng luật |
 | `heartbeat-watchdog` | Mỗi giờ | Ghi vi phạm cho khoảng mất heartbeat đang diễn ra (khoảng đã kết thúc được ghi lúc nhận heartbeat); mất ≥ 72 giờ thì gửi last warning |
-| `weekly-report` | Mỗi giờ (chủ nhật) | Báo cáo tuần và dự báo |
+| `weekly-report` | Mỗi giờ | Báo cáo tuần và dự báo, sau khi Chủ nhật được quyết toán |
 
 Các job nằm chung một Worker. Mỗi biểu thức cron (5 phút, mỗi giờ, hằng ngày) là một trigger, và handler phân nhánh theo `event.cron`. Mỗi lần chạy xử lý một lô nhỏ để nằm trong giới hạn CPU và subrequest của gói free.
 
@@ -671,9 +671,10 @@ Các job nằm chung một Worker. Mỗi biểu thức cron (5 phút, mỗi gi�
 
 ## 19. Báo cáo và dự báo
 
-- **Tốc độ:** số task đạt mỗi tuần, tính trung bình động 2 tuần.
-- **Tiến độ:** số mục tiêu tuần đã hoàn thành so với lộ trình.
-- **Dự báo:** ngày dự kiến đạt = hôm nay + (khối lượng còn lại / tốc độ). Đem so với deadline để biết sớm hay trễ bao nhiêu.
+- Chi tiết ở `docs/rules-spec.md` §27 (`REP-*`).
+- **Tốc độ:** số giờ đã làm mỗi ngày, tính trên 14 ngày gần nhất (đổi ở M14b, trước đây tính theo số task).
+- **Tiến độ so với lộ trình:** chưa có trong báo cáo (decisions 27/12/2026).
+- **Dự báo:** ngày dự kiến đạt = Chủ nhật của tuần đó + (số giờ còn lại / tốc độ). Đem so với deadline để biết sớm hay trễ bao nhiêu.
 - **Gương thời gian:** phút trên site giải trí, quy ra số task theo thời lượng trung bình của playbook. Ví dụ: *9 giờ = 18 task*.
 - **Hồ sơ kỷ luật:** hiển thị trên dashboard, user không xóa được.
 

@@ -2,6 +2,21 @@
 
 Short log of decisions: date, decision, reason. Newest first.
 
+## 2026-12-27 — M14b weekly report (provisional, taken during the overnight run)
+
+| Decision | Reason |
+|---|---|
+| The report is made in the first hourly run after Sunday was settled, not on Sunday evening | Until midnight tasks can still pass, and debts are only known after settling |
+| Speed is counted in hours of worked windows, not in tasks (plan §19 says tasks) | The estimate of the goal is in hours, and `JOB-02` already measures progress that way. Tasks differ in length |
+| The forecast uses the middle of the estimate | One date is wanted. It is the same middle that decides between "enough" and "tight" (`FEAS`) |
+| Without speed the report says "at this speed never" and gives no date | A date years away looks precise and is not |
+| Leisure time is what the extension counts for the daily budget; `usage_daily.distraction_minutes` stays unused | Only one measure exists. It counts blocked sites, not all browsing |
+| Only numbers are stored, not the sentence | The text follows the language the user picks later |
+| Progress against the roadmap (plan §19) is not in the report | Nothing records that a week of the roadmap is finished, and guessing it from task titles would be made up |
+| A task that replaced a failed one counts for the day the first one was given, in the report and in `JOB-02` | It is the same piece of work, and a debt that is paid late counts that way too. Counted on its own date, it could stand in for a task of that day that is still open |
+| No report by email | Plan §16 calls it optional. The free quota belongs to the last warning, and a weekly mail would need a way to turn it off |
+| The report needs an active contract to be opened | Only the record stays open without one (`OUT-06`) |
+
 ## 2026-12-27 — M14a exits and email (provisional, taken during the overnight run)
 
 | Decision | Reason |

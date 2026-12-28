@@ -38,6 +38,11 @@ function AppLayout() {
               {t("nav.today")}
             </Link>
           )}
+          {active && (
+            <Link to="/app/report" className={NAV} activeProps={ACTIVE}>
+              {t("nav.report")}
+            </Link>
+          )}
           <Link to="/app/record" className={NAV} activeProps={ACTIVE}>
             {t("nav.record")}
           </Link>

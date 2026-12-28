@@ -40,6 +40,11 @@ export function weekdayOf(date: LocalDate): Weekday {
   return fromDate(date, "utc").weekday as Weekday;
 }
 
+/** ISO week: from Monday to Sunday. */
+export function weekNumber(date: LocalDate): number {
+  return fromDate(date, "utc").weekNumber;
+}
+
 export function addDays(date: LocalDate, n: number): LocalDate {
   return fromDate(date, "utc").plus({ days: n }).toISODate() as LocalDate;
 }

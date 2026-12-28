@@ -326,6 +326,7 @@ export const en: Record<UiKey, string> = {
   "onboarding.sign.error.UNKNOWN": "Something went wrong. Try again.",
 
   "nav.today": "Today",
+  "nav.report": "Weekly report",
   "nav.record": "Debt and record",
   "board.title": "Today, {date}",
   "board.done": "Cooked {done}/{quota}",
@@ -476,6 +477,10 @@ export const en: Record<UiKey, string> = {
   "task.error.NO_CONTRACT": "There is no active contract.",
   "task.error.TRY_AGAIN": "Something changed at the same time. Try again.",
   "task.error.UNKNOWN": "Something went wrong. Try again.",
+  "report.title": "Weekly report",
+  "report.none": "No report yet. The first one comes when the first Sunday is over.",
+  "report.limit": "The latest {count} weeks.",
+
   "record.title": "Debt and record",
   "record.streak": "Streak",
   "record.streakValue": "In days: {current}. Longest: {best}.",

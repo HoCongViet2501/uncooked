@@ -1,9 +1,10 @@
-import { EMAIL, RULES } from "@repo/config";
+import { EMAIL, REPORT, RULES } from "@repo/config";
 import { createClient } from "@supabase/supabase-js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { supabaseExitStore } from "./contract/exit-store";
 import worker from "./index";
 import { supabaseOutboxStore } from "./jobs/outbox-store";
+import { supabaseReportStore } from "./jobs/report-store";
 
 const NOW = "2026-12-10T13:07:00.000Z";
 let calls: { rpc: string; args: unknown }[] = [];
@@ -70,6 +71,15 @@ describe("what the database is asked", () => {
     ]);
   });
 
+  it("REP-01, REP-07: the weeks that ended, and the reports in one call", async () => {
+    expect(await supabaseReportStore(db([]), () => {}).weekEnds(NOW)).toEqual([]);
+    expect(await supabaseReportStore(db(1), () => {}).save([])).toBe(1);
+    expect(calls).toEqual([
+      { rpc: "load_week_ends", args: { p_now: NOW, p_limit: REPORT.BATCH } },
+      { rpc: "save_reports", args: { p_rows: [] } },
+    ]);
+  });
+
   it("OUT-07: the hourly run looks for mail only with an account and a sender", async () => {
     vi.stubGlobal("fetch", vi.fn(record([])));
     vi.spyOn(console, "info").mockImplementation(() => {});
@@ -83,7 +93,7 @@ describe("what the database is asked", () => {
       await worker.scheduled({ cron: "7 * * * *" } as ScheduledController, { ...env, ...more });
       return calls.map((c) => c.rpc);
     };
-    const jobs = ["load_due_changes", "load_silent"];
+    const jobs = ["load_due_changes", "load_silent", "load_week_ends"];
     expect(await run({})).toEqual(jobs);
     expect(await run({ EMAIL_API_KEY: "k" })).toEqual(jobs);
     expect(await run({ EMAIL_FROM: "a@b.example" })).toEqual(jobs);

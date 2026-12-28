@@ -65,6 +65,8 @@ export function boardRoutes({ tasks: { work, now }, board, store }: BoardDeps) {
           },
         });
       })
+      /** REP-08: numbers only; the page has the words. */
+      .get("/reports", async (c) => c.json({ reports: await board.reports(c.get("userId")) }))
       /** BOARD-05. The log and the record are of the user, not of one contract. */
       .get("/record", async (c) => {
         const userId = c.get("userId");

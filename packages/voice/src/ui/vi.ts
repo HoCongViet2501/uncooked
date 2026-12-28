@@ -310,6 +310,7 @@ export const vi = {
   "onboarding.sign.error.UNKNOWN": "Có lỗi. Thử lại.",
 
   "nav.today": "Hôm nay",
+  "nav.report": "Báo cáo tuần",
   "nav.record": "Nợ và hồ sơ",
   "board.title": "Hôm nay, {date}",
   "board.done": "Chín {done}/{quota}",
@@ -451,6 +452,10 @@ export const vi = {
   "task.error.NO_CONTRACT": "Không còn hợp đồng nào có hiệu lực.",
   "task.error.TRY_AGAIN": "Có thay đổi cùng lúc. Thử lại.",
   "task.error.UNKNOWN": "Có lỗi. Thử lại.",
+  "report.title": "Báo cáo tuần",
+  "report.none": "Chưa có báo cáo. Báo cáo đầu tiên có khi hết Chủ nhật đầu tiên.",
+  "report.limit": "{count} tuần mới nhất.",
+
   "record.title": "Nợ và hồ sơ",
   "record.streak": "Streak",
   "record.streakValue": "{current} ngày. Dài nhất: {best} ngày.",

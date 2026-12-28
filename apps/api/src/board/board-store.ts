@@ -1,7 +1,8 @@
-import { BOARD } from "@repo/config";
-import type { Instant } from "@repo/core";
+import { BOARD, REPORT } from "@repo/config";
+import type { Instant, WeekReport } from "@repo/core";
 import { z } from "zod";
 import { instant } from "../jobs/contract-state";
+import { Report } from "../jobs/report-store";
 import type { ServiceClient } from "../store";
 
 /** What the pages show of a task and core does not need. */
@@ -18,6 +19,8 @@ export type BoardStore = {
   streak(userId: string, contractId: string): Promise<RecordRows["streak"]>;
   /** Newest first, of every contract of the user (BOARD-05). */
   record(userId: string, contractId: string | null): Promise<RecordRows>;
+  /** Newest first, of every contract of the user (REP-08). */
+  reports(userId: string): Promise<WeekReport[]>;
 };
 
 const Ledger = z.array(
@@ -57,6 +60,16 @@ export function supabaseBoardStore(db: ServiceClient): BoardStore {
         .in("id", taskIds);
       if (error) throw error;
       return data.map((t) => ({ id: t.id, why: t.why, windowId: t.window_id }));
+    },
+    async reports(userId) {
+      const { data, error } = await db
+        .from("weekly_reports")
+        .select("stats, forecast")
+        .eq("user_id", userId)
+        .order("week_start", { ascending: false })
+        .limit(REPORT.HISTORY);
+      if (error) throw error;
+      return z.array(Report).parse(data);
     },
     async record(userId, contractId) {
       const [ledger, discipline, current] = await Promise.all([

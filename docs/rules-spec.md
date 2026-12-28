@@ -1,12 +1,16 @@
 # Uncooked — Rules spec
 
-> Nguồn sự thật cho `packages/core`. Phiên bản: **v3.16** · 27/12/2026
+> Nguồn sự thật cho `packages/core`. Phiên bản: **v3.17** · 27/12/2026
 
 **Cách dùng**
 
 - Mỗi luật có một ID (ví dụ `SETTLE-02`). **Mỗi ID phải có ít nhất một test, và tên test bắt đầu bằng ID đó.**
 - Khi code và spec lệch nhau: sửa spec trước (và ghi lý do vào `docs/decisions.md`), rồi mới sửa code.
 - Ví dụ trong file dùng múi giờ `Asia/Ho_Chi_Minh` (UTC+7, không có giờ mùa hè), trừ khi ghi khác.
+
+### Thay đổi ở v3.17
+
+- §27 mới: báo cáo tuần, dự báo, gương thời gian (`REP-01` đến `REP-08`).
 
 ### Thay đổi ở v3.16
 
@@ -785,7 +789,7 @@ Hằng số ở `PLANNER.BATCH`: `APPLY` = 15, `ABANDON` = 15, `ROWS` = 100. `PL
 | ID | Given | When | Then |
 |---|---|---|---|
 | JOB-01 | Hợp đồng `active` có thay đổi đã đến hạn, chưa ghi `applied_at`, chưa hủy | Mỗi giờ | Ghi `applied_at` (`CHG-05`). Không sửa hợp đồng gốc: hợp đồng có hiệu lực vẫn là gốc cộng các thay đổi (`CHG-11`) |
-| JOB-02 | Trong số đó có thay đổi nhóm lịch | Như trên | Chạy lại kiểm tra khả thi với hợp đồng đang có hiệu lực và ước tính giờ đã lưu lúc onboarding (`ONB-12`) **trừ đi số giờ đã làm**, không gọi AI lại. Giờ đã làm của một ngày đã quyết toán = số giờ khung có task × số task của ngày đó đã đạt / quota (tối đa 1). Kết quả lưu cùng thay đổi, chỉ để hiển thị, không chặn gì. Không còn ước tính thì để trống |
+| JOB-02 | Trong số đó có thay đổi nhóm lịch | Như trên | Chạy lại kiểm tra khả thi với hợp đồng đang có hiệu lực và ước tính giờ đã lưu lúc onboarding (`ONB-12`) **trừ đi số giờ đã làm**, không gọi AI lại. Giờ đã làm của một ngày đã quyết toán = số giờ khung có task × số task của ngày đó đã đạt / quota (tối đa 1); task tương đương tính cho ngày của task gốc đầu tiên. Kết quả lưu cùng thay đổi, chỉ để hiển thị, không chặn gì. Không còn ước tính thì để trống |
 | JOB-03 | Mỗi giờ | Watchdog chạy | Heartbeat là lần muộn nhất trong mọi trình duyệt của user (`SIG-06`). Chỉ khung giờ có nhiệm vụ mới tính là mất tín hiệu hoặc bị bỏ lỡ (`EXT-05`). Hợp đồng chưa có ngày nào chứa thời điểm hiện tại (hệ thống vừa ngừng chạy và đang quyết toán bù) thì chưa xét bỏ cuộc |
 | JOB-04 | `HB-02` xảy ra | Ghi | Trạng thái, `last_warning_sent_at`, hồ sơ kỷ luật và email chờ gửi ghi cùng một lần. Không ghi gì nếu hợp đồng vừa đổi, không còn `active`, vừa có heartbeat mới, hoặc có trình duyệt nào đã liên lạc với server trong `ABANDON_GAP_H` giờ qua (kể cả khi lần đồng bộ đó bị lỗi giữa chừng) |
 | JOB-05 | Khung giờ có nhiệm vụ đã qua `START_VIOLATION_MIN` phút | Mỗi 5 phút, tới hết khung | Ghi vi phạm `late_start` nếu tới hạn (`SESS-03`), mỗi khung một lần, kể cả khi user không mở trình duyệt |
@@ -830,3 +834,20 @@ Luật chuyển trạng thái ở §17 (`HB`, `EXIT`). Mục này nói về số
 | OUT-09 | Email chờ quá `MAX_AGE_H` giờ | Mỗi giờ | `suppressed`. Last warning đến trễ vài ngày tệ hơn là không có |
 | OUT-10 | Một email được gửi lại vì không biết lần trước đã tới chưa | Gửi | Dùng `id` của dòng trong hàng đợi làm khóa chống trùng của dịch vụ. Dịch vụ nhớ khóa 24 giờ, nên `MAX_AGE_H` phải nhỏ hơn (`EXIT-06`) |
 | OUT-11 | Mọi email | Gửi | Chỉ chữ thuần, nội dung từ `packages/voice` theo ngôn ngữ của user. Địa chỉ và nội dung không bao giờ vào log |
+
+---
+
+## 27. Báo cáo tuần (`REP`)
+
+Một tuần là thứ Hai đến Chủ nhật theo ngày của hợp đồng. Hằng số ở `REPORT`: `BATCH` = 50, `SPEED_DAYS` = 14, `FORECAST_MAX_DAYS` = 3.650, `HISTORY` = 12.
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| REP-01 | Hợp đồng `active`, Chủ nhật vừa được quyết toán, tuần đó chưa có báo cáo | Mỗi giờ | Lập báo cáo cho tuần đó. Chỉ Chủ nhật gần nhất, không lập bù các tuần cũ hơn |
+| REP-02 | Như trên | Lập số liệu | Số task được giao = tổng quota của các ngày có kế hoạch trong tuần. Số task đạt = task của các ngày đó đã đạt, tối đa bằng số được giao; task tương đương (`origin_task_id`) tính cho ngày của task gốc đầu tiên. Nợ đang mở gồm cả nợ đã nộp mà chưa có kết quả. Tỷ lệ phần trăm làm tròn xuống, không có nếu không được giao task nào. Nợ đang mở, số vi phạm từ đầu tuần tới hết Chủ nhật. Chỉ tính các ngày của hợp đồng này |
+| REP-03 | Có phút giải trí trong tuần (`EXT-06`) | Gương thời gian | Tổng số phút, và quy ra số task theo thời lượng trung bình các task của hợp đồng, làm tròn xuống. Chưa có task nào thì không quy đổi |
+| REP-04 | Các ngày đã quyết toán trong `SPEED_DAYS` ngày tới hết Chủ nhật | Tính tốc độ | Số giờ đã làm (`JOB-02`) chia cho số ngày. Hợp đồng chạy chưa đủ `SPEED_DAYS` ngày thì chia cho số ngày đã chạy, ít nhất 7 |
+| REP-05 | Có ước tính giờ (`ONB-12`) và tốc độ lớn hơn 0 | Dự báo | Còn lại = giữa khoảng ước tính trừ số giờ đã làm. Ngày đạt = Chủ nhật + còn lại / tốc độ, làm tròn lên. So với deadline đang có hiệu lực: trễ hay sớm bao nhiêu ngày. Hết giờ còn lại thì ngày đạt là Chủ nhật đó |
+| REP-06 | Không có ước tính, tốc độ bằng 0, hoặc ngày đạt xa hơn `FORECAST_MAX_DAYS` ngày | Dự báo | Không có ước tính: không có dự báo. Hai trường hợp sau: nói rõ với tốc độ này thì không tới, không đưa ra ngày |
+| REP-07 | Job chạy lại, hoặc hai bản cùng lúc; hợp đồng vừa hết `active` | Ghi | Mỗi tuần một báo cáo, bản đã ghi không đổi nữa. Hợp đồng không còn `active` thì không ghi (`EXIT-04`) |
+| REP-08 | User mở trang báo cáo | — | `HISTORY` báo cáo gần nhất của chính user, mới nhất ở trên. Chỉ lưu số; câu chữ dựng từ `packages/voice` theo ngôn ngữ đang chọn. Không gọi LLM (dữ liệu dùng thiết bị không được rời server), không gửi email |
