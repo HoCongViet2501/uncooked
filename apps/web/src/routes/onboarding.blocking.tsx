@@ -5,13 +5,14 @@ import { useAuth } from "../auth/AuthProvider";
 import { withoutDraft } from "../auth/routing";
 import { useI18n } from "../i18n/I18nProvider";
 import { ApiError } from "../lib/api";
+import { connectExtension } from "../lib/extension";
 import { BlockingPage } from "../pages/BlockingPage";
 import { ErrorScreen } from "../pages/ErrorScreen";
 import { pageOpen, stepPath } from "../pages/sourcesView";
 
 function Blocking() {
-  const { api } = useServices();
-  const { me, refreshMe, signOut } = useAuth();
+  const { api, extension } = useServices();
+  const { me, refreshMe, signOut, session } = useAuth();
   const { t } = useI18n();
   const queryClient = useQueryClient();
   const draft = me?.onboarding;
@@ -54,6 +55,9 @@ function Blocking() {
       }}
       onCheck={async () => {
         try {
+          const userId = session?.user.id;
+          // The server believes what the extension itself reports (ONB-16).
+          if (userId !== undefined) await connectExtension(extension, api.connectDevice, userId);
           await blocking.refetch({ throwOnError: true });
         } finally {
           await refreshMe();

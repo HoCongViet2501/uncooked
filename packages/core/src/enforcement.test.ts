@@ -223,6 +223,15 @@ describe("blockPolicy", () => {
     expect(isDomainBlocked(after, "youtube.com")).toBe(true);
   });
 
+  it("ENF-15: a host is matched with or without the dot at its end", () => {
+    const policy = { kind: "blacklist", block: ["youtube.com"], allow: ["app.test"] } as const;
+    const blocked = (host: string) =>
+      isDomainBlocked({ ...policy, block: [...policy.block], allow: [...policy.allow] }, host);
+    expect(blocked("www.youtube.com.")).toBe(true);
+    expect(blocked("notyoutube.com.")).toBe(false);
+    expect(isDomainBlocked({ kind: "whitelist", allow: ["app.test"] }, "app.test.")).toBe(false);
+  });
+
   it("policy table: FREE/EMERGENCY/BUDGET block nothing; WINDOW_LOCK follows the mode; lockdown is whitelist", () => {
     for (const s of ["FREE", "EMERGENCY", "BUDGET"] as const)
       expect(blockPolicy(s, whitelistContract, ctx)).toEqual({ kind: "none" });

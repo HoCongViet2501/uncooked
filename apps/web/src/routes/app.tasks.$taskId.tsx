@@ -30,7 +30,7 @@ function gradingKey(task: TaskView | undefined): string | null {
 }
 
 function OneTask({ taskId }: { taskId: string }) {
-  const { api, supabase } = useServices();
+  const { api, supabase, extension } = useServices();
   const { signOut } = useAuth();
   const { t } = useI18n();
   const queryClient = useQueryClient();
@@ -47,7 +47,9 @@ function OneTask({ taskId }: { taskId: string }) {
   });
   const task = query.data;
 
+  /** The lock follows the work: a session opens its sites, a passed task may open the rest. */
   const others = () => {
+    void extension.sync();
     void queryClient.invalidateQueries({ queryKey: ["board"] });
     void queryClient.invalidateQueries({ queryKey: ["record"] });
   };
@@ -74,10 +76,11 @@ function OneTask({ taskId }: { taskId: string }) {
       .gradeTask(taskId)
       .catch(() => undefined)
       .finally(() => {
+        void extension.sync();
         for (const queryKey of [["task", taskId], ["board"], ["record"]])
           void queryClient.invalidateQueries({ queryKey });
       });
-  }, [toGrade, taskId, api, queryClient]);
+  }, [toGrade, taskId, api, extension, queryClient]);
 
   const done = task !== undefined && closed(task);
   useEffect(() => {

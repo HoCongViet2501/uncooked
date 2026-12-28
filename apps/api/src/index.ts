@@ -13,7 +13,9 @@ import { createAi } from "./ai";
 import { createApp } from "./app";
 import { supabaseBoardStore } from "./board/board-store";
 import { newOwnershipCode, randomUnit } from "./code";
-import { type Env, fakeExtension, parseEnv } from "./env";
+import { type Env, parseEnv } from "./env";
+import { supabaseDeviceStore } from "./extension/device-store";
+import { supabaseLockStore } from "./extension/lock-store";
 import { supabaseEngineStore } from "./jobs/engine-store";
 import { refreshPools } from "./jobs/refresh-pools";
 import { runTick } from "./jobs/run";
@@ -111,10 +113,12 @@ export default {
       sources: supabaseSourcesStore(db),
       placements: supabasePlacementStore(db),
       schedules: supabaseScheduleStore(db),
-      signing: supabaseSigningStore(db, { fakeExtension: fakeExtension(env) }),
+      signing: supabaseSigningStore(db),
       ...createAi(env),
       tasks: workDeps(env, db),
       board: supabaseBoardStore(db),
+      devices: supabaseDeviceStore(db),
+      locks: supabaseLockStore(db),
       leetcodeProfile: (username) => fetchLeetcodeProfile(username),
       leetcodeStats: (username) => fetchLeetcodeStats(username),
       recentAccepted: (username) => fetchRecentAccepted(username),

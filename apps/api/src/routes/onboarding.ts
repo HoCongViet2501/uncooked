@@ -46,10 +46,11 @@ export async function onboardingView(
         deps.signing.getBlocklist(userId, draft.id),
         deps.signing.getDevices(userId),
       ]);
-      const assessment = assessDraft(goal.deadline, schedule, { now: deps.now(), tz });
+      const now = deps.now();
+      const assessment = assessDraft(goal.deadline, schedule, { now, tz });
       step = progress(draft, playbook, sources, {
         scheduleAccepted: accepted(assessment),
-        blockingDone: blockingDone(blocklist, devices),
+        blockingDone: blockingDone(blocklist, devices, now),
       }).step;
     }
   }

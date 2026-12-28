@@ -177,16 +177,36 @@ isOneToOne: false
       referencedColumns: ["id","user_id"]
     }
                   ]
-                },"devices": {
+                },"device_usage": {
                   Row: {
-                    "created_at": string,"id": string,"incognito_allowed": boolean,"kind": Database["public"]['Enums']["device_kind"],"last_heartbeat_at": string | null,"uninstall_token_hash": string | null,"user_id": string
+                    "date": string,"device_id": string,"minutes": number,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"incognito_allowed"?: boolean,"kind"?: Database["public"]['Enums']["device_kind"],"last_heartbeat_at"?: string | null,"uninstall_token_hash"?: string | null,"user_id": string
+                    "date": string,"device_id": string,"minutes"?: number,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"incognito_allowed"?: boolean,"kind"?: Database["public"]['Enums']["device_kind"],"last_heartbeat_at"?: string | null,"uninstall_token_hash"?: string | null,"user_id"?: string
+                    "date"?: string,"device_id"?: string,"minutes"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "device_usage_device_id_fkey"
+      columns: ["device_id"]
+isOneToOne: false
+      referencedRelation: "devices"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"devices": {
+                  Row: {
+                    "created_at": string,"id": string,"incognito_allowed": boolean,"kind": Database["public"]['Enums']["device_kind"],"last_heartbeat_at": string | null,"last_sync_at": string | null,"token_hash": string | null,"uninstall_token_hash": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"incognito_allowed"?: boolean,"kind"?: Database["public"]['Enums']["device_kind"],"last_heartbeat_at"?: string | null,"last_sync_at"?: string | null,"token_hash"?: string | null,"uninstall_token_hash"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"incognito_allowed"?: boolean,"kind"?: Database["public"]['Enums']["device_kind"],"last_heartbeat_at"?: string | null,"last_sync_at"?: string | null,"token_hash"?: string | null,"uninstall_token_hash"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -541,6 +561,9 @@ isOneToOne: false
 "clear_derived":
 { Args: { "p_contract_id": string,"p_roadmap": boolean,"p_user_id": string }; Returns: boolean
                            },
+"connect_device":
+{ Args: { "p_device_id": string,"p_max": number,"p_now": string,"p_token_hash": string,"p_user_id": string }; Returns: string
+                           },
 "contract_json":
 { Args: { "c": Omit<Database["public"]['Tables']["contracts"]['Row'], Database["public"]['Tables']["contracts"]['ComputedFields']> }; Returns: Json
                            },
@@ -560,6 +583,9 @@ isOneToOne: false
 "extend_deadline":
 { Args: { "p_contract_id": string,"p_deadline": string,"p_old_deadline": string,"p_user_id": string,"p_weeks": Json }; Returns: boolean
                            },
+"load_locks":
+{ Args: { "p_device_id": string,"p_since": string,"p_user_id": string }; Returns: Json
+                           },
 "load_planning":
 { Args: { "p_contract_id": string }; Returns: Json
                            },
@@ -568,6 +594,9 @@ isOneToOne: false
                            },
 "load_work":
 { Args: { "p_user_id": string }; Returns: Json
+                           },
+"record_budget":
+{ Args: { "p_date": string,"p_device_id": string,"p_minutes": number }; Returns: undefined
                            },
 "save_blocklist":
 { Args: { "p_block_mode": Database["public"]['Enums']["block_mode"],"p_contract_id": string,"p_custom": (string)[],"p_presets": (string)[],"p_user_id": string,"p_whitelist": (string)[] }; Returns: boolean
@@ -582,6 +611,9 @@ isOneToOne: false
 { Args: { "p_blocks": Json,"p_contract_id": string,"p_user_id": string,"p_windows": Json }; Returns: boolean
                            },
 "save_settlement":
+{ Args: { "p_contract_id": string,"p_patch": Json,"p_revision": number }; Returns: boolean
+                           },
+"save_unlock":
 { Args: { "p_contract_id": string,"p_patch": Json,"p_revision": number }; Returns: boolean
                            },
 "save_work":

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   confirmEmergency,
   type EmergencyState,
+  emergencyView,
   expireUnlocks,
   requestEmergency,
 } from "./emergency";
@@ -222,5 +223,40 @@ describe("emergency unlock", () => {
     expect(out.state.map((u) => u.status)).toEqual(["expired", "expired"]);
     expect(out.events).toEqual([{ type: "EMERGENCY_EXPIRED", unlockId: "g" }]);
     expect(expireUnlocks([pending()], at(39)).state[0]?.status).toBe("pending");
+  });
+});
+
+describe("emergencyView", () => {
+  const grantedAt = (m: number): Unlock => ({ ...granted(at(m)), status: "granted" });
+
+  it("EMG-11: what a new request would be refused with, and what is left", () => {
+    expect(emergencyView(state(), REQ)).toEqual({
+      blocked: null,
+      left: 2,
+      pending: null,
+      openUntil: null,
+    });
+    const two = state({ unlocks: [granted(at(-60)), granted(at(-600))] });
+    expect(emergencyView(two, REQ)).toMatchObject({ blocked: "LIMIT_REACHED", left: 0 });
+    expect(emergencyView(two, addHours(at(-600), 168))).toMatchObject({ blocked: null, left: 1 });
+    const locked = state({ lockdowns: [lockdown("bankrupt")] });
+    expect(emergencyView(locked, REQ).blocked).toBe("LOCKDOWN_ACTIVE");
+  });
+
+  it("EMG-11: an open request with its two times, until it expires", () => {
+    const s = state({ unlocks: [pending()] });
+    expect(emergencyView(s, at(39))).toEqual({
+      blocked: "REQUEST_PENDING",
+      left: 2,
+      pending: { id: "p1", eligibleAt: at(30), confirmBy: at(40) },
+      openUntil: null,
+    });
+    expect(emergencyView(s, at(40))).toMatchObject({ blocked: null, pending: null });
+  });
+
+  it("EMG-11: the end of an unlock that is running", () => {
+    const s = state({ unlocks: [grantedAt(0)] });
+    expect(emergencyView(s, at(14))).toMatchObject({ openUntil: at(15), left: 1 });
+    expect(emergencyView(s, at(15)).openUntil).toBeNull();
   });
 });

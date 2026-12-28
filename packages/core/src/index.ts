@@ -40,6 +40,8 @@ export {
 export {
   confirmEmergency,
   type EmergencyState,
+  type EmergencyView,
+  emergencyView,
   expireUnlocks,
   requestEmergency,
   sameSentence,
@@ -193,10 +195,19 @@ export {
   checkBlockingStep,
   checkExtension,
   expandBlocklist,
+  type SeenDevice,
   type SignInput,
   signContract,
   studyDomains,
 } from "./signing";
+export {
+  type Enforcement,
+  type EnforcementSnapshot,
+  enforceAt,
+  leisureTab,
+  type OpenTab,
+  snapshotDays,
+} from "./snapshot";
 export {
   type ConnectionProvider,
   layoutRoadmap,
@@ -212,6 +223,7 @@ export {
 export { emergencyInDay, nextStreak, type StreakInput, streakOnEmergencyGranted } from "./streak";
 export {
   addDays,
+  addHours,
   addMillis,
   addMinutes,
   isValidDate,

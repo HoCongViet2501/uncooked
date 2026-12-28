@@ -4,12 +4,15 @@ import type { ProfileStore } from "./store";
 
 export type AuthVariables = { userId: string };
 
+/** The token of an `Authorization: Bearer <token>` header. */
+export const bearerToken = (header: string | undefined): string | null =>
+  /^Bearer (\S+)$/.exec(header ?? "")?.[1] ?? null;
+
 /** Requires `Authorization: Bearer <access token>` that Supabase Auth accepts (Review Focus 2). */
 export function requireUser(verifyToken: (token: string) => Promise<string | null>) {
   return createMiddleware<{ Variables: AuthVariables }>(async (c, next) => {
-    const header = c.req.header("Authorization") ?? "";
-    const match = /^Bearer (\S+)$/.exec(header);
-    const userId = match?.[1] ? await verifyToken(match[1]) : null;
+    const token = bearerToken(c.req.header("Authorization"));
+    const userId = token === null ? null : await verifyToken(token);
     if (userId === null) return c.json({ error: "UNAUTHORIZED" }, 401);
     c.set("userId", userId);
     await next();

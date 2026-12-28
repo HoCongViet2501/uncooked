@@ -2,6 +2,30 @@
 
 Short log of decisions: date, decision, reason. Newest first.
 
+## 2026-12-27 — M11 extension core (provisional, taken during the overnight run)
+
+| Decision | Reason |
+|---|---|
+| The web app does not hand its Supabase session to the extension. Each browser gets its own device token, stored on the server as a SHA-256 hash (`EXT-01`, `EXT-02`) | Two clients that refresh one session trip Supabase's reuse detection and sign each other out. A session can also sign or change a contract; a device token can only read the lock state and report minutes |
+| One call, `POST /ext/sync`, every five minutes, sends the minutes and returns the snapshot. `/me/state` stays for the web | One request instead of three keeps 300 users inside the free 100,000 requests a day, if their browsers are open for about half of it. The extension needs raw day, task and lock rows to compute offline, the web needs a board |
+| The extension recomputes every minute with `packages/core`, on the server's clock | A lock may start up to a minute late. Setting the clock of the computer back does not move the server time that was reached; any tab event starts the minutes and the sync again. Setting it forward works until the next sync, so only without a network |
+| The snapshot covers 48 hours ahead | Unplugging the network before a shift must not cancel it |
+| A window without orders because the planner failed does not lock (`EXT-05`), decided by the server when it takes the snapshot | Otherwise the user is locked in with nothing to do. Decided on the server, so an old offline snapshot cannot be used to open windows |
+| Audible tabs also use up leisure minutes (`EXT-06`) | Music videos in the background are leisure too, and minimising the window would be free |
+| `ALWAYS_ALLOW` = hosts of the web app, the API and Supabase (set at build time) plus the sign-in hosts in `packages/config` | Signing in must work in whitelist mode |
+| A server that fails is asked every five minutes, like one that works; only a missing network is tried every minute | An outage must not use up the free requests of the day (review of M11) |
+| Signing needs an extension that synced within 15 minutes (`ONB-16`) | A browser that had the extension once is no browser that has it |
+| The answer of `/ext/sync` gets no new enum values without a new route version | An older extension rejects an answer it cannot read and keeps its last snapshot, so it would go on locking |
+| `DEV_FAKE_EXTENSION` is gone: signing locally needs the real extension too (load `apps/extension/.output/chrome-mv3`) | The flag was meant to last until M11 |
+| Emergency unlock: API and web page now, not in M13. The blocked page only links to it | M11 asks for the flow on the blocked page. The device token must not be able to unlock |
+| Signing out of the web app leaves the extension connected | The contract still runs. It lets go when the contract ends |
+| The manifest has a fixed public `key`, so the extension id is the same on every machine; the web app reads `VITE_EXTENSION_ID` and falls back to that id | An unpacked extension gets its id from its folder otherwise. The store gives another id later (M15). The key is public by design; the private half was thrown away |
+| `minutes` are kept per device in a table without client access; `usage_daily` only ever grows | Makes repeated and late reports harmless (`EXT-07`), also after a device is removed |
+| Incognito uses the one shared background (`spanning`) | Checked in Chromium 161: sites are locked in incognito windows and open tabs are moved, but Chrome shows its own "blocked" error there instead of our page. The other mode (`split`) would show our page and run a second background, which would count leisure minutes twice |
+| The extension also looks at every new tab address, besides the redirect rules | The rules may not see a page that comes from the back/forward cache or from the site's own service worker |
+| If another user signs in on the web, the extension moves to that user | A browser serves one contract at a time. For the first user it is the same as removing the extension: no more heartbeats, which M12 handles |
+| Dependencies of `apps/extension`: `zod` and the workspace packages. `@playwright/test` for `pnpm --filter extension e2e`, which loads the built extension into Chromium | Playwright is on the list of chosen libraries. Redirect rules cannot be tested without a browser. It is not part of `pnpm test` |
+
 ## 2026-12-27 — M10 review fixes (provisional, taken during the overnight run)
 
 | Decision | Reason |

@@ -117,12 +117,24 @@ describe("study domains (ONB-15)", () => {
 
 describe("extension check (ONB-16)", () => {
   it("ONB-16: needs one device that may run in incognito", () => {
-    expect(checkExtension([])).toEqual({ ok: false, code: "EXTENSION_REQUIRED" });
-    expect(checkExtension([{ incognitoAllowed: false }])).toEqual({
+    const now = "2026-12-07T13:00:00.000Z";
+    const seen = (incognitoAllowed: boolean, lastSyncAt: string | null = now) => ({
+      incognitoAllowed,
+      lastSyncAt,
+    });
+    // A browser that had the extension once is no browser that has it.
+    for (const old of [null, "2026-12-07T12:44:59.000Z"])
+      expect(checkExtension([seen(true, old)], now)).toEqual({
+        ok: false,
+        code: "EXTENSION_REQUIRED",
+      });
+    expect(checkExtension([seen(true, "2026-12-07T12:45:00.000Z")], now).ok).toBe(true);
+    expect(checkExtension([], now)).toEqual({ ok: false, code: "EXTENSION_REQUIRED" });
+    expect(checkExtension([seen(false)], now)).toEqual({
       ok: false,
       code: "INCOGNITO_REQUIRED",
     });
-    expect(checkExtension([{ incognitoAllowed: false }, { incognitoAllowed: true }]).ok).toBe(true);
+    expect(checkExtension([seen(false), seen(true)], now).ok).toBe(true);
   });
 });
 

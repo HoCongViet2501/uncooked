@@ -1,4 +1,10 @@
-import { type BlockMode, buildBlocklist, type DayPlanState, type Instant } from "@repo/core";
+import {
+  type BlockMode,
+  buildBlocklist,
+  type DayPlanState,
+  type Instant,
+  type SeenDevice,
+} from "@repo/core";
 import type { RoadmapWeek } from "./sources-store";
 import type { ServiceClient } from "./store";
 
@@ -36,15 +42,12 @@ export type SigningStore = {
   getBlocklist(userId: string, draftId: string): Promise<Blocklist | null>;
   /** False if the draft is gone or signed. */
   saveBlocklist(userId: string, draftId: string, input: Blocklist): Promise<boolean>;
-  getDevices(userId: string): Promise<{ incognitoAllowed: boolean }[]>;
+  getDevices(userId: string): Promise<SeenDevice[]>;
   /** Activates the draft with its roadmap and first day; false if something changed meanwhile. */
   sign(userId: string, draftId: string, input: SignRequest): Promise<boolean>;
 };
 
-export function supabaseSigningStore(
-  db: ServiceClient,
-  options: { fakeExtension: boolean },
-): SigningStore {
+export function supabaseSigningStore(db: ServiceClient): SigningStore {
   return {
     async getBlocklist(userId, draftId) {
       const { data, error } = await db
@@ -76,13 +79,15 @@ export function supabaseSigningStore(
       return data;
     },
     async getDevices(userId) {
-      if (options.fakeExtension) return [{ incognitoAllowed: true }];
       const { data, error } = await db
         .from("devices")
-        .select("incognito_allowed")
+        .select("incognito_allowed, last_sync_at")
         .eq("user_id", userId);
       if (error) throw error;
-      return data.map((d) => ({ incognitoAllowed: d.incognito_allowed }));
+      return data.map((d) => ({
+        incognitoAllowed: d.incognito_allowed,
+        lastSyncAt: d.last_sync_at,
+      }));
     },
     async sign(userId, draftId, { read, terms, weeks, day }) {
       const { data, error } = await db.rpc("sign_contract", {

@@ -1,6 +1,7 @@
 import { LOCALES } from "@repo/config";
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { useServices } from "../app/services";
+import { useExtension } from "../app/useExtension";
 import { useAuth } from "../auth/AuthProvider";
 import { Button } from "../components/ui/button";
 import { useI18n } from "../i18n/I18nProvider";
@@ -11,7 +12,8 @@ const ACTIVE = { className: "font-semibold text-neutral-900" };
 /** The frame of every page under a contract. */
 function AppLayout() {
   const { api } = useServices();
-  const { signOut, me, refreshMe } = useAuth();
+  const { signOut, me, refreshMe, session } = useAuth();
+  useExtension(session?.user.id);
   const { t, locale, setLocale } = useI18n();
 
   async function changeLocale(value: string) {

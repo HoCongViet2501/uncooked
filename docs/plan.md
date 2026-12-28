@@ -437,7 +437,7 @@ Mỗi user mỗi ngày dùng khoảng: 1 lượt soạn kế hoạch, cộng k l
 - **Thông báo:** dùng `chrome.notifications` cho giao task, nhắc nhở, nghiệm thu, quyết toán. Đây là kênh thông báo chính của MVP.
 - **Gỡ extension:** gọi `chrome.runtime.setUninstallURL("https://<app>/exit?t=<token>")` sau khi đăng nhập.
 - **Incognito:** kiểm tra `chrome.extension.isAllowedIncognitoAccess()`. Nếu chưa bật thì dashboard và trang chặn hiện cảnh báo, và chưa cho ký hợp đồng.
-- **Đăng nhập:** web app gửi session sang extension qua `externally_connectable`.
+- **Đăng nhập:** web app xin cho trình duyệt một mã thiết bị (`EXT-01`) rồi gửi sang extension qua `externally_connectable`. Session Supabase không rời web app.
 - **Hoạt động offline:** cache snapshot trạng thái và tự tính lại theo đồng hồ máy.
 
 **Quyền cần xin:** `declarativeNetRequest`, `tabs`, `alarms`, `storage`, `notifications`, cùng host permissions. Rule chuyển hướng cần host permission, nên phải giải trình rõ khi nộp lên Chrome Web Store.
@@ -641,14 +641,16 @@ Mọi bảng chứa dữ liệu user đều có cột `user_id`, kể cả bản
 | POST | `/onboarding/placement` · `/placement/submit` | Bài kiểm tra đầu vào |
 | POST | `/onboarding/feasibility` | Kiểm tra tính khả thi |
 | POST | `/contracts` · PATCH `/contracts/:id` · POST `/contracts/:id/terminate` | Ký, sửa (theo cooldown), kết thúc |
-| GET | `/me/state` | Bảng việc hôm nay cho web và extension: nợ, quota, khung giờ, task. M11 thêm ngân sách và khóa |
+| GET | `/me/state` | Bảng việc hôm nay cho web: nợ, quota, khung giờ, task |
+| POST | `/me/devices` | Cấp mã thiết bị cho extension |
+| POST | `/ext/sync` | Extension gửi phút giải trí, nhận bản chụp để tự tính trạng thái |
 | GET | `/me/record` | Streak, nợ, nhật ký nợ, hồ sơ kỷ luật |
 | GET | `/tasks/:id` | Trạng thái một task: phiên, lần nộp, quiz |
 | POST | `/tasks/:id/start` · `/upload` · `/submit` · `/grade` · `/quiz` · `/appeal` | Phiên làm và nghiệm thu. `/upload` cấp signed URL cho ảnh; `/grade` chấm phần còn chờ; `/quiz` lấy câu đang mở hoặc trả lời |
-| POST | `/unlock/emergency` · `/unlock/emergency/confirm` | Mở khẩn cấp |
+| GET · POST | `/unlock/emergency` · POST `/unlock/emergency/confirm` | Mở khẩn cấp: xem, yêu cầu, xác nhận |
 | POST | `/lockdowns` | Phiên nhốt |
 | POST | `/rest-days` | Xin ngày nghỉ |
-| POST | `/heartbeat` · `/violations` · `/usage` | Dữ liệu gửi từ extension |
+| POST | `/ext/violations` | Vi phạm gửi từ extension (M12) |
 | GET | `/exit` | Trang last warning khi gỡ extension (route của web app) |
 
 **Cron**

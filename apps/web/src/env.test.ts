@@ -1,3 +1,4 @@
+import { EXTENSION_ID } from "@repo/config";
 import { describe, expect, it } from "vitest";
 import { parseWebEnv } from "./env";
 
@@ -9,7 +10,11 @@ const base = {
 
 describe("web env", () => {
   it("parses the public variables; OAuth providers default to none", () => {
-    expect(parseWebEnv(base)).toEqual({ ...base, authProviders: [] });
+    expect(parseWebEnv(base)).toEqual({
+      ...base,
+      VITE_EXTENSION_ID: EXTENSION_ID,
+      authProviders: [],
+    });
     expect(parseWebEnv({ ...base, VITE_AUTH_PROVIDERS: "github, google" }).authProviders).toEqual([
       "github",
       "google",
