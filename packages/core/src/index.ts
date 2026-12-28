@@ -98,6 +98,23 @@ export {
   startContract,
 } from "./plan";
 export {
+  type Candidate,
+  type Difficulty,
+  dayToPlan,
+  type GivenTask,
+  type Offer,
+  offerCandidates,
+  type PlannerContext,
+  type PlannerType,
+  planDue,
+  planSlots,
+  reviewsDue,
+  roadmapWeek,
+  type TaskPick,
+  targetDifficulty,
+  templatePicks,
+} from "./planner";
+export {
   isValidTimezone,
   type Profile,
   type ProfilePatch,
@@ -148,6 +165,7 @@ export {
   buildBlocklist,
   checkBlockingStep,
   checkExtension,
+  expandBlocklist,
   type SignInput,
   signContract,
   studyDomains,
@@ -165,6 +183,13 @@ export {
   type SourceState,
 } from "./sources";
 export { emergencyInDay, nextStreak, type StreakInput, streakOnEmergencyGranted } from "./streak";
-export { addDays, isValidDate, localDate, nominalMinutes, settlementInstant } from "./time";
+export {
+  addDays,
+  addMinutes,
+  isValidDate,
+  localDate,
+  nominalMinutes,
+  settlementInstant,
+} from "./time";
 export { checkTimezoneMismatch, requestTimezoneChange, timezoneAt } from "./timezone";
 export type * from "./types";

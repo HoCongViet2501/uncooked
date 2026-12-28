@@ -211,11 +211,11 @@ describe("generateStructured", () => {
       generateStructured({
         ...request([hanging("a"), hanging("b"), hanging("c")]),
         mode: "interactive",
-        timeoutMs: 40,
-        budgetMs: 60,
+        timeoutMs: 200,
+        budgetMs: 300,
       }),
     ).rejects.toBeInstanceOf(AiUnavailableError);
-    expect(Date.now() - started).toBeLessThan(110);
+    expect(Date.now() - started).toBeLessThan(550); // the chain alone would take 600
   });
 });
 

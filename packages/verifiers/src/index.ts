@@ -9,3 +9,4 @@ export {
   type LeetcodeProfile,
   type LeetcodeStats,
 } from "./leetcode";
+export { fetchModels, fetchProblemsByTag, fetchRepos, type PoolRow } from "./pools";

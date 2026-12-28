@@ -14,6 +14,24 @@ export function checkBlockingStep(step: OnboardingStep): Result<undefined, "SCHE
 
 type BlocklistError = Extract<ReturnType<typeof validateBlocklist>, { ok: false }>["code"];
 
+/** The presets written out, without any check. The blacklist wins over the whitelist (ENF-19). */
+export function expandBlocklist(input: {
+  presets: string[];
+  custom: string[];
+  whitelist: string[];
+  blockMode: BlockMode;
+}): BlockContract {
+  const lists: Record<string, readonly string[]> = BLOCK_PRESETS;
+  const presets = input.presets.flatMap((p) => (Object.hasOwn(lists, p) ? (lists[p] ?? []) : []));
+  const blacklist = [...new Set([...presets, ...input.custom])];
+  const whitelist = input.blockMode === "whitelist" ? input.whitelist : [];
+  return {
+    blockMode: input.blockMode,
+    blacklist,
+    whitelist: studyDomains([...new Set(whitelist)], blacklist).open,
+  };
+}
+
 /** ONB-14: the lists of a contract from the chosen presets and the user's own domains. */
 export function buildBlocklist(
   input: { presets: string[]; custom: string[]; whitelist: string[]; blockMode: BlockMode },

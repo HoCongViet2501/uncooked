@@ -1,13 +1,19 @@
 import {
   fetchLeetcodeProfile,
   fetchLeetcodeStats,
+  fetchModels,
+  fetchProblemsByTag,
   fetchPublicRepo,
   fetchRecentAccepted,
+  fetchRepos,
 } from "@repo/verifiers";
 import { createAi } from "./ai";
 import { createApp } from "./app";
 import { newOwnershipCode, randomUnit } from "./code";
 import { fakeExtension, parseEnv } from "./env";
+import { supabaseEngineStore } from "./jobs/engine-store";
+import { refreshPools } from "./jobs/refresh-pools";
+import { runTick } from "./jobs/run";
 import { readPdf } from "./pdf";
 import { supabasePlacementStore } from "./placement-store";
 import { supabaseScheduleStore } from "./schedule-store";
@@ -20,8 +26,39 @@ import {
   supabaseTokenVerifier,
 } from "./store";
 
-// Cloudflare Workers requires the handler as the default export.
+/** The once-a-day cron of wrangler.toml; every other cron is the five-minute one. */
+const DAILY_CRON = "15 19 * * *";
+const now = () => new Date().toISOString();
+
+// Cloudflare Workers requires the handlers as the default export.
 export default {
+  async scheduled(controller: ScheduledController, bindings: unknown): Promise<void> {
+    const env = parseEnv(bindings);
+    const store = supabaseEngineStore(
+      serviceClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY),
+    );
+    // Ids and counts only: no user text and no secrets in the logs.
+    const log = (message: string, info: Record<string, unknown>) => console.info(message, info);
+    if (controller.cron === DAILY_CRON) {
+      await refreshPools({
+        savePool: store.savePool,
+        problemsByTag: (tag) => fetchProblemsByTag(tag),
+        models: () => fetchModels(),
+        repos: (today) => fetchRepos(today),
+        now,
+        log,
+      });
+      return;
+    }
+    await runTick({
+      store,
+      writePlan: createAi(env).writePlan,
+      random: randomUnit,
+      now,
+      emit: (contractId, events) => log("events", { contractId, types: events.map((e) => e.type) }),
+      log,
+    });
+  },
   fetch(request: Request, bindings: unknown, ctx: ExecutionContext): Response | Promise<Response> {
     let env: ReturnType<typeof parseEnv>;
     try {
@@ -54,7 +91,7 @@ export default {
       readPdf: (bytes) => readPdf(bytes),
       newCode: newOwnershipCode,
       random: randomUnit,
-      now: () => new Date().toISOString(),
+      now,
     });
     return app.fetch(request, bindings, ctx);
   },

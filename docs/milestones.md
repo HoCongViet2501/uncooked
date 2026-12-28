@@ -185,9 +185,9 @@ Chia làm **M6a** (`packages/ai`, hợp đồng nháp, chọn playbook, bước 
 
 - M7: khi ký, chép `level` từ `assessments.result` sang `contracts.level`; bước `schedule` hiện dừng ở trang kết quả bài đầu vào.
 - ~~M7: quyết định user có được khai báo site đang bị chặn làm domain tài liệu hay không.~~ Đã chốt 26/12/2026: không; danh sách chặn thắng domain tài liệu.
-- M8: Gemini Helium và 3.8 Flash chỉ có 20 lượt/ngày cho cả project ở gói free (đo 26/12/2026). Soạn kế hoạch ban đêm phải tính theo Flash-Lite; cần đọc giới hạn/ngày của Flash-Lite trong AI Studio.
+- M8: Gemini Helium và 3.8 Flash chỉ có 20 lượt/ngày cho cả project ở gói free (đo 26/12/2026). Soạn kế hoạch ban đêm phải tính theo Flash-Lite: 3.1 và 3.5 Flash-Lite mỗi model 500 lượt/ngày và 15 lượt/phút (AI Studio, 27/12/2026), dùng chung cho onboarding, soạn task và chấm bài. Đo thêm Gemma 4 31B (14.400 lượt/ngày, 30 lượt/phút, 16K token/phút) làm dự phòng.
 - M9: API công khai của GitHub giới hạn 60 lượt/giờ theo IP, mà IP của Workers dùng chung; cân nhắc token phía server.
-- M15: đọc PDF có thể vượt giới hạn CPU của Workers gói free, chọn gói khi triển khai; dọn file mồ côi khi upload xong sau lúc bản nháp đã đổi.
+- M15: đọc PDF có thể vượt giới hạn CPU của Workers gói free. Không dùng gói trả phí (decision 27/12/2026), nên phải đo trên Workers thật và đổi cách đọc nếu vượt (ví dụ trích chữ ngay trong trình duyệt); dọn file mồ côi khi upload xong sau lúc bản nháp đã đổi.
 
 ---
 
@@ -202,10 +202,10 @@ Chia làm **M7a** (bước 5 và 6) và **M7b** (bước 7 và 8), mỗi phần 
 - [x] Bước 7: preset chặn, chế độ danh sách đen/trắng; kiểm tra đã cài extension và bật incognito (tạm dùng cờ giả lập cho đến M11)
 - [x] Bước 8: tóm tắt, gõ câu cam kết, ký hợp đồng
 
-**Ghi chú (kết quả M7a):** trang `/onboarding/schedule` lưu lịch, ước tính giờ cần và cho lùi hạn (`ONB-11` đến `ONB-13`). Migration chạy qua pgTAP trên CI; trang được thử trong jsdom. **Chưa chạy tay trên trình duyệt với DB local**, vì Docker trên máy dev bị treo; cần làm trước khi merge.
+**Ghi chú (kết quả M7a):** trang `/onboarding/schedule` lưu lịch, ước tính giờ cần và cho lùi hạn (`ONB-11` đến `ONB-13`). Migration chạy qua pgTAP trên CI; trang được thử trong jsdom. Đã chạy tay ngày 27/12/2026 với DB local và Gemini thật (playbook Ôn thi): lịch thiếu giờ, lùi hạn, lịch đè giờ ngủ, dòng chưa chọn ngày, tải lại trang.
 
 
-**Ghi chú (kết quả M7b):** trang `/onboarding/blocking` và `/onboarding/sign` (`ONB-14` đến `ONB-17`). Ký xong có hợp đồng `active` và dòng `day_plans` của ngày mai. Test trong jsdom chạy router và trang thật. **Chưa chạy tay trên trình duyệt với DB local** (Docker treo); cần làm trước khi merge. Cờ `DEV_FAKE_EXTENSION=true` trong `apps/api/.dev.vars` giả lập extension.
+**Ghi chú (kết quả M7b):** trang `/onboarding/blocking` và `/onboarding/sign` (`ONB-14` đến `ONB-17`). Ký xong có hợp đồng `active` và dòng `day_plans` của ngày mai. Test trong jsdom chạy router và trang thật. Đã chạy tay ngày 27/12/2026 với DB local: site học bị danh sách chặn đóng, domain sai, câu cam kết sai, hợp đồng đổi sau khi mở trang, ký, quay lại onboarding sau khi ký, thiếu extension. Cờ `DEV_FAKE_EXTENSION=true` trong `apps/api/.dev.vars` giả lập extension.
 
 - M8: domain của tài liệu phải qua `studyDomains` trước khi ghép vào `allowedDomains` (`ONB-15`). Trang `/app` chưa có nội dung cho hợp đồng đang chạy.
 - M11: extension ghi `devices` (gồm quyền chạy ẩn danh), rồi bỏ cờ giả lập. `ALWAYS_ALLOW` phải gồm domain đăng nhập, vì user có thể chặn `google.com` hoặc `github.com`. Preset lớn thêm có thể trùng danh sách trắng của hợp đồng đang chạy: cần quy tắc ưu tiên.
@@ -216,17 +216,22 @@ Chia làm **M7a** (bước 5 và 6) và **M7b** (bước 7 và 8), mỗi phần 
 
 **Phụ thuộc:** M3, M4, M0-S3
 
-- [ ] Candidate pools: LeetCode, Hugging Face, GitHub, tài liệu user; job `refresh-pools` (cache dùng chung)
-- [ ] Prompt planner (có version), schema `DayPlan`, kiểm tra `candidateId`
-- [ ] Chuỗi dự phòng: Gemini Flash → Flash-Lite → OpenRouter `:free` → task mẫu
-- [ ] Job `rollover-day` (cron 5 phút, state machine trên `day_plans`: quyết toán rồi lập kế hoạch, theo `PLAN-*`), rải lời gọi LLM trong `PLAN_SPREAD_MIN` phút; ghi snapshot vào `day_plans`; xếp task vào khung giờ theo `QUOTA-*`
-- [ ] Job `plan-guard` sinh task mẫu khi khung giờ sắp bắt đầu mà chưa có kế hoạch (`PLAN-04`)
-- [ ] Test với LLM giả lập: output sai schema, ID lạ, mọi provider lỗi đều vẫn ra đủ task
+- [x] Candidate pools: LeetCode, Hugging Face, GitHub, tài liệu user; job `refresh-pools` (cache dùng chung)
+- [x] Prompt planner (có version), schema `DayPlan`, kiểm tra `candidateId`
+- [x] Chuỗi dự phòng: Gemini Flash → Flash-Lite → OpenRouter `:free` → task mẫu
+- [x] Job `rollover-day` (cron 5 phút, state machine trên `day_plans`: quyết toán rồi lập kế hoạch, theo `PLAN-*`), rải lời gọi LLM trong `PLAN_SPREAD_MIN` phút; ghi snapshot vào `day_plans`; xếp task vào khung giờ theo `QUOTA-*`
+- [x] Job `plan-guard` sinh task mẫu khi khung giờ sắp bắt đầu mà chưa có kế hoạch (`PLAN-04`)
+- [x] Test với LLM giả lập: output sai schema, ID lạ, mọi provider lỗi đều vẫn ra đủ task
 
 **Ghi chú (từ M0):**
 - Chuỗi dự phòng theo S3: retry có backoff khi Flash trả 503; Gemini 3.x dùng `thinkingLevel: "low"`; validator kiểm tra đúng ngôn ngữ (tiếng Việt phải có dấu); prompt cấm lộ lời giải.
 - `rollover-day`: không đặt luật quyết toán trong SQL. Dùng hàm SQL chỉ nạp và ghi dữ liệu theo lô (không có logic nghiệp vụ), gọi core cho từng user. Đo CPU time và số subrequest trên Workers thật, chạy cron thật 30 phút, rồi chốt kích thước lô.
 - Đo giới hạn RPD của Gemini free tier (AI Studio) để ước tính số user gánh được.
+
+**Ghi chú (sau khi làm M8):**
+- Mọi chỗ ghi trạng thái hợp đồng (bắt đầu, nộp, khiếu nại, đổi luật…) phải tăng `contracts.revision`, nếu không cron có thể ghi đè. M9 làm phần này cho các route của task.
+- Chưa đo được CPU và số subrequest trên Workers thật, chưa chạy cron thật 30 phút: cần deploy, chuyển sang M15. Kích thước lô hiện tại (`BATCH`) tính theo giới hạn 50 subrequest của gói free.
+- Chưa thử hai transaction chồng nhau thật sự; mới kiểm tra `revision` bằng pgTAP tuần tự.
 
 ---
 
