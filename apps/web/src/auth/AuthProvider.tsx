@@ -1,6 +1,14 @@
 import type { Session } from "@supabase/supabase-js";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { useServices } from "../app/services";
 import type { MeResponse } from "../lib/api";
 
@@ -15,14 +23,19 @@ type Auth = {
   meFailed: boolean;
   refreshMe: () => Promise<void>;
   signOut: () => Promise<void>;
+  /** The server said that the account is gone (ACC-03); true until somebody signs in. */
+  gone: boolean;
+  /** After such an answer: this browser forgets the account too. */
+  forget: () => Promise<void>;
 };
 
 const AuthContext = createContext<Auth | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const { supabase, api } = useServices();
+  const { supabase, api, extension } = useServices();
   const queryClient = useQueryClient();
   const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const [gone, setGone] = useState(false);
 
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => setSession(data.session));
@@ -41,9 +54,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // A revoked or deleted session: the API refuses the token, so sign out instead of getting stuck.
   const unauthorized = me.error instanceof ApiError && me.error.status === 401;
+  const deleted = me.error instanceof ApiError && me.error.code === "USER_GONE";
+  const forget = useCallback(async () => {
+    setGone(true);
+    // It is refused as well, and opens everything (EXT-10).
+    void extension.sync();
+    // Only here: the server knows no session of this user any more.
+    await supabase.auth.signOut({ scope: "local" });
+    queryClient.clear();
+    clearDrafts(browserStorage());
+  }, [extension, queryClient, supabase]);
   useEffect(() => {
-    if (unauthorized) void supabase.auth.signOut();
-  }, [unauthorized, supabase]);
+    if (deleted) void forget();
+    else if (unauthorized) void supabase.auth.signOut();
+  }, [deleted, forget, unauthorized, supabase]);
 
   const value = useMemo<Auth>(
     () => ({
@@ -58,8 +82,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Someone else may use this browser next. A session that ran out keeps the drafts.
         clearDrafts(browserStorage());
       },
+      gone: gone && session === null,
+      forget,
     }),
-    [session, me.data, me.isError, queryClient, supabase],
+    [session, me.data, me.isError, queryClient, supabase, gone, forget],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

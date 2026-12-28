@@ -20,9 +20,9 @@ function Guard() {
     if (profileLocale !== locale) setLocale(profileLocale);
   }, [profileLocale, locale, setLocale]);
 
-  // For whoever just removed the extension: it needs no profile, and nothing may take its place
-  // while it shows the one last warning (EXIT-02).
-  if (pathname === "/exit") return <Outlet />;
+  // These need no profile. Nothing may take the place of the one last warning (EXIT-02), of the
+  // privacy page (ACC-05), or of deleting an account that is stuck (ACC-06).
+  if (["/exit", "/privacy", "/account"].includes(pathname)) return <Outlet />;
   if (session === undefined) return <p className="p-6 text-neutral-500">{t("common.loading")}</p>;
   if (meFailed && session !== null) return <ErrorScreen onRetry={refreshMe} onSignOut={signOut} />;
   const target = routeFor(pathname, {

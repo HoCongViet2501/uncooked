@@ -9,6 +9,7 @@ import {
   fetchRecentAccepted,
   fetchRepos,
 } from "@repo/verifiers";
+import { removeOrphans, supabaseAccountStore } from "./account/account";
 import { createAi } from "./ai";
 import { createApp } from "./app";
 import { supabaseBoardStore } from "./board/board-store";
@@ -100,6 +101,7 @@ export default {
     }
     const store = supabaseEngineStore(db);
     if (controller.cron === DAILY_CRON) {
+      await removeOrphans({ accounts: supabaseAccountStore(db), now, log });
       await refreshPools({
         savePool: store.savePool,
         problemsByTag: (tag) => fetchProblemsByTag(tag),
@@ -149,6 +151,7 @@ export default {
       locks: supabaseLockStore(db),
       terms: supabaseTermsStore(db),
       exits: supabaseExitStore(db),
+      accounts: supabaseAccountStore(db),
       leetcodeProfile: (username) => fetchLeetcodeProfile(username),
       leetcodeStats: (username) => fetchLeetcodeStats(username),
       recentAccepted: (username) => fetchRecentAccepted(username),

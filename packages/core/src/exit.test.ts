@@ -7,7 +7,7 @@ import {
   enqueueNotification,
   exitViaUninstall,
   heartbeatGap,
-  isExitPhrase,
+  isConfirmPhrase,
   terminateContract,
 } from "./exit";
 import { buildDaySnapshot } from "./plan";
@@ -164,7 +164,7 @@ describe("exit", () => {
   });
 
   it("OUT-02: the phrase, whatever its capitals and spaces, and nothing close to it", () => {
-    const is = (typed: string) => isExitPhrase(typed, ["kết thúc", "end contract"]);
+    const is = (typed: string) => isConfirmPhrase(typed, ["kết thúc", "end contract"]);
     expect(
       ["kết thúc", " Kết  Thúc ", "kết thúc".normalize("NFD"), "End contract"].map(is),
     ).toEqual([true, true, true, true]);

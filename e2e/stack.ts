@@ -91,6 +91,17 @@ export function forgetProblems(): void {
   );
 }
 
+/** Puts a file where the app keeps those of a user. */
+export async function putFile(bucket: string, path: string, type: string): Promise<void> {
+  const { API_URL, SERVICE_ROLE_KEY } = supabase();
+  const res = await fetch(`${API_URL}/storage/v1/object/${bucket}/${path}`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${SERVICE_ROLE_KEY}`, "Content-Type": type },
+    body: "a file",
+  });
+  if (!res.ok) throw new Error(`upload: HTTP ${res.status}`);
+}
+
 const HOUR_MS = 3_600_000;
 /** Zones without daylight saving time, by their distance to UTC in hours. */
 const ZONES: Record<number, string> = {

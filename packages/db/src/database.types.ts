@@ -639,6 +639,9 @@ isOneToOne: false
 "load_work":
 { Args: { "p_user_id": string }; Returns: Json
                            },
+"orphan_files":
+{ Args: { "p_before": string,"p_limit": number }; Returns: Json
+                           },
 "record_budget":
 { Args: { "p_date": string,"p_device_id": string,"p_minutes": number }; Returns: undefined
                            },
@@ -677,6 +680,9 @@ isOneToOne: false
                            },
 "sign_contract":
 { Args: { "p_contract_id": string,"p_day": Json,"p_read": Json,"p_terms": Json,"p_user_id": string,"p_weeks": Json }; Returns: boolean
+                           },
+"user_files":
+{ Args: { "p_limit": number,"p_user_id": string }; Returns: Json
                            },
 "worked_days":
 { Args: { "p_contract_id": string,"p_until": string }; Returns: Json

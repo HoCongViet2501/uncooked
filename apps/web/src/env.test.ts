@@ -14,7 +14,12 @@ describe("web env", () => {
       ...base,
       VITE_EXTENSION_ID: EXTENSION_ID,
       authProviders: [],
+      contactEmail: undefined,
     });
+    expect(parseWebEnv({ ...base, VITE_CONTACT_EMAIL: "" }).contactEmail).toBeUndefined();
+    expect(parseWebEnv({ ...base, VITE_CONTACT_EMAIL: "a@b.example" }).contactEmail).toBe(
+      "a@b.example",
+    );
     expect(parseWebEnv({ ...base, VITE_AUTH_PROVIDERS: "github, google" }).authProviders).toEqual([
       "github",
       "google",
@@ -24,5 +29,6 @@ describe("web env", () => {
   it("rejects missing variables and unknown providers", () => {
     expect(() => parseWebEnv({ ...base, VITE_SUPABASE_URL: undefined })).toThrow();
     expect(() => parseWebEnv({ ...base, VITE_AUTH_PROVIDERS: "facebook" })).toThrow();
+    expect(() => parseWebEnv({ ...base, VITE_CONTACT_EMAIL: "nobody" })).toThrow();
   });
 });

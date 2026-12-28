@@ -1,5 +1,5 @@
 import { LOCALES, RULES } from "@repo/config";
-import { isExitPhrase } from "@repo/core";
+import { isConfirmPhrase } from "@repo/core";
 import { exitPhrase, lastWarning, type UiKey } from "@repo/voice";
 import { type ReactNode, useState } from "react";
 import { Button } from "../components/ui/button";
@@ -66,7 +66,7 @@ export function EndPage({ facts, onEnd, contractLink }: Props) {
           <Button
             type="submit"
             className="self-end"
-            disabled={busy || !isExitPhrase(typed, LOCALES.map(exitPhrase))}
+            disabled={busy || !isConfirmPhrase(typed, LOCALES.map(exitPhrase))}
           >
             {t("end.submit")}
           </Button>

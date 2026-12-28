@@ -4,6 +4,7 @@ import { Card } from "../components/ui/card";
 import { useI18n } from "../i18n/I18nProvider";
 import type { LeaveView } from "../lib/api";
 import { formatInstant } from "../lib/dates";
+import { Legal } from "./Legal";
 
 type Props = {
   /** Null while the server is asked. */
@@ -46,6 +47,7 @@ export function ExitPage({ answer, onRetry }: Props) {
           {t("exit.home")}
         </a>
       </Card>
+      <Legal account />
     </main>
   );
 }

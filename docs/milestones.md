@@ -353,7 +353,7 @@ Chia hai PR: **M14a** thoát và gửi email, **M14b** báo cáo tuần, dự b�
 
 **Phụ thuộc:** M14
 
-- [ ] Privacy policy, luồng xóa tài khoản
+- [x] Privacy policy, luồng xóa tài khoản (M15b: `/privacy`, `/account`, luật `ACC-01` đến `ACC-06`; job hằng ngày dọn file không còn dòng nào trỏ tới)
 - [ ] Sentry, PostHog
 - [x] E2E Playwright: onboarding → làm task → quyết toán → nợ → trả nợ (M15a, job `stack` trong CI; thêm: khóa trong khung giờ, mở khẩn cấp, sửa hợp đồng, ngày nghỉ, ngày ốm, đổi múi giờ, tự khóa, báo cáo tuần, phá sản, ba cách kết thúc hợp đồng)
 - [ ] Hồ sơ Chrome Web Store: mô tả, ảnh, giải trình quyền

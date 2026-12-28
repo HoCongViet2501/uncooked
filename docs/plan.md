@@ -651,6 +651,7 @@ Mọi bảng chứa dữ liệu user đều có cột `user_id`, kể cả bản
 | POST | `/contract/lockdowns` | Phiên nhốt |
 | POST · DELETE | `/contract/rest-days` · `/contract/rest-days/:id` · POST `/contract/sick-day` | Ngày nghỉ, ngày ốm |
 | POST | `/contract/timezone` | Đổi múi giờ |
+| POST | `/account/delete` | Xóa tài khoản |
 | GET | `/exit` | Trang last warning khi gỡ extension (route của web app) |
 
 **Cron**

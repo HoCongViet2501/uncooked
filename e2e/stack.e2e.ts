@@ -13,6 +13,7 @@ import {
   forgetProblems,
   lateMorningZone,
   OUTSIDE_PORT,
+  putFile,
   ROOT,
   runCron,
   sql,
@@ -487,4 +488,30 @@ test("removing the extension opens the last warning and ends the contract, witho
   expect(mails()).toEqual([]);
   expect(sql(`select count(*) from public.notifications where user_id = '${userId}'`)).toBe("0");
   expect(outside.unknown.filter((h) => !/huggingface\.co|api\.github\.com/.test(h))).toEqual([]);
+});
+
+test("files that nothing points to go after a day", async () => {
+  await putFile("submissions", `${userId}/loose/old.jpg`, "image/jpeg");
+  await putFile("submissions", `${userId}/loose/new.jpg`, "image/jpeg");
+  sql(
+    `update storage.objects set created_at = now() - interval '25 hours' where name = '${userId}/loose/old.jpg'`,
+  );
+  await runCron("daily");
+  expect(sql(`select name from storage.objects where name like '${userId}/%'`)).toBe(
+    `${userId}/loose/new.jpg`,
+  );
+});
+
+test("deleting the account leaves nothing behind", async () => {
+  await putFile("materials", `${userId}/draft/book.pdf`, "application/pdf");
+  await page.goto(`${APP}/account`);
+  await page.fill("#phrase", "delete account");
+  await button("Delete the account").click();
+  await see("The account is deleted.");
+  expect(sql(`select count(*) from storage.objects where name like '${userId}/%'`)).toBe("0");
+  expect(sql(`select count(*) from auth.users where id = '${userId}'`)).toBe("0");
+  expect(sql(`select count(*) from public.contracts where user_id = '${userId}'`)).toBe("0");
+  // The session is gone too, and the address may start over.
+  await page.goto(`${APP}/app`);
+  await see("Send sign-in link");
 });
