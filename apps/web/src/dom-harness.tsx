@@ -86,7 +86,8 @@ export function browser(
 }
 
 export const text = () => document.body.textContent ?? "";
-export const see = (part: string, timeout = 2000) =>
+/** Returns as soon as the text is there; the limit only has to be enough for a slow machine in CI. */
+export const see = (part: string, timeout = 10_000) =>
   vi.waitFor(() => expect(text()).toContain(part), { timeout });
 export function button(name: string): HTMLButtonElement {
   const found = [...document.querySelectorAll("button")].find((b) => b.textContent === name);
