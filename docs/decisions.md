@@ -2,6 +2,21 @@
 
 Short log of decisions: date, decision, reason. Newest first.
 
+## 2026-12-27 — M15a end-to-end run (provisional, taken during the overnight run)
+
+| Decision | Reason |
+|---|---|
+| M15 is split; M15a is one end-to-end run in CI: real Supabase, real Worker, built web app and extension in Chromium | Every part had tests, but only with stand-ins for the others. The local stack hung this night, and CI starts one for free |
+| One long serial story with one user, not many small tests | Onboarding takes most of the time, and every later step needs a signed contract |
+| Days pass by moving all stored rows of the user into the past | The clocks of Postgres, the Worker and the browser stay real. A clock that can be changed would be test code in production |
+| The Worker under test is a wrapper (`apps/api/e2e/worker.ts`) that sends every host except Supabase to a stand-in | No real quota, account or mail is used, and `src/` has no switch for tests |
+| The stand-in AI refuses to plan a day, so the plan comes from the template | It also covers the path without any AI |
+| The user lives in a zone where it is late morning; one step moves the shift of that day to now | Nothing depends on the hour at which CI runs, and the locks of a shift are still seen |
+| The run refuses a database with other active contracts, unless `E2E_SHARED_DB=1`; CI drops the seed first | The crons work on the whole database. They would settle the days of other users, and could end their contracts |
+| Review: after an action of the user the site is visited without a sync asked for by the test | Otherwise nobody would notice if the web app stopped telling the extension |
+| New workspace package `e2e`; no new third-party dependency | It needs the web app, the API and the extension at once |
+| CI reserves the ports 54520 to 54530 | Linux hands them out to outgoing connections, and then `supabase start` fails at random |
+
 ## 2026-12-27 — M14b weekly report (provisional, taken during the overnight run)
 
 | Decision | Reason |

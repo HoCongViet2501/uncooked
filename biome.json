@@ -17,6 +17,7 @@
       "!**/.wxt",
       "!**/.output",
       "!**/dist",
+      "!**/dist-e2e",
       "!**/.wrangler"
     ]
   },
@@ -52,7 +53,12 @@
   },
   "overrides": [
     {
-      "includes": ["**/*.config.ts", "apps/api/src/index.ts", "apps/extension/entrypoints/**"],
+      "includes": [
+        "**/*.config.ts",
+        "apps/api/src/index.ts",
+        "apps/api/e2e/worker.ts",
+        "apps/extension/entrypoints/**"
+      ],
       "linter": {
         "rules": {
           "style": {

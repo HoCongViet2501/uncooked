@@ -9,7 +9,8 @@
     "postinstall": "wxt prepare",
     "typecheck": "wxt prepare && tsc --noEmit",
     "test": "vitest run",
-    "e2e": "VITE_APP_ORIGIN=http://localhost:4317 VITE_API_ORIGIN=http://localhost:4318 wxt build --mode e2e && playwright test"
+    "e2e": "VITE_APP_ORIGIN=http://localhost:4317 VITE_API_ORIGIN=http://localhost:4318 wxt build --mode e2e && playwright test",
+    "build:stack": "VITE_APP_ORIGIN=http://localhost:5173 VITE_API_ORIGIN=http://localhost:8787 wxt build --mode stack"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
