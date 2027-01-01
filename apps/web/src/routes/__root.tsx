@@ -23,14 +23,14 @@ function Guard() {
   // These need no profile. Nothing may take the place of the one last warning (EXIT-02), of the
   // privacy page (ACC-05), or of deleting an account that is stuck (ACC-06).
   if (["/exit", "/privacy", "/account"].includes(pathname)) return <Outlet />;
-  if (session === undefined) return <p className="p-6 text-neutral-500">{t("common.loading")}</p>;
+  if (session === undefined) return <p className="p-6 text-muted">{t("common.loading")}</p>;
   if (meFailed && session !== null) return <ErrorScreen onRetry={refreshMe} onSignOut={signOut} />;
   const target = routeFor(pathname, {
     signedIn: session !== null,
     ready: me?.ready ?? null,
     hasActiveContract: me === undefined ? null : (me.hasActiveContract ?? false),
   });
-  if (target === "wait") return <p className="p-6 text-neutral-500">{t("common.loading")}</p>;
+  if (target === "wait") return <p className="p-6 text-muted">{t("common.loading")}</p>;
   if (target !== null) return <Navigate to={target} replace />;
   return <Outlet />;
 }

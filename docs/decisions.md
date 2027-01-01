@@ -2,6 +2,16 @@
 
 Short log of decisions: date, decision, reason. Newest first.
 
+## 2027-01-01 — Redesign of the web app and the extension pages
+
+| Decision | Reason |
+|---|---|
+| The look comes from the pass of a kitchen: tasks are slips on a steel rail, the bar on top is dark, the ground is steel grey | The pages were white and grey, every block weighed the same, and the next task did not stand out |
+| Colours are named by their job in `apps/web/src/styles.css` (ground, surface, accent, danger, …), each with its dark value; Tailwind's own palette is switched off | One place to change the look, and a dark theme without a second set of classes. Blue is for what can be pressed, red only for debt, violations and errors, green only for work that passed |
+| The extension pages repeat a few of these values in `pages.css` and are always dark | They have no Tailwind, and a shared package for ten values is not worth it |
+| New dependency `@fontsource-variable/archivo` in web and extension (SIL OFL 1.1, files served by the app itself) | One family with Vietnamese and a width axis gives both headings and text. Nothing is loaded from a font service, so no third party learns of a visit. The policy of the release allows `font-src 'self'` |
+| Words, roles, ids and the order of the links stay as they were; only "Step x of 7" is new | This is a change of looks, not of behaviour |
+
 ## 2026-12-27 — M15c release (provisional, taken during the overnight run)
 
 | Decision | Reason |

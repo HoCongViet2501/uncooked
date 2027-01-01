@@ -1,7 +1,10 @@
 import { type FormEvent, useState } from "react";
+import { EntryFrame } from "../components/frames";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
-import { Label } from "../components/ui/label";
+import { Select } from "../components/ui/input";
+import { Choice, Label } from "../components/ui/label";
+import { Alert } from "../components/ui/notice";
 import { useI18n } from "../i18n/I18nProvider";
 import { Legal } from "./Legal";
 
@@ -36,44 +39,34 @@ export function SetupForm({ initialTimezone, zones, onSave, error }: Props) {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 p-6">
+    <EntryFrame tagline>
       <Card>
         <form className="flex flex-col gap-4" onSubmit={(e) => void submit(e)}>
-          <h1 className="text-xl font-semibold">{t("setup.title")}</h1>
-          <Label className="flex items-start gap-2">
+          <h1 className="title-page">{t("setup.title")}</h1>
+          <Choice>
             <input
               type="checkbox"
-              className="mt-1"
               checked={ageConfirmed}
               onChange={(e) => setAgeConfirmed(e.target.checked)}
             />
             <span>
               {t("setup.ageLabel")}
-              <span className="block text-xs font-normal text-neutral-500">
-                {t("setup.ageHint")}
-              </span>
+              <span className="block text-xs font-normal text-muted">{t("setup.ageHint")}</span>
             </span>
-          </Label>
+          </Choice>
           <div className="flex flex-col gap-1">
             <Label htmlFor="timezone">{t("setup.timezoneLabel")}</Label>
-            <select
-              id="timezone"
-              className="h-10 rounded-md border border-neutral-300 bg-white px-2 text-sm"
-              value={timezone}
-              onChange={(e) => setTimezone(e.target.value)}
-            >
+            <Select id="timezone" value={timezone} onChange={(e) => setTimezone(e.target.value)}>
               {zones.map((z) => (
                 <option key={z} value={z}>
                   {z}
                 </option>
               ))}
-            </select>
-            <p className="text-xs text-neutral-500">{t("setup.timezoneHint")}</p>
+            </Select>
+            <p className="text-xs text-muted">{t("setup.timezoneHint")}</p>
           </div>
           {error !== null && (
-            <p role="alert" className="text-sm text-red-700">
-              {error === "UNKNOWN" ? t("common.error") : t(`setup.error.${error}`)}
-            </p>
+            <Alert>{error === "UNKNOWN" ? t("common.error") : t(`setup.error.${error}`)}</Alert>
           )}
           <Button type="submit" disabled={busy}>
             {t("setup.save")}
@@ -81,6 +74,6 @@ export function SetupForm({ initialTimezone, zones, onSave, error }: Props) {
         </form>
       </Card>
       <Legal account />
-    </main>
+    </EntryFrame>
   );
 }

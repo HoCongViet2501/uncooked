@@ -88,6 +88,7 @@ export function webHeaders(env: BuildEnv): string {
     "default-src 'none'",
     "script-src 'self'",
     "style-src 'self'",
+    "font-src 'self'",
     // blob: is the preview of a photo before it is sent.
     "img-src 'self' data: blob:",
     `connect-src ${env.VITE_API_ORIGIN} ${env.VITE_SUPABASE_URL}`,

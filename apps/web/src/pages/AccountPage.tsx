@@ -2,10 +2,12 @@ import { LOCALES } from "@repo/config";
 import { isConfirmPhrase } from "@repo/core";
 import { deletePhrase, type UiKey } from "@repo/voice";
 import { useState } from "react";
+import { EntryFrame } from "../components/frames";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
+import { Alert } from "../components/ui/notice";
 import { useI18n } from "../i18n/I18nProvider";
 import { Legal } from "./Legal";
 import { useAction } from "./useAction";
@@ -28,8 +30,8 @@ export function AccountPage({ gone, onDelete }: Props) {
   const { busy, error, run } = useAction();
   const [typed, setTyped] = useState("");
   return (
-    <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center gap-4 p-6">
-      <h1 className="font-semibold text-xl">{t("account.title")}</h1>
+    <EntryFrame>
+      <h1 className="title-page">{t("account.title")}</h1>
       <Card className="flex flex-col gap-3 text-sm">
         {gone ? (
           <p role="status" className="font-medium text-base">
@@ -37,9 +39,9 @@ export function AccountPage({ gone, onDelete }: Props) {
           </p>
         ) : (
           <>
-            <h2 className="font-semibold text-base">{t("account.delete")}</h2>
+            <h2 className="title-section">{t("account.delete")}</h2>
             <p>{t("account.what")}</p>
-            <p className="text-neutral-600">
+            <p className="text-muted">
               {t("account.locks")} {t("account.mail")}
             </p>
             <form
@@ -59,13 +61,10 @@ export function AccountPage({ gone, onDelete }: Props) {
                 value={typed}
                 onChange={(e) => setTyped(e.target.value)}
               />
-              {error !== null && (
-                <p role="alert" className="text-red-700">
-                  {t(errorKey(error))}
-                </p>
-              )}
+              {error !== null && <Alert>{t(errorKey(error))}</Alert>}
               <Button
                 type="submit"
+                variant="danger"
                 className="self-end"
                 disabled={busy || !isConfirmPhrase(typed, LOCALES.map(deletePhrase))}
               >
@@ -76,6 +75,6 @@ export function AccountPage({ gone, onDelete }: Props) {
         )}
       </Card>
       <Legal home />
-    </main>
+    </EntryFrame>
   );
 }

@@ -1,3 +1,4 @@
+import { APP_NAME } from "@repo/config";
 import { Status, translator } from "./Status";
 import { type Ask, useView } from "./useView";
 
@@ -9,6 +10,7 @@ export function BlockedPage(props: { host: string | null; ask: Ask; appOrigin: s
   const t = translator(view.locale);
   return (
     <main className="page">
+      <p className="wordmark">{APP_NAME}</p>
       {host === null ? null : view.hostBlocked ? (
         <h1>{t("ext.blocked.title", { host })}</h1>
       ) : (

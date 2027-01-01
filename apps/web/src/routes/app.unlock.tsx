@@ -55,7 +55,7 @@ function EmergencyUnlock() {
         onSignOut={signOut}
       />
     ) : (
-      <p className="text-neutral-500">{t("common.loading")}</p>
+      <p className="text-muted">{t("common.loading")}</p>
     );
   const boardLink = (className: string, children: ReactNode) => (
     <Link to="/app" className={className}>

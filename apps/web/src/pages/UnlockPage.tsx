@@ -2,9 +2,12 @@ import { RULES } from "@repo/config";
 import { sameSentence } from "@repo/core";
 import type { UiKey } from "@repo/voice";
 import { type ReactNode, useEffect, useState } from "react";
+import { TEXT_LINK } from "../components/frames";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
+import { Textarea } from "../components/ui/input";
 import { Label } from "../components/ui/label";
+import { Alert } from "../components/ui/notice";
 import { useI18n } from "../i18n/I18nProvider";
 import type { UnlockView } from "../lib/api";
 import { formatTime } from "../lib/dates";
@@ -38,7 +41,6 @@ const ERRORS = [
 ] as const;
 const errorKey = (code: string): UiKey =>
   `unlock.error.${ERRORS.find((e) => e === code) ?? "UNKNOWN"}`;
-const ERROR = "text-red-700";
 
 type CountdownProps = Required<Pick<Props, "view" | "receivedAt" | "now" | "onOver">> & {
   until: string;
@@ -52,7 +54,7 @@ function Countdown({ view, receivedAt, now, onOver, until, text }: CountdownProp
   useEffect(() => {
     if (over) onOver();
   }, [over, onOver]);
-  return <p>{text(formatClock(left))}</p>;
+  return <p className="title-section tabular-nums">{text(formatClock(left))}</p>;
 }
 
 function ConfirmForm(props: { sentence: string; busy: boolean; onSend: (typed: string) => void }) {
@@ -69,20 +71,15 @@ function ConfirmForm(props: { sentence: string; busy: boolean; onSend: (typed: s
       }}
     >
       <Label htmlFor="sentence">{t("unlock.type")}</Label>
-      <p className="font-medium text-base">{sentence}</p>
-      <textarea
+      <p className="title-section">{sentence}</p>
+      <Textarea
         id="sentence"
         required
         autoComplete="off"
-        className="min-h-20 rounded-md border border-neutral-300 p-2"
         value={typed}
         onChange={(e) => setTyped(e.target.value)}
       />
-      {typed.trim() !== "" && !matches && (
-        <p role="alert" className={ERROR}>
-          {t("unlock.error.SENTENCE_MISMATCH")}
-        </p>
-      )}
+      {typed.trim() !== "" && !matches && <Alert>{t("unlock.error.SENTENCE_MISMATCH")}</Alert>}
       <Button type="submit" className="self-end" disabled={busy || !matches}>
         {t("unlock.confirm")}
       </Button>
@@ -147,24 +144,18 @@ export function UnlockPage(props: Props) {
   }
 
   return (
-    <main className="flex flex-col gap-4">
-      <header className="flex items-start justify-between gap-4">
-        <h1 className="font-semibold text-xl">{t("unlock.title")}</h1>
-        {props.boardLink("text-neutral-600 text-sm underline", t("unlock.back"))}
+    <main className="flex max-w-3xl flex-col gap-4">
+      <header className="flex flex-col items-start gap-2">
+        {props.boardLink(TEXT_LINK, t("unlock.back"))}
+        <h1 className="title-page">{t("unlock.title")}</h1>
       </header>
       <Card className="flex flex-col gap-3 text-sm">
         <p>
           {t("unlock.cost", { wait: RULES.EMERGENCY_WAIT_MIN, open: RULES.EMERGENCY_OPEN_MIN })}
         </p>
-        <p className="text-neutral-600">
-          {t("unlock.left", { left, max: RULES.EMERGENCY_MAX_PER_7D })}
-        </p>
+        <p className="text-muted">{t("unlock.left", { left, max: RULES.EMERGENCY_MAX_PER_7D })}</p>
         {state()}
-        {(error !== null || props.failed) && (
-          <p role="alert" className={ERROR}>
-            {t(errorKey(error ?? "UNKNOWN"))}
-          </p>
-        )}
+        {(error !== null || props.failed) && <Alert>{t(errorKey(error ?? "UNKNOWN"))}</Alert>}
       </Card>
     </main>
   );

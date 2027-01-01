@@ -28,7 +28,7 @@ function Today() {
         onSignOut={signOut}
       />
     );
-  if (board.data === undefined) return <p className="text-neutral-500">{t("common.loading")}</p>;
+  if (board.data === undefined) return <p className="text-muted">{t("common.loading")}</p>;
   // The contract ended while the page was open.
   if (board.data === null) return <p>{t("task.error.NO_CONTRACT")}</p>;
   return (

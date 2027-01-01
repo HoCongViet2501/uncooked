@@ -1,8 +1,10 @@
 import { type FormEvent, useState } from "react";
+import { EntryFrame } from "../components/frames";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
+import { Alert } from "../components/ui/notice";
 import type { OAuthProvider } from "../env";
 import { useI18n } from "../i18n/I18nProvider";
 import { Legal } from "./Legal";
@@ -35,9 +37,9 @@ export function LoginForm({ providers, onSendLink, onOAuth }: Props) {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-4 p-6">
+    <EntryFrame tagline>
       <Card className="flex flex-col gap-4">
-        <h1 className="text-xl font-semibold">{t("login.title")}</h1>
+        <h1 className="title-page">{t("login.title")}</h1>
         {sentTo !== null ? (
           <p role="status">{t("login.linkSent", { email: sentTo })}</p>
         ) : (
@@ -55,16 +57,12 @@ export function LoginForm({ providers, onSendLink, onOAuth }: Props) {
             <Button type="submit" disabled={busy}>
               {t("login.sendLink")}
             </Button>
-            {failed && (
-              <p role="alert" className="text-sm text-red-700">
-                {t("login.error")}
-              </p>
-            )}
+            {failed && <Alert>{t("login.error")}</Alert>}
           </form>
         )}
         {providers.length > 0 && (
           <div className="flex flex-col gap-2">
-            <p className="text-center text-xs text-neutral-500">{t("login.or")}</p>
+            <p className="text-center text-muted text-sm">{t("login.or")}</p>
             {providers.map((p) => (
               <Button key={p} variant="outline" onClick={() => void onOAuth(p)}>
                 {t(p === "github" ? "login.github" : "login.google")}
@@ -74,6 +72,6 @@ export function LoginForm({ providers, onSendLink, onOAuth }: Props) {
         )}
       </Card>
       <Legal />
-    </main>
+    </EntryFrame>
   );
 }

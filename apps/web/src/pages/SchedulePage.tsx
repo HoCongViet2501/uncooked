@@ -1,9 +1,11 @@
 import type { UiKey } from "@repo/voice";
 import { type FormEvent, useState } from "react";
-import { Button } from "../components/ui/button";
+import { OnboardingFrame } from "../components/frames";
+import { Button, buttonVariants } from "../components/ui/button";
 import { Card } from "../components/ui/card";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
+import { Alert } from "../components/ui/notice";
 import { useI18n } from "../i18n/I18nProvider";
 import type { ScheduleInput, ScheduleView } from "../lib/api";
 import { Rows } from "./ScheduleRows";
@@ -75,7 +77,7 @@ function Feasibility({
   if (estimate === null || assessment === null)
     return (
       <Card className="flex flex-col gap-3">
-        <h2 className="font-medium">{t("onboarding.schedule.check")}</h2>
+        <h2 className="title-section">{t("onboarding.schedule.check")}</h2>
         <Button className="self-end" disabled={busy} onClick={onEstimate}>
           {t("onboarding.schedule.estimate")}
         </Button>
@@ -84,20 +86,20 @@ function Feasibility({
   const rejected = assessment.verdict === "reject";
   return (
     <Card className="flex flex-col gap-3 text-sm">
-      <h2 className="font-medium text-base">{t("onboarding.schedule.check")}</h2>
+      <h2 className="title-section">{t("onboarding.schedule.check")}</h2>
       <p>
         {t("onboarding.schedule.needed", {
           range: `${number(estimate.minHours)}–${number(estimate.maxHours)}`,
         })}
       </p>
-      <p className="text-neutral-600">{estimate.why}</p>
+      <p className="text-muted">{estimate.why}</p>
       <p>
         {t("onboarding.schedule.committed", {
           hours: number(assessment.committedHours),
           deadline: date(view.deadline),
         })}
       </p>
-      <p className={rejected ? "font-medium text-red-700" : "font-medium"}>
+      <p className={rejected ? "font-medium text-danger" : "font-medium"}>
         {t(`onboarding.schedule.verdict.${assessment.verdict}`)}
       </p>
       {rejected && (
@@ -144,7 +146,7 @@ function Feasibility({
         </Button>
       </form>
       {!rejected && (
-        <a className="self-end font-medium underline" href="/onboarding/blocking">
+        <a className={buttonVariants({ className: "self-end" })} href="/onboarding/blocking">
           {t("onboarding.schedule.next")}
         </a>
       )}
@@ -177,22 +179,16 @@ export function SchedulePage({ view, onSave, onEstimate, onExtend }: Props) {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-4 p-6">
-      <header className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="font-semibold text-xl">{t("onboarding.schedule.title")}</h1>
-          <p className="text-neutral-600 text-sm">
-            {t("onboarding.schedule.hint", { tz: view.timezone })}
-          </p>
-        </div>
-        <a className="text-neutral-600 text-sm underline" href="/onboarding/placement">
-          {t("onboarding.schedule.back")}
-        </a>
-      </header>
+    <OnboardingFrame
+      step={5}
+      title={t("onboarding.schedule.title")}
+      hint={t("onboarding.schedule.hint", { tz: view.timezone })}
+      back={{ href: "/onboarding/placement", label: t("onboarding.schedule.back") }}
+    >
       <form className="flex flex-col gap-4" onSubmit={submit}>
         <Card className="flex flex-col gap-3">
-          <h2 className="font-medium">{t("onboarding.schedule.windows")}</h2>
-          <p className="text-neutral-600 text-sm">{t("onboarding.schedule.windowsHint")}</p>
+          <h2 className="title-section">{t("onboarding.schedule.windows")}</h2>
+          <p className="text-muted text-sm">{t("onboarding.schedule.windowsHint")}</p>
           <Rows name="windows" rows={windows} labels={false} onChange={setWindows} />
           <Button
             type="button"
@@ -204,8 +200,8 @@ export function SchedulePage({ view, onSave, onEstimate, onExtend }: Props) {
           </Button>
         </Card>
         <Card className="flex flex-col gap-3">
-          <h2 className="font-medium">{t("onboarding.schedule.protected")}</h2>
-          <p className="text-neutral-600 text-sm">{t("onboarding.schedule.protectedHint")}</p>
+          <h2 className="title-section">{t("onboarding.schedule.protected")}</h2>
+          <p className="text-muted text-sm">{t("onboarding.schedule.protectedHint")}</p>
           <Rows name="protected" rows={blocks} labels onChange={setBlocks} />
           <Button
             type="button"
@@ -227,12 +223,12 @@ export function SchedulePage({ view, onSave, onEstimate, onExtend }: Props) {
               })}
             </p>
           ) : (
-            <p className="text-neutral-600">
+            <p className="text-muted">
               {preview.problem.weekday !== null && `${t(`weekday.${preview.problem.weekday}`)}: `}
               {t(errorKey(preview.problem.code))}
             </p>
           )}
-          <p className="text-neutral-500">{t("onboarding.schedule.devices")}</p>
+          <p className="text-muted">{t("onboarding.schedule.devices")}</p>
           <Button
             type="submit"
             className="self-end"
@@ -240,14 +236,10 @@ export function SchedulePage({ view, onSave, onEstimate, onExtend }: Props) {
           >
             {t(changed ? "onboarding.schedule.save" : "onboarding.schedule.saved")}
           </Button>
-          <p role="status" className="text-neutral-600">
+          <p role="status" className="text-muted">
             {busy && t("onboarding.schedule.busy")}
           </p>
-          {error !== null && (
-            <p role="alert" className="text-red-700">
-              {t(errorKey(error))}
-            </p>
-          )}
+          {error !== null && <Alert>{t(errorKey(error))}</Alert>}
         </Card>
       </form>
       {/* The verdict belongs to the saved schedule, not to edits on the page. */}
@@ -259,6 +251,6 @@ export function SchedulePage({ view, onSave, onEstimate, onExtend }: Props) {
           onExtend={(deadline) => run(() => onExtend(deadline))}
         />
       )}
-    </main>
+    </OnboardingFrame>
   );
 }

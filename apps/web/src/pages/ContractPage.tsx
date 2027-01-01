@@ -2,8 +2,9 @@ import { RULES, TERMS } from "@repo/config";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
-import { Input } from "../components/ui/input";
-import { Label } from "../components/ui/label";
+import { Input, Select, Textarea } from "../components/ui/input";
+import { Choice, Label } from "../components/ui/label";
+import { Alert } from "../components/ui/notice";
 import { useI18n } from "../i18n/I18nProvider";
 import type {
   ChangeView,
@@ -40,19 +41,12 @@ type Props = {
 };
 type Action = ReturnType<typeof useAction>;
 
-const AREA = "min-h-24 rounded-md border border-neutral-300 p-2 text-sm";
-const SELECT = "h-10 rounded-md border border-neutral-300 bg-white px-2 text-sm";
-
 /** Why the server refused, next to the button that was pressed. */
 export function ActionError({ code }: { code: string | null }) {
   const { t } = useI18n();
   if (code === null) return null;
   const { key, params } = contractError(code);
-  return (
-    <p role="alert" className="text-red-700 text-sm">
-      {t(key, params)}
-    </p>
-  );
+  return <Alert>{t(key, params)}</Alert>;
 }
 
 function useTexts(view: ContractView) {
@@ -134,10 +128,13 @@ function Terms({ view, terms }: { view: ContractView; terms: TermsView }) {
   ];
   if (terms.whitelist.length > 0) items.push([t("contract.allowed"), terms.whitelist.join(", ")]);
   return (
-    <dl className="flex flex-col gap-2">
+    <dl className="flex flex-col">
       {items.map(([name, value]) => (
-        <div key={name}>
-          <dt className="text-neutral-500 text-xs">{name}</dt>
+        <div
+          key={name}
+          className="grid gap-x-4 border-line border-t py-2.5 sm:grid-cols-[10rem_minmax(0,1fr)]"
+        >
+          <dt className="text-muted">{name}</dt>
           <dd className="break-words">{value}</dd>
         </div>
       ))}
@@ -164,7 +161,7 @@ function Consequences({
             })}{" "}
             {t("contract.committed", { hours: number(check.committedHours) })}
           </p>
-          <p className={check.verdict === "reject" ? "font-medium text-red-700" : "font-medium"}>
+          <p className={check.verdict === "reject" ? "font-semibold text-danger" : "font-semibold"}>
             {t(
               check.verdict === "reject"
                 ? "contract.verdict.reject"
@@ -174,7 +171,7 @@ function Consequences({
         </>
       )}
       {blockedStudyDomains.length > 0 && (
-        <p className="text-amber-800">
+        <p className="text-warn">
           {t("onboarding.blocking.study", { domains: blockedStudyDomains.join(", ") })}
         </p>
       )}
@@ -218,7 +215,7 @@ function EditForm({
 
   return (
     <form className="flex flex-col gap-4 text-sm" onSubmit={submit}>
-      <h3 className="font-medium">{t("contract.schedule")}</h3>
+      <h3 className="font-semibold">{t("contract.schedule")}</h3>
       <Rows
         name="windows"
         rows={form.windows}
@@ -236,9 +233,8 @@ function EditForm({
       <div className="flex flex-wrap gap-4">
         <div className="flex flex-col gap-1">
           <Label htmlFor="rate">{t("contract.tasksPerHour")}</Label>
-          <select
+          <Select
             id="rate"
-            className={SELECT}
             value={form.tasksPerHour}
             onChange={(e) => set({ tasksPerHour: e.target.value })}
           >
@@ -247,7 +243,7 @@ function EditForm({
                 {number(Number(r))}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
         <div className="flex flex-col gap-1">
           <Label htmlFor="deadline">{t("contract.deadline")}</Label>
@@ -276,27 +272,24 @@ function EditForm({
         </div>
       </div>
       <Label htmlFor="blacklist">{t("contract.blacklist")}</Label>
-      <textarea
+      <Textarea
         id="blacklist"
-        className={AREA}
         value={form.blacklist}
         onChange={(e) => set({ blacklist: e.target.value })}
       />
-      <label className="flex items-start gap-2">
+      <Choice>
         <input
           type="checkbox"
-          className="mt-1"
           checked={form.blockMode === "whitelist"}
           onChange={(e) => set({ blockMode: e.target.checked ? "whitelist" : "blacklist" })}
         />
         {t("onboarding.blocking.whitelistMode")}
-      </label>
+      </Choice>
       <div className="flex flex-col gap-1">
         <Label htmlFor="whitelist">{t("onboarding.blocking.whitelist")}</Label>
-        <p className="text-neutral-600">{t("contract.whitelistHint")}</p>
-        <textarea
+        <p className="text-muted">{t("contract.whitelistHint")}</p>
+        <Textarea
           id="whitelist"
-          className={AREA}
           value={form.whitelist}
           onChange={(e) => set({ whitelist: e.target.value })}
         />
@@ -304,16 +297,16 @@ function EditForm({
       {problem === null ? (
         <p>{t("onboarding.schedule.total", { hours: number(hours), tasks })}</p>
       ) : (
-        <p className="text-neutral-600">
+        <p className="text-muted">
           {problem.weekday !== null && `${day(problem.weekday)}: `}
           {t(formError(problem.code))}
         </p>
       )}
       <div aria-live="polite">
         {shown !== null && (
-          <section className="flex flex-col gap-2 rounded-md border border-neutral-400 p-3">
-            <h3 className="font-medium">{t("contract.previewTitle")}</h3>
-            <ul className="divide-y divide-neutral-200">
+          <section className="flex flex-col gap-2 rounded-md border border-line-strong p-3">
+            <h3 className="font-semibold">{t("contract.previewTitle")}</h3>
+            <ul className="divide-y divide-line">
               {shown.changes.map((c) => (
                 <Change key={`${c.group}-${c.kind}`} change={c} view={view} now={shown.now} />
               ))}
@@ -361,7 +354,7 @@ function ProtectedForm({
         {t("onboarding.schedule.addProtected")}
       </Button>
       {incomplete && (
-        <p className="text-neutral-600 text-sm">{t("onboarding.schedule.error.ROW_WITHOUT_DAY")}</p>
+        <p className="text-muted text-sm">{t("onboarding.schedule.error.ROW_WITHOUT_DAY")}</p>
       )}
       <ActionError code={action.error} />
       <Button type="submit" className="self-end" disabled={action.busy || !changed || incomplete}>
@@ -379,32 +372,32 @@ export function ContractPage({ view, onPreview, onSend, onCancel, onSaveProtecte
   const [sent, setSent] = useState(false);
   const { goal, nextZone, pending } = view;
   return (
-    <main className="flex flex-col gap-4">
+    <main className="flex max-w-3xl flex-col gap-4">
       <header>
-        <h1 className="font-semibold text-xl">{t("contract.title")}</h1>
-        <p className="text-neutral-600 text-sm">
+        <h1 className="title-page">{t("contract.title")}</h1>
+        <p className="text-muted text-sm">
           {t("contract.zone", { tz: view.tz })}
           {nextZone !== null &&
             ` ${t("contract.nextZone", { time: at(nextZone.effectiveAt), tz: nextZone.tz })}`}
         </p>
       </header>
       <Card className="flex flex-col gap-3 text-sm">
-        <h2 className="font-semibold text-base">{t("contract.inForce")}</h2>
+        <h2 className="title-section">{t("contract.inForce")}</h2>
         {goal !== null && (
           <div>
-            <p className="text-neutral-500 text-xs">{t("contract.goal")}</p>
-            <p className="font-medium">{goal.statement}</p>
-            <p className="text-neutral-600">{t("contract.goalFixed")}</p>
+            <p className="text-muted">{t("contract.goal")}</p>
+            <p className="title-slip">{goal.statement}</p>
+            <p className="text-muted">{t("contract.goalFixed")}</p>
           </div>
         )}
         <Terms view={view} terms={view.inForce} />
       </Card>
       <Card className="flex flex-col gap-2 text-sm">
-        <h2 className="font-semibold text-base">{t("contract.pending")}</h2>
+        <h2 className="title-section">{t("contract.pending")}</h2>
         {pending.length === 0 ? (
           <p>{t("contract.noPending")}</p>
         ) : (
-          <ul className="divide-y divide-neutral-200">
+          <ul className="divide-y divide-line">
             {pending.map((c) => (
               <Change key={c.id} change={c} view={view} now={view.now}>
                 {c.cancellable && (
@@ -426,13 +419,13 @@ export function ContractPage({ view, onPreview, onSend, onCancel, onSaveProtecte
       </Card>
       {(view.check !== null || view.blockedStudyDomains.length > 0) && (
         <Card className="flex flex-col gap-2 text-sm">
-          <h2 className="font-semibold text-base">{t("contract.check")}</h2>
+          <h2 className="title-section">{t("contract.check")}</h2>
           <Consequences view={view} of={view} />
         </Card>
       )}
       <Card className="flex flex-col gap-3">
-        <h2 className="font-semibold">{t("contract.edit")}</h2>
-        <p className="text-neutral-600 text-sm">
+        <h2 className="title-section">{t("contract.edit")}</h2>
+        <p className="text-muted text-sm">
           {t("contract.editHint", { hours: RULES.RELAX_COOLDOWN_H })}
         </p>
         {sent && (
@@ -454,8 +447,8 @@ export function ContractPage({ view, onPreview, onSend, onCancel, onSaveProtecte
         />
       </Card>
       <Card className="flex flex-col gap-3">
-        <h2 className="font-semibold">{t("onboarding.schedule.protected")}</h2>
-        <p className="text-neutral-600 text-sm">{t("contract.protectedHint")}</p>
+        <h2 className="title-section">{t("onboarding.schedule.protected")}</h2>
+        <p className="text-muted text-sm">{t("contract.protectedHint")}</p>
         <ProtectedForm
           key={JSON.stringify(view.protectedBlocks)}
           view={view}
