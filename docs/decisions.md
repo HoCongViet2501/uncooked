@@ -10,7 +10,7 @@ Short log of decisions: date, decision, reason. Newest first.
 | Colours are named by their job in `apps/web/src/styles.css` (ground, surface, accent, danger, …), each with its dark value; Tailwind's own palette is switched off | One place to change the look, and a dark theme without a second set of classes. Blue is for what can be pressed, red only for debt, violations and errors, green only for work that passed |
 | The extension pages repeat a few of these values in `pages.css` and are always dark | They have no Tailwind, and a shared package for ten values is not worth it |
 | New dependency `@fontsource-variable/archivo` in web and extension (SIL OFL 1.1, files served by the app itself) | One family with Vietnamese and a width axis gives both headings and text. Nothing is loaded from a font service, so no third party learns of a visit. The policy of the release allows `font-src 'self'` |
-| Words, roles, ids and the order of the links stay as they were; only "Step x of 7" is new | This is a change of looks, not of behaviour |
+| Rules, roles and ids stay as they were. New to read: "Step x of 7", the name of the app on every page, and the tagline where somebody arrives. On the goal page the way back now stands above the form, as on the other steps | This is a change of looks, not of behaviour |
 
 ## 2026-12-27 — M15c release (provisional, taken during the overnight run)
 

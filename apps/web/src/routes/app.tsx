@@ -11,8 +11,9 @@ import { Alert } from "../components/ui/notice";
 import { useI18n } from "../i18n/I18nProvider";
 import { Legal } from "../pages/Legal";
 
+// The ring is drawn inside: the row of tabs scrolls and would cut it off.
 const TAB =
-  "flex min-h-11 shrink-0 items-center rounded-t-md px-3 font-semibold text-band-muted text-sm hover:text-band-ink data-[status=active]:bg-ground data-[status=active]:text-ink";
+  "-outline-offset-2 flex min-h-11 shrink-0 items-center rounded-t-md px-3 font-semibold text-band-muted text-sm hover:text-band-ink data-[status=active]:bg-ground data-[status=active]:text-ink data-[status=active]:[--focus:var(--color-accent)]";
 
 /** The frame of every page under a contract. */
 function AppLayout() {
@@ -45,8 +46,8 @@ function AppLayout() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="bg-band text-band-ink">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 pt-4 pb-3 sm:px-6">
+      <header className="bg-band text-band-ink [--focus:var(--color-band-ink)]">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 pt-4 pb-3 sm:px-6">
           <Wordmark />
           <div className="flex items-center gap-1">
             <label className="sr-only" htmlFor="locale">

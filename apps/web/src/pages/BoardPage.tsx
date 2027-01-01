@@ -17,7 +17,7 @@ type Props = {
 };
 
 const PRIMARY = buttonVariants({ size: "lg", className: "w-full sm:w-auto" });
-const SECONDARY = buttonVariants({ variant: "outline", size: "sm" });
+const SECONDARY = buttonVariants({ variant: "outline", size: "sm", className: "shrink-0" });
 
 /** What stands in the way of this one task; that debt goes first is said once, above the list. */
 function ownBlock({ status, blocked }: Item): string | null {

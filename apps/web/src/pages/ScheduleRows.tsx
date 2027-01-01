@@ -37,7 +37,7 @@ export function Rows({
               {WEEKDAYS.map((day) => (
                 <label
                   key={day}
-                  className="relative flex h-11 items-center justify-center rounded-md border border-line-strong font-semibold font-stretch-condensed text-sm hover:bg-hover has-checked:border-accent has-checked:bg-accent has-checked:text-accent-ink has-focus-visible:outline-2 has-focus-visible:outline-accent has-focus-visible:outline-offset-2"
+                  className="relative flex h-11 items-center justify-center rounded-md border border-line-strong font-semibold font-stretch-condensed text-sm hover:bg-hover has-checked:border-accent has-checked:bg-accent forced-colors:has-checked:border-4 has-checked:text-accent-ink has-focus-visible:outline-2 has-focus-visible:outline-accent has-focus-visible:outline-offset-2"
                 >
                   {/* Over the whole label, so that it is what a finger or a test presses. */}
                   <input

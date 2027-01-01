@@ -29,7 +29,7 @@ type Props = {
 };
 const LINK = buttonVariants({
   variant: "outline",
-  className: "max-w-full shrink self-start text-left",
+  className: "max-w-full self-start text-left",
 });
 const NEXT = buttonVariants({ className: "self-start" });
 

@@ -63,7 +63,6 @@ export function EndPage({ facts, onEnd, contractLink }: Props) {
           {error !== null && <Alert>{t(errorKey(error))}</Alert>}
           <Button
             type="submit"
-            variant="danger"
             className="self-end"
             disabled={busy || !isConfirmPhrase(typed, LOCALES.map(exitPhrase))}
           >

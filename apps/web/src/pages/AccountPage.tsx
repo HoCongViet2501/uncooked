@@ -64,7 +64,6 @@ export function AccountPage({ gone, onDelete }: Props) {
               {error !== null && <Alert>{t(errorKey(error))}</Alert>}
               <Button
                 type="submit"
-                variant="danger"
                 className="self-end"
                 disabled={busy || !isConfirmPhrase(typed, LOCALES.map(deletePhrase))}
               >

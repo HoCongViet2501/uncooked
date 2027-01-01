@@ -74,7 +74,11 @@ export function RecordPage({ record }: { record: RecordView }) {
                     <span
                       className={cn(
                         "mr-2 font-semibold tabular-nums",
-                        l.delta > 0 ? "text-danger" : "text-ok",
+                        l.delta > 0
+                          ? "text-danger"
+                          : l.reason === "paid"
+                            ? "text-ok"
+                            : "text-muted",
                       )}
                     >
                       {l.delta > 0 ? `+${l.delta}` : `−${-l.delta}`}

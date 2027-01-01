@@ -265,8 +265,8 @@ function MaterialsCard({
     <Section title={t("onboarding.sources.materials.title")}>
       {materials.map((m) => (
         <div key={m.id} className="flex flex-col gap-1 border-line border-b pb-3">
-          <div className="flex items-center justify-between gap-2">
-            <p className="font-medium text-sm">{m.title}</p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="min-w-0 break-words font-medium text-sm">{m.title}</p>
             <div className="flex gap-1">
               {m.outline === null && (
                 <Button
