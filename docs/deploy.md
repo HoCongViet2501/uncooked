@@ -19,8 +19,8 @@ Hướng dẫn đưa app lên mạng bằng các gói miễn phí. Chưa ai ch�
 
 Không cần mua tên miền. Mở tài khoản Cloudflare, vào Workers & Pages và chọn tên miền con `<ten>.workers.dev` trước, vì các bước sau đều cần nó:
 
-- `APP` là `https://uncooked-web.<ten>.workers.dev`
-- `API` là `https://uncooked-api.<ten>.workers.dev`
+- `APP` là `https://app.<ten>.workers.dev`
+- `API` là `https://api.<ten>.workers.dev`
 
 Sai một trong hai thì đăng nhập và gọi API đều hỏng.
 
@@ -107,8 +107,8 @@ Ngay sau khi deploy:
 - [ ] Đăng nhập được. Lỗi `request failed` với chữ `permission denied` trong Logs nghĩa là migration chưa chạy đủ
 - [ ] Làm hết onboarding, có đọc một file PDF dài, rồi ký một hợp đồng thử
 - [ ] Extension báo đã kết nối. Ngày ký chưa có việc nên chưa khóa gì; muốn thử ngay thì bật tự khóa 1 giờ trên web (không hủy được, mọi site ngoài app đều khóa), rồi mở một site bất kỳ, cả trong cửa sổ ẩn danh
-- [ ] Cloudflare Dashboard > `uncooked-api` > Settings: đủ 4 cron, và cron đã chạy ít nhất một lần
-- [ ] Mục Metrics của `uncooked-api`: xem thời gian CPU và số lần bị dừng vì quá CPU. Gói Free cho 10 ms mỗi lần chạy; đọc PDF nhiều khả năng vượt. Ghi lại số trang và số đo
+- [ ] Cloudflare Dashboard > `api` > Settings: đủ 4 cron, và cron đã chạy ít nhất một lần
+- [ ] Mục Metrics của `api`: xem thời gian CPU và số lần bị dừng vì quá CPU. Gói Free cho 10 ms mỗi lần chạy; đọc PDF nhiều khả năng vượt. Ghi lại số trang và số đo
 
 Ngày hôm sau:
 
@@ -119,7 +119,7 @@ Xong thì xóa tài khoản thử ở `APP/account`.
 
 ## 6. Theo dõi
 
-- **Logs của Worker** (`uncooked-api`) giữ vài ngày. Chỉ có dòng do code ghi: id, loại sự kiện và lỗi. Từng yêu cầu, với địa chỉ IP, thì không được ghi. Các dòng cần để ý: `request failed`, `job failed`, `grading failed`, `plan without AI`, `email not sent`, `cleanup failed`.
+- **Logs của Worker** (`api`) giữ vài ngày. Chỉ có dòng do code ghi: id, loại sự kiện và lỗi. Từng yêu cầu, với địa chỉ IP, thì không được ghi. Các dòng cần để ý: `request failed`, `job failed`, `grading failed`, `plan without AI`, `email not sent`, `cleanup failed`.
 - **Số yêu cầu mỗi ngày:** mỗi trình duyệt có extension gọi `/ext/sync` khoảng 5 phút một lần, tức gần 300 lần mỗi ngày nếu mở cả ngày. Với 100.000 yêu cầu/ngày, vài trăm trình duyệt là tới trần. Quá trần thì API trả lỗi tới 0 giờ UTC; extension vẫn khóa theo lịch đã lưu trong 48 giờ.
 - **Supabase tạm dừng** sau một tuần không hoạt động. Cron gọi database vài phút một lần nên bình thường không xảy ra.
 

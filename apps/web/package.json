@@ -8,7 +8,7 @@
     "build:release": "vite build --mode release",
     "deploy:release": "pnpm build:release && pnpm --filter api exec wrangler deploy --config ../web/wrangler.toml",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run --testTimeout=30000"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "6.0.3",

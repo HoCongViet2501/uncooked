@@ -2,10 +2,14 @@
 
 Short log of decisions: date, decision, reason. Newest first.
 
-## 2027-01-01 — Redesign of the web app and the extension pages
+## 2026-12-28 — First deployment
 
 | Decision | Reason |
 |---|---|
+| The Workers are called `app` and `api`, on the account's subdomain `uncooked.workers.dev` | The address is `<worker>.<subdomain>.workers.dev`, and `uncooked-web.uncooked` said the name twice. Chosen before the first deployment, because sign-in and the extension are tied to the address |
+| The Supabase project made for M0 is used for the release | It exists, is on the free plan, and only two projects may run at once |
+
+## 2027-01-01 — Redesign of the web app and the extension pages
 | The look comes from the pass of a kitchen: tasks are slips on a steel rail, the bar on top is dark, the ground is steel grey | The pages were white and grey, every block weighed the same, and the next task did not stand out |
 | Colours are named by their job in `apps/web/src/styles.css` (ground, surface, accent, danger, …), each with its dark value; Tailwind's own palette is switched off | One place to change the look, and a dark theme without a second set of classes. Blue is for what can be pressed, red only for debt, violations and errors, green only for work that passed |
 | The extension pages repeat a few of these values in `pages.css` and are always dark | They have no Tailwind, and a shared package for ten values is not worth it |
