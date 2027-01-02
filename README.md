@@ -4,89 +4,115 @@
 
 [![CI](https://github.com/HoCongViet2501/uncooked/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/HoCongViet2501/uncooked/actions/workflows/ci.yml)
 
-Uncooked là app AI quản lý giờ rảnh cho người từ 18 tuổi. Bạn ký một hợp đồng với chính mình: mục tiêu, khung giờ làm và những site cần khóa. Trong khung giờ, các site đó bị khóa. AI giao việc theo mục tiêu và chỉ tính là xong khi có bằng chứng. Việc không xong thành nợ, và còn nợ thì site giải trí còn khóa.
+Uncooked is an AI app that manages your free time, for people aged 18 and over. You sign a contract with yourself: a goal, working hours, and the sites to lock. During those hours the sites are locked. The AI assigns tasks towards the goal and counts a task as done only when there is proof. Unfinished tasks become debt, and entertainment stays locked while you owe.
 
-Người giao việc là **Chef**, một bếp trưởng khó tính. Chef không khen và không mặc cả:
+The tasks come from **Chef**, a head chef who is hard to please. Chef does not praise and does not bargain:
 
-> 20:00. Order 1/3: Giải bài Container With Most Water. 35 phút. Lên bếp.
+> 20:00. Order 1/3: Solve Container With Most Water. 35 minutes. Start cooking.
 >
-> 15 phút. Bếp vẫn nguội. 15 phút nữa tính vi phạm.
+> 15 minutes. The kitchen is cold. A violation in 15 minutes.
 >
-> youtube.com không có trong công thức. Rời bếp 1/3.
+> youtube.com is not in the recipe. Left the kitchen 1/3.
 >
-> Còn sống. Còn 1 lượt.
+> Still raw. Attempts left: 1.
 >
-> Hết ca. 1 order chưa ra. Nợ: 1. Giải trí khóa đến khi trả hết.
+> Shift over. Orders not served: 1. Debt: 1. Entertainment stays locked until it is paid.
 
-**Trạng thái:** đã code xong MVP gồm web, API và extension cho Chrome. Chưa đưa lên mạng, hiện chỉ chạy ở máy dev. Việc còn lại nằm ở M15 trong [docs/milestones.md](docs/milestones.md).
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/board-dark.png">
+  <img src="docs/images/board-light.png" alt="The board of the day: two debt tasks to pay first, then today's tasks, with meters for the quota and the debt">
+</picture>
 
-**Mục lục:** [Cách hoạt động](#cách-hoạt-động) · [Kiến trúc](#kiến-trúc) · [Chạy ở máy](#chạy-ở-máy) · [Test](#test) · [Quyền riêng tư và giới hạn](#quyền-riêng-tư-và-giới-hạn) · [Tài liệu](#tài-liệu)
+*The board of the day, with sample data.*
 
-## Cách hoạt động
+**Status:** the MVP is complete in code: web app, API and Chrome extension. It is not online yet and runs on a developer's machine only. What is left is listed under M15 in [docs/milestones.md](docs/milestones.md).
+
+**Contents:** [How it works](#how-it-works) · [Features](#features) · [Architecture](#architecture) · [Run it locally](#run-it-locally) · [Tests](#tests) · [Privacy and limits](#privacy-and-limits) · [Documentation](#documentation)
+
+## How it works
 
 ```mermaid
 flowchart TD
-  sign["Ký hợp đồng<br/>mục tiêu, khung giờ, site bị chặn"] --> plan["Sau 00:00: lập kế hoạch<br/>AI chọn việc từ danh sách có thật"]
-  plan --> work["Trong khung giờ: site bị khóa<br/>làm từng task"]
-  work --> check{"Bằng chứng<br/>đạt không?"}
-  check -->|"Trượt, còn lượt"| work
-  check -->|"Đạt"| paid["Đủ quota và hết nợ<br/>mở phút giải trí trong khung giờ"]
-  check -->|"Trượt hết lượt"| debt["Thành nợ<br/>khóa cả ngoài khung giờ"]
-  work -->|"00:00 mà chưa xong"| debt
-  debt -->|"Làm task nợ trước"| work
-  debt -->|"Nợ vượt ngưỡng lúc 00:00"| bankrupt["Phá sản<br/>xóa nợ, khóa 48 giờ, ghi hồ sơ"]
+  sign["Sign the contract<br/>goal, working hours, blocklist"] --> plan["After 00:00: plan the day<br/>AI picks tasks from a list of real ones"]
+  plan --> work["Working hours: sites are locked<br/>work on the tasks"]
+  work --> check{"Is the proof<br/>good enough?"}
+  check -->|"Failed, attempts left"| work
+  check -->|"Passed"| paid["Quota met and no debt<br/>leisure minutes open in working hours"]
+  check -->|"Failed, no attempts left"| debt["Debt<br/>locked outside working hours too"]
+  work -->|"Unfinished at 00:00"| debt
+  debt -->|"Debt is worked off first"| work
+  debt -->|"Debt at the limit at 00:00"| bankrupt["Bankruptcy<br/>debt cleared, 48-hour lock, on the record"]
 ```
 
-### Luật chính
+### Main rules
 
-| Tình huống | Hậu quả |
+| When | Then |
 |---|---|
-| Hết ngày mà task chưa đạt | Thành nợ. Phải trả nợ trước khi làm task mới, và nợ không thay cho quota của ngày |
-| Còn nợ | Khóa danh sách chặn 24/7, kể cả ngày nghỉ |
-| Nợ từ 3 lần quota trung bình mỗi ngày | Phá sản: xóa nợ, khóa danh sách chặn 48 giờ không có mở khẩn cấp, mất streak |
-| Mở site bị chặn trong phiên làm | Một vi phạm. Đủ 3 lần thì hủy phiên, làm lại từ đầu |
-| Mở khẩn cấp | Chờ 30 phút, mở 15 phút, mất streak. Tối đa 2 lần trong 7 ngày |
-| Siết hợp đồng | Danh sách chặn có hiệu lực ngay, lịch từ ngày hôm sau |
-| Nới hợp đồng | Phải chờ 72 giờ |
-| Bỏ cuộc | Luôn được. Chef cảnh báo đúng một lần rồi im lặng |
+| The day ends and a task has not passed | It becomes debt. Debt is paid before new tasks and does not count towards the day's quota |
+| There is debt | The blocklist is locked 24/7, on rest days too |
+| Debt reaches 3 times the average daily quota | Bankruptcy: debt cleared, blocklist locked for 48 hours without emergency unlock, streak lost |
+| A blocked site is opened during a work session | One violation. The third one voids the session, and the task starts over |
+| Emergency unlock | Wait 30 minutes, get 15 minutes, lose the streak. At most twice in 7 days |
+| The contract is made stricter | The blocklist changes at once, the schedule from the next day |
+| The contract is relaxed | It takes 72 hours |
+| You quit | Always possible. Chef warns exactly once, then goes silent |
 
-Đây là bản tóm tắt. Luật đầy đủ nằm ở [docs/rules-spec.md](docs/rules-spec.md), các con số nằm ở [packages/config/src/rules.ts](packages/config/src/rules.ts).
+This is a summary. The full rules are in [docs/rules-spec.md](docs/rules-spec.md) and the numbers in [packages/config/src/rules.ts](packages/config/src/rules.ts).
 
-### Playbook
+## Features
 
-Playbook quy định loại task, nguồn nguyên liệu và cách nghiệm thu cho một nhóm mục tiêu. Mọi loại task đều có ít nhất một cách kiểm tra không cần AI chấm.
+| Area | What it does |
+|---|---|
+| Onboarding | Seven steps from a goal in your own words to a signed contract. The AI makes the goal measurable and builds a weekly roadmap, a placement test sets the level, and the schedule is checked against the hours the goal needs |
+| Board | Today's tasks with debt first, and meters for the quota and the debt |
+| Work session | One task against the clock. Text pasted from elsewhere is limited, and a quiz follows the proof |
+| Grading | Automatic checks first, AI only where needed. One appeal in 7 days, graded by another model |
+| Contract | Edit the schedule, leisure minutes and blocklist. The app shows what a change means before you send it |
+| Time off | 2 rest days a month with 48 hours of notice, 1 sick day a month, and a voluntary lock of 1 to 12 hours that cannot be cancelled |
+| Weekly report | Tasks done, debt, violations, leisure time counted in tasks, and a forecast for the goal |
+| Record | Streak, debt log, and a disciplinary record that outlives the contract |
+| Extension | Locks sites, shows the next task in place of a blocked site, counts off-task visits and sends Chef's notices |
+| Account | A privacy page that is readable without an account, and account deletion |
 
-| Playbook | Dành cho | Bằng chứng |
+The interface is in Vietnamese (the default) and English, and follows the light or dark theme of the system.
+
+![The page shown in place of a blocked site: the site is locked until 22:00, with the next task and a link to the emergency unlock](docs/images/blocked-page.png)
+
+### Playbooks
+
+A playbook sets the kinds of task, where the material comes from, and how proof is checked for one type of goal. Every kind of task has at least one check that does not rely on AI grading.
+
+| Playbook | For | Proof |
 |---|---|---|
-| `dev-leetcode` | Luyện thuật toán | Bài được LeetCode chấp nhận, rồi quiz |
-| `dev-ai-oss` | Tìm hiểu model và repo AI mã nguồn mở | Commit ghi chú vào repo của bạn trên GitHub, rồi quiz |
-| `student-exam` | Ôn thi theo tài liệu PDF tự tải lên | Ảnh bài giải có mã viết tay hoặc bài viết, AI chấm, rồi quiz. Task ôn nhanh chỉ có quiz |
+| `dev-leetcode` | Algorithm practice | A submission accepted by LeetCode, then a quiz |
+| `dev-ai-oss` | Studying open-source AI models and repositories | Notes committed to your own GitHub repository, then a quiz |
+| `student-exam` | Exam preparation from PDFs you upload | A photo of handwritten work with a code on it, or a written answer, graded by AI, then a quiz. Quick reviews have a quiz only |
 
-## Kiến trúc
+## Architecture
 
 ```mermaid
 flowchart LR
-  subgraph browser["Chrome trên máy tính"]
-    web["Web<br/>React + Vite"]
+  subgraph browser["Chrome on a computer"]
+    web["Web app<br/>React + Vite"]
     ext["Extension<br/>WXT, Manifest V3"]
   end
   subgraph cf["Cloudflare Workers"]
     api["API<br/>Hono"]
-    cron["Cron<br/>4 lịch chạy"]
+    cron["Cron<br/>4 schedules"]
   end
   subgraph sb["Supabase"]
     auth["Auth"]
     db[("Postgres + RLS")]
     files["Storage"]
   end
-  ai["Gemini, dự phòng OpenRouter<br/>gói miễn phí"]
+  ai["Gemini, then OpenRouter<br/>free tiers"]
   sources["LeetCode, GitHub, Hugging Face"]
-  mail["Resend<br/>không bắt buộc"]
+  mail["Resend<br/>optional"]
 
-  web -->|"đăng nhập"| auth
+  web -->|"sign in"| auth
   web -->|"REST"| api
-  web -.->|"mã thiết bị"| ext
-  ext -->|"đồng bộ mỗi 5 phút"| api
+  web -.->|"device token"| ext
+  ext -->|"sync every 5 minutes"| api
   api --> db
   api --> files
   api --> ai
@@ -97,57 +123,58 @@ flowchart LR
   cron --> mail
 ```
 
-API và cron nằm chung một Worker. Extension nhận từ server một bản chụp trạng thái cho 48 giờ tới rồi tự tính lúc nào khóa, nên mất mạng vẫn khóa đúng.
+The API and the cron jobs are one Worker, and the web app is hosted as static files of another. The extension gets a snapshot of the next 48 hours from the server and works out the locks by itself, so they stay correct without a connection.
 
-### Các phần trong repo
+### Repository
 
-| Thư mục | Vai trò |
+| Folder | Role |
 |---|---|
-| [apps/web](apps/web) | Onboarding, bảng việc, nộp bài, hợp đồng, báo cáo tuần |
-| [apps/extension](apps/extension) | Khóa site, trang chặn, theo dõi phiên làm, thông báo |
-| [apps/api](apps/api) | REST API và các job nền |
-| [packages/core](packages/core) | Mọi luật nghiệp vụ, viết bằng hàm thuần |
-| [packages/ai](packages/ai) | Prompt, schema và chuỗi model dự phòng |
-| [packages/verifiers](packages/verifiers) | Đọc dữ liệu từ LeetCode, GitHub và Hugging Face |
-| [packages/playbooks](packages/playbooks) | Định nghĩa playbook |
-| [packages/voice](packages/voice) | Lời thoại của Chef và chuỗi giao diện (vi, en) |
-| [packages/config](packages/config) | Tên app, hằng số luật, danh sách model |
-| [packages/db](packages/db) | Type sinh từ schema database |
-| [supabase](supabase) | Migration, dữ liệu mẫu, test database |
-| [e2e](e2e) | Chạy thử trọn sản phẩm bằng Playwright |
-| [spikes](spikes) | Thử nghiệm kỹ thuật ban đầu, cài riêng |
+| [apps/web](apps/web) | Onboarding, board, handing in work, contract, weekly report |
+| [apps/extension](apps/extension) | Locking sites, the blocked page, watching sessions, notices |
+| [apps/api](apps/api) | REST API and background jobs |
+| [packages/core](packages/core) | Every business rule, as pure functions |
+| [packages/ai](packages/ai) | Prompts, schemas and the chain of fallback models |
+| [packages/verifiers](packages/verifiers) | Reads data from LeetCode, GitHub and Hugging Face |
+| [packages/playbooks](packages/playbooks) | Playbook definitions |
+| [packages/voice](packages/voice) | Chef's lines and the interface texts (vi, en) |
+| [packages/config](packages/config) | App name, rule constants, AI model list, release checks and security headers |
+| [packages/db](packages/db) | Types generated from the database schema |
+| [supabase](supabase) | Migrations, seed data, database tests |
+| [e2e](e2e) | Playwright runs of the whole product and of the release build |
+| [spikes](spikes) | Early technical experiments, installed separately |
 
-### Các quyết định định hình code
+### Decisions that shape the code
 
-- **Luật chỉ nằm ở `packages/core`.** Core không đọc đồng hồ, không gọi mạng, không dùng số ngẫu nhiên. API và extension gọi cùng một hàm nên áp luật giống nhau.
-- **Client chỉ đọc database.** Mọi thao tác ghi đi qua API để core áp luật. RLS bật cho mọi bảng, và đáp án quiz không cấp cho client.
-- **AI không tự sinh link hay ID.** AI chọn từ danh sách do code dựng, rồi kết quả được kiểm tra lại bằng Zod.
-- **AI hỏng thì vẫn có việc.** Mỗi model lỗi thì chuyển sang model kế tiếp, cuối cùng là task mẫu không cần AI.
+- **Rules live in `packages/core` only.** Core reads no clock, makes no network calls and uses no random numbers. The API and the extension call the same functions, so they apply the rules in the same way.
+- **Clients only read the database.** Every write goes through the API, where core applies the rules. RLS is on for every table, and quiz answers never leave the server.
+- **The AI never makes up links or IDs.** It picks from a list built by code, and the result is checked again with Zod.
+- **There is work even when the AI is down.** A failing model is followed by the next one, and last by a template task that needs no AI.
+- **Colours are named by their job.** They live in [apps/web/src/styles.css](apps/web/src/styles.css), each with its dark value. Red is only for debt, violations and errors, green only for work that passed.
 
-### Job nền
+### Background jobs
 
-| Lịch (UTC) | Việc |
+| Schedule (UTC) | Work |
 |---|---|
-| Mỗi 5 phút | Quyết toán ngày cũ, lập kế hoạch ngày mới theo giờ địa phương của từng user |
-| Mỗi 5 phút, lệch 2 phút | Ghi vi phạm vào ca trễ, chấm nốt bài còn chờ |
-| Mỗi giờ, phút 7 | Áp thay đổi hợp đồng đến hạn, phát hiện trình duyệt mất tín hiệu, lập báo cáo tuần, gửi email |
-| 19:15 hằng ngày | Làm mới danh sách bài và repo, dọn file không còn dùng |
+| Every 5 minutes | Settle the past day and plan the new one, in each user's local time |
+| Every 5 minutes, 2 minutes later | Record late starts, finish open grading |
+| Every hour, at minute 7 | Apply contract changes that are due, notice silent browsers, write weekly reports, send emails |
+| Daily at 19:15 | Refresh the lists of problems and repositories, remove files no longer in use |
 
-## Chạy ở máy
+## Run it locally
 
-Cần có Node 22 (từ 22.12), pnpm 10, Docker, [Supabase CLI](https://supabase.com/docs/guides/local-development) 3.5 và Chrome.
+You need Node 22 (22.12 or later), pnpm 10, Docker, the [Supabase CLI](https://supabase.com/docs/guides/local-development) 3.5 and Chrome.
 
-**1. Cài đặt và bật database**
+**1. Install and start the database**
 
 ```bash
 nvm use
 corepack enable
 pnpm install
 pnpm db:start
-supabase status --output json   # lấy ANON_KEY và SERVICE_ROLE_KEY
+supabase status --output json   # shows ANON_KEY and SERVICE_ROLE_KEY
 ```
 
-**2. Tạo hai file cấu hình** (git bỏ qua cả hai)
+**2. Create two configuration files** (git ignores both)
 
 `apps/api/.dev.vars`:
 
@@ -167,97 +194,99 @@ VITE_SUPABASE_ANON_KEY=<ANON_KEY>
 VITE_API_ORIGIN=http://localhost:8787
 ```
 
-Các bước onboarding có dùng AI cần ít nhất một khóa AI. Muốn xem app mà chưa có khóa thì dùng user mẫu ở bước 4. Các biến còn lại được giải thích trong [.env.example](.env.example).
+The onboarding steps that use AI need at least one AI key. To look around without a key, use a sample user from step 4. The other variables are explained in [.env.example](.env.example).
 
-**3. Chạy**
+**3. Start everything**
 
 ```bash
 pnpm dev
 ```
 
-| Địa chỉ | Là gì |
+| Address | What it is |
 |---|---|
-| http://localhost:5173 | Web |
+| http://localhost:5173 | Web app |
 | http://localhost:8787/health | API |
 | http://127.0.0.1:54523 | Supabase Studio |
-| http://127.0.0.1:54524 | Hộp thư giả, nhận mọi email đăng nhập |
+| http://127.0.0.1:54524 | Local mailbox that catches every sign-in email |
 
-**4. Đăng nhập**
+**4. Sign in**
 
-Nhập `a@uncooked.local` hoặc `b@uncooked.local`, rồi mở link trong hộp thư giả. Hai user này có sẵn hợp đồng đang chạy và một task nợ.
+Enter `a@uncooked.local` or `b@uncooked.local`, then open the link in the local mailbox. Both users already have an active contract and one debt task.
 
-Đăng nhập bằng GitHub là tùy chọn, nhưng playbook `dev-ai-oss` cần liên kết GitHub. Muốn dùng thì tạo OAuth app, đặt `SUPABASE_AUTH_EXTERNAL_GITHUB_CLIENT_ID` và `SUPABASE_AUTH_EXTERNAL_GITHUB_SECRET` trong `supabase/.env`, thêm `VITE_AUTH_PROVIDERS=github` vào `apps/web/.env.local`, rồi khởi động lại Supabase và `pnpm dev`.
+Signing in with GitHub is optional, but the `dev-ai-oss` playbook needs a linked GitHub account. To use it, create an OAuth app, set `SUPABASE_AUTH_EXTERNAL_GITHUB_CLIENT_ID` and `SUPABASE_AUTH_EXTERNAL_GITHUB_SECRET` in `supabase/.env`, add `VITE_AUTH_PROVIDERS=github` to `apps/web/.env.local`, then restart Supabase and `pnpm dev`.
 
-**5. Cài extension**
+**5. Install the extension**
 
-Chrome không tự nạp extension. Mở `chrome://extensions`, bật Developer mode, chọn **Load unpacked** và trỏ tới `apps/extension/.output/chrome-mv3-dev`. Sau đó bật **Allow in Incognito**: thiếu bước này thì không ký được hợp đồng.
+Chrome does not load the extension by itself. Open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and select `apps/extension/.output/chrome-mv3-dev`. Then turn on **Allow in Incognito**: without it a contract cannot be signed.
 
 > [!WARNING]
-> Extension khóa site thật trong Chrome của bạn, và user mẫu đang có nợ. Nên dùng một Chrome profile riêng để thử.
+> The extension locks real sites in your Chrome, and the sample users are in debt. Use a separate Chrome profile to try it.
 
-**6. Chạy cron bằng tay**
+**6. Run the cron jobs by hand**
 
-Ở máy dev, cron không tự chạy. Ví dụ, gọi lịch 5 phút:
+Cron does not run by itself on a developer's machine. For example, to run the 5-minute schedule:
 
 ```bash
 curl "http://localhost:8787/cdn-cgi/handler/scheduled?cron=*%2F5%20*%20*%20*%20*"
 ```
 
-### Lệnh hay dùng
+### Common commands
 
-| Lệnh | Việc |
+| Command | What it does |
 |---|---|
-| `pnpm typecheck && pnpm lint && pnpm test` | Phải xanh thì một thay đổi mới tính là xong |
-| `pnpm format` | Định dạng code bằng Biome |
-| `pnpm build` | Build mọi app |
-| `pnpm db:reset` | Xóa database ở máy, áp lại migration và dữ liệu mẫu |
-| `pnpm db:types` | Sinh lại type sau khi đổi schema, nhớ commit file kết quả |
-| `pnpm db:stop` | Tắt Supabase |
+| `pnpm typecheck && pnpm lint && pnpm test` | Must pass before a change counts as done |
+| `pnpm format` | Formats the code with Biome |
+| `pnpm build` | Builds every app |
+| `pnpm db:reset` | Wipes the local database, then applies the migrations and the seed data |
+| `pnpm db:types` | Generates the types again after a schema change; commit the result |
+| `pnpm db:stop` | Stops Supabase |
 
-Danh sách đầy đủ, gồm các lệnh phát hành, nằm ở [CLAUDE.md](CLAUDE.md).
+The full list, including the release commands, is in [CLAUDE.md](CLAUDE.md).
 
-## Test
+## Tests
 
-| Lớp | Lệnh | Kiểm tra gì |
+| Layer | Command | What it checks |
 |---|---|---|
-| Unit | `pnpm test` | Mọi package. Không gọi mạng thật. Core phải phủ ít nhất 90% số dòng |
-| Database | `pnpm db:test` | Ràng buộc, RLS và dữ liệu mẫu, bằng pgTAP |
-| Extension | `pnpm --filter extension e2e` | Bản đã build, chạy trong Chromium thật |
-| Bản web phát hành | `pnpm --filter e2e release` | Chạy với header bảo mật thật |
-| Trọn sản phẩm | `pnpm e2e` | Từ onboarding tới kết thúc hợp đồng. AI, LeetCode và email được giả lập |
+| Unit | `pnpm test` | Every package, without real network calls. Core must cover at least 90% of its lines |
+| Database | `pnpm db:test` | Constraints, RLS and seed data, with pgTAP |
+| Extension | `pnpm --filter extension e2e` | The built extension in a real Chromium |
+| Web release | `pnpm --filter e2e release` | The release build with its real security headers |
+| Whole product | `pnpm e2e` | From onboarding to the end of a contract. AI, LeetCode and email are simulated |
 
-- Mỗi luật trong [docs/rules-spec.md](docs/rules-spec.md) có một ID như `SETTLE-02`, và có ít nhất một test mang tên ID đó.
-- Các test Playwright cần Chromium: `pnpm --filter e2e exec playwright install chromium`.
-- `pnpm e2e` cần Supabase đang chạy và dùng chung cổng với `pnpm dev`, nên tắt `pnpm dev` trước. Lệnh sẽ dừng nếu database còn hợp đồng khác đang chạy, kể cả của user mẫu. Đặt `E2E_SHARED_DB=1` để vẫn chạy, nhưng dữ liệu của các hợp đồng đó có thể bị thay đổi.
+- Every rule in [docs/rules-spec.md](docs/rules-spec.md) has an ID such as `SETTLE-02`, and at least one test carries that ID in its name.
+- The Playwright tests need Chromium: `pnpm --filter e2e exec playwright install chromium`.
+- `pnpm e2e` needs a running Supabase and uses the same ports as `pnpm dev`, so stop `pnpm dev` first. It refuses to run while the database holds other active contracts, including those of the sample users. Set `E2E_SHARED_DB=1` to run anyway, but the data of those contracts may change.
 
-CI chạy cả năm lớp trên mỗi pull request.
+CI runs all five layers on every pull request.
 
-## Quyền riêng tư và giới hạn
+## Privacy and limits
 
-**Dữ liệu**
+**Data**
 
-- Extension không gửi lịch sử duyệt web. Server chỉ nhận tổng số phút trên các site trong danh sách chặn, tên những site đó khi bạn mở giữa phiên làm, và extension có đang chạy hay được phép chạy ẩn danh không.
-- Nội dung task và bài nộp được gửi tới AI gói miễn phí. Nhà cung cấp có thể dùng nội dung đó để cải thiện sản phẩm. Dữ liệu sử dụng thiết bị thì không bao giờ được gửi tới AI.
-- Xóa tài khoản sẽ xóa toàn bộ dữ liệu và file.
+- The extension does not send your browsing history. The server only learns the total minutes spent on blocklisted sites, which of those sites you opened during a work session, and whether the extension is running and allowed in incognito windows.
+- Task content and submitted work go to AI providers on their free tiers, who may use them to improve their products. Device usage data is never sent to an AI.
+- Deleting the account deletes all data and files.
 
-**Những gì app chưa chặn được**
+**What the app cannot block yet**
 
-- Điện thoại, trình duyệt khác và các app trên máy tính.
-- Người dùng tự tắt extension. Mất tín hiệu trong khung giờ thì bị ghi vi phạm. Im lặng từ 72 giờ và lỡ ít nhất hai khung giờ thì hợp đồng kết thúc.
-- LeetCode không có API chính thức. Khi không đọc được, app chuyển sang bài viết giải thích kèm quiz.
+- Phones, other browsers and desktop apps.
+- Somebody who turns the extension off. Silence during working hours is recorded as a violation. After 72 hours of silence and at least two missed working windows, the contract ends.
+- LeetCode has no official API. When it cannot be read, the app asks for a written explanation and a quiz instead.
 
-## Tài liệu
+## Documentation
 
-| File | Đọc khi cần |
+The documents are written in Vietnamese, except the decision log and the notes on core.
+
+| File | Read it to |
 |---|---|
-| [docs/plan.md](docs/plan.md) | Hiểu sản phẩm, kiến trúc, data model và API |
-| [docs/rules-spec.md](docs/rules-spec.md) | Tra luật. Đây là nguồn sự thật, code phải theo file này |
-| [docs/decisions.md](docs/decisions.md) | Biết vì sao một thứ được làm như hiện tại |
-| [docs/milestones.md](docs/milestones.md) | Xem tiến độ và việc còn lại |
-| [docs/deploy.md](docs/deploy.md) | Đưa app lên mạng bằng các gói miễn phí |
-| [docs/store-listing.md](docs/store-listing.md) | Nộp extension lên Chrome Web Store |
-| [docs/spikes.md](docs/spikes.md) | Xem kết quả các thử nghiệm kỹ thuật ban đầu |
-| [packages/core/README.md](packages/core/README.md) | Gọi core từ API cho đúng |
-| [CLAUDE.md](CLAUDE.md) | Quy ước code, luật kiến trúc và toàn bộ lệnh |
+| [docs/plan.md](docs/plan.md) | Understand the product, architecture, data model and API |
+| [docs/rules-spec.md](docs/rules-spec.md) | Look up a rule. This is the source of truth, and the code follows it |
+| [docs/decisions.md](docs/decisions.md) | Learn why something is the way it is |
+| [docs/milestones.md](docs/milestones.md) | See progress and what is left |
+| [docs/deploy.md](docs/deploy.md) | Put the app online on free plans |
+| [docs/store-listing.md](docs/store-listing.md) | Submit the extension to the Chrome Web Store |
+| [docs/spikes.md](docs/spikes.md) | See the results of the early experiments |
+| [packages/core/README.md](packages/core/README.md) | Call core correctly from the API |
+| [CLAUDE.md](CLAUDE.md) | Find the code conventions, architecture rules and every command |
 
-Trước khi sửa code, đọc phần luật kiến trúc trong [CLAUDE.md](CLAUDE.md). Muốn đổi luật nghiệp vụ thì sửa `docs/rules-spec.md` trước, ghi lý do vào `docs/decisions.md`, rồi mới sửa code.
+Before changing code, read the architecture rules in [CLAUDE.md](CLAUDE.md). To change a business rule, edit `docs/rules-spec.md` first, log the reason in `docs/decisions.md`, and only then change the code.
