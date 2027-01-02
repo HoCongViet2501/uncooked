@@ -21,7 +21,7 @@ Tên app là **Uncooked** (*Your brain isn't cooked. Yet.*). Persona của AI l�
 ## Cấu trúc repo
 
 ```
-apps/web          React + Vite PWA
+apps/web          React + Vite
 apps/extension    WXT (Manifest V3)
 apps/api          Hono trên Cloudflare Workers (REST + cron)
 packages/core     rules engine thuần
@@ -69,6 +69,7 @@ Ghi chú: file config của tool (ví dụ `vite.config.ts`) không import `@rep
 - TypeScript strict, ESM. Không dùng `any`; dùng `unknown` rồi parse bằng Zod.
 - Zod validate ở **mọi ranh giới**: request API, output LLM, dữ liệu từ API bên ngoài, message giữa web và extension.
 - Code, comment và commit message viết bằng tiếng Anh. Mọi chuỗi hiển thị cho user đi qua i18n (vi, en).
+- Màu trong web chỉ lấy từ token ở `apps/web/src/styles.css` (bảng màu mặc định của Tailwind đã tắt). Đỏ chỉ cho nợ, vi phạm và lỗi; xanh lá chỉ cho việc đã đạt.
 - Dùng named export; chỉ dùng default export khi framework bắt buộc.
 - Commit theo Conventional Commits.
 - Không thêm dependency nếu không thật sự cần. Có thêm thì ghi lý do vào `docs/decisions.md`.

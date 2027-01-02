@@ -1,6 +1,9 @@
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
-import { Button } from "../components/ui/button";
+import { OnboardingFrame } from "../components/frames";
+import { Button, buttonVariants } from "../components/ui/button";
 import { Card } from "../components/ui/card";
+import { Choice } from "../components/ui/label";
+import { Alert } from "../components/ui/notice";
 import { useI18n } from "../i18n/I18nProvider";
 import type { PlacementSubmit, PlacementView } from "../lib/api";
 import { formatClock, latestAnswers, saveAnswers, shouldHandIn, shownError } from "./placementView";
@@ -35,9 +38,9 @@ const storage = () => (typeof localStorage === "undefined" ? null : localStorage
 function Clock({ left }: { left: number }) {
   const { t } = useI18n();
   return (
-    <p className="sticky top-0 z-10 bg-white py-2 font-medium text-sm">
+    <p className="flex items-baseline justify-between gap-4 font-semibold sticky top-0 z-10 -mx-5 -mt-5 rounded-t-lg border-line border-b bg-surface px-5 py-4 text-sm sm:-mx-6 sm:-mt-6 sm:px-6">
       {left > 0 ? t("onboarding.placement.left") : t("onboarding.placement.timeUp")}{" "}
-      <span role="timer" className="tabular-nums">
+      <span role="timer" className="figure">
         {formatClock(left)}
       </span>
     </p>
@@ -97,29 +100,26 @@ function Quiz({
     >
       <Clock left={left} />
       {test.questions.map((q, i) => (
-        <fieldset key={q.question} className="flex flex-col gap-2 border-neutral-200 border-b pb-4">
-          <legend className="mb-2 font-medium text-sm">
+        <fieldset key={q.question} className="flex flex-col gap-2 border-line border-b pb-5">
+          <legend className="mb-2 font-semibold">
             {i + 1}. {q.question}
           </legend>
           {q.options.map((option, j) => (
-            <label key={option} className="flex items-start gap-2 text-sm">
+            <Choice key={option}>
               <input
                 type="radio"
-                className="mt-1"
                 name={`question-${i}`}
                 disabled={busy}
                 checked={answers[i] === j}
                 onChange={() => choose(i, j)}
               />
               {option}
-            </label>
+            </Choice>
           ))}
         </fieldset>
       ))}
       <div className="flex items-center justify-between gap-2">
-        <p className="text-neutral-600 text-sm">
-          {t("onboarding.placement.blank", { count: blank })}
-        </p>
+        <p className="text-muted text-sm">{t("onboarding.placement.blank", { count: blank })}</p>
         <Button type="submit" disabled={busy}>
           {t("onboarding.placement.submit")}
         </Button>
@@ -151,7 +151,7 @@ function Problem({
       >
         {test.problem.title}
       </a>
-      <p className="text-neutral-600 text-sm">{t("onboarding.placement.problemHint")}</p>
+      <p className="text-muted text-sm">{t("onboarding.placement.problemHint")}</p>
       <div className="flex justify-end gap-2">
         {left > 0 && (
           <Button variant="ghost" disabled={busy} onClick={() => onSubmit(true)}>
@@ -216,12 +216,12 @@ function Intro({
           ? t("onboarding.placement.quizIntro", { questions, minutes })
           : t("onboarding.placement.leetcodeIntro", { minutes })}
       </p>
-      <p className="text-neutral-600 text-sm">{t("onboarding.placement.honest")}</p>
+      <p className="text-muted text-sm">{t("onboarding.placement.honest")}</p>
       <Button className="self-end" disabled={busy} onClick={onStart}>
         {t("onboarding.placement.start")}
       </Button>
       {busy && view.kind === "quiz" && (
-        <p className="text-neutral-600 text-sm">{t("onboarding.placement.busy")}</p>
+        <p className="text-muted text-sm">{t("onboarding.placement.busy")}</p>
       )}
     </div>
   );
@@ -234,7 +234,7 @@ function Result({ result }: { result: NonNullable<PlacementView["result"]> }) {
   const weak = fromStats ? result.weakAreas.map((w) => w.replaceAll("-", " ")) : result.weakAreas;
   return (
     <div className="flex flex-col gap-2 text-sm">
-      <p className="font-medium">
+      <p className="title-section">
         {t("onboarding.placement.level", {
           level: t(`onboarding.placement.level.${result.level}`),
         })}
@@ -256,14 +256,14 @@ function Result({ result }: { result: NonNullable<PlacementView["result"]> }) {
       {weak.length > 0 && (
         <>
           <p>{t("onboarding.placement.weak")}</p>
-          <ul className="list-disc pl-5 text-neutral-700">
+          <ul className="list-disc pl-5">
             {weak.map((name) => (
               <li key={name}>{name}</li>
             ))}
           </ul>
         </>
       )}
-      <a className="self-end font-medium underline" href="/onboarding/schedule">
+      <a className={buttonVariants({ className: "self-end" })} href="/onboarding/schedule">
         {t("onboarding.placement.next")}
       </a>
     </div>
@@ -291,21 +291,19 @@ export function PlacementPage({ view, receivedAt, now = Date.now, onStart, onSub
     );
   else content = <Intro view={view} busy={busy} onStart={() => void run(onStart)} />;
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-4 p-6">
-      <header className="flex items-start justify-between gap-4">
-        <h1 className="font-semibold text-xl">{t("onboarding.placement.title")}</h1>
-        <a className="text-neutral-600 text-sm underline" href="/onboarding/sources">
-          {t("onboarding.placement.back")}
-        </a>
-      </header>
+    <OnboardingFrame
+      step={4}
+      title={t("onboarding.placement.title")}
+      back={{ href: "/onboarding/sources", label: t("onboarding.placement.back") }}
+    >
       <Card className="flex flex-col gap-3">
         {content}
         {problem !== null && (
-          <p role="alert" className="text-red-700 text-sm">
+          <Alert>
             {t(`onboarding.placement.error.${ERRORS.find((e) => e === problem) ?? "UNKNOWN"}`)}
-          </p>
+          </Alert>
         )}
       </Card>
-    </main>
+    </OnboardingFrame>
   );
 }

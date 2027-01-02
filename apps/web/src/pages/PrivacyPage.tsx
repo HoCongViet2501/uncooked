@@ -9,9 +9,9 @@ export function PrivacyPage({ contactEmail }: { contactEmail: string | undefined
   const { t, locale, setLocale } = useI18n();
   const { title, date, intro, sections } = privacyPolicy(locale);
   return (
-    <main className="mx-auto flex max-w-2xl flex-col gap-6 p-6 leading-relaxed">
+    <main className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-8 sm:px-6 leading-relaxed">
       <header className="flex flex-wrap items-start justify-between gap-3">
-        <h1 className="font-semibold text-2xl">{title}</h1>
+        <h1 className="title-page">{title}</h1>
         <div className="flex gap-1">
           {LOCALES.map((l) => (
             <Button
@@ -29,7 +29,7 @@ export function PrivacyPage({ contactEmail }: { contactEmail: string | undefined
       <p>{intro}</p>
       {sections.map((s) => (
         <section key={s.title} className="flex flex-col gap-2">
-          <h2 className="font-semibold text-lg">{s.title}</h2>
+          <h2 className="title-section">{s.title}</h2>
           <ul className="flex list-disc flex-col gap-2 pl-5">
             {s.items.map((item) => (
               <li key={item}>{item}</li>
@@ -45,7 +45,7 @@ export function PrivacyPage({ contactEmail }: { contactEmail: string | undefined
           </a>
         </p>
       )}
-      <footer className="flex flex-wrap justify-between gap-3 text-neutral-600 text-sm">
+      <footer className="flex flex-wrap justify-between gap-3 text-muted text-sm">
         <span>{t("privacy.updated", { date: formatDate(locale, date) })}</span>
         <span className="flex gap-4">
           <a className="underline" href="/account">

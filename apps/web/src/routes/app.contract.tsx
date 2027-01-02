@@ -22,7 +22,10 @@ function SignedContract() {
         )}
       </WithContract>
       {/* Also when the terms cannot be loaded: giving up is always possible (OUT-02). */}
-      <Link to="/app/end" className="self-start text-neutral-600 text-sm underline">
+      <Link
+        to="/app/end"
+        className="self-start text-muted text-sm underline underline-offset-4 hover:text-ink"
+      >
         {t("end.title")}
       </Link>
     </>

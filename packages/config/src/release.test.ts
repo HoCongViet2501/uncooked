@@ -113,6 +113,8 @@ describe("webHeaders", () => {
     // These do not fall back to default-src.
     for (const name of ["base-uri", "form-action", "frame-ancestors"])
       expect(policy).toContain(`${name} 'none'`);
+    // The typeface is a file of the app.
+    expect(headers).toContain("font-src 'self';");
     expect(headers).not.toContain("unsafe");
   });
 

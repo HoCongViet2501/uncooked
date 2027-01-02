@@ -1,7 +1,9 @@
 import { GRADING } from "@repo/config";
 import { countWords } from "@repo/core";
 import { type DragEvent, useEffect, useRef, useState } from "react";
+import { Textarea } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
+import { Alert } from "../../components/ui/notice";
 import { useI18n } from "../../i18n/I18nProvider";
 import type { Draft } from "./draft";
 import { insertText, reportedPaste } from "./paste";
@@ -51,10 +53,10 @@ export function TextEditor({ draft, rule, disabled, onChange }: Props) {
   return (
     <div className="flex flex-col gap-1">
       <Label htmlFor="work-text">{t("task.text.label")}</Label>
-      <textarea
+      <Textarea
         id="work-text"
         ref={field}
-        className="min-h-64 w-full rounded-md border border-neutral-300 p-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400"
+        className="min-h-72"
         maxLength={GRADING.TEXT_MAX_CHARS}
         value={draft.text}
         disabled={disabled}
@@ -71,17 +73,13 @@ export function TextEditor({ draft, rule, disabled, onChange }: Props) {
           onChange({ text, pasted: pasted.current });
         }}
       />
-      <p className="text-neutral-600 text-sm tabular-nums">
+      <p className="text-muted text-sm tabular-nums">
         {t("task.text.count", { words: countWords(draft.text), min: rule.minWords })}
         {" · "}
         {t("task.text.pasteRule", { max: rule.maxPasteChars, used })}
       </p>
-      {blocked !== null && (
-        <p role="alert" className="text-red-700 text-sm">
-          {t("task.text.pasteBlocked", { chars: blocked })}
-        </p>
-      )}
-      <p className="text-neutral-600 text-sm">{t("task.text.saved")}</p>
+      {blocked !== null && <Alert>{t("task.text.pasteBlocked", { chars: blocked })}</Alert>}
+      <p className="text-muted text-sm">{t("task.text.saved")}</p>
     </div>
   );
 }

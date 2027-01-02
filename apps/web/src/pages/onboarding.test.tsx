@@ -22,6 +22,13 @@ describe("onboarding pages", () => {
     ).toContain("Algorithms / LeetCode");
   });
 
+  it("every step says where it stands", () => {
+    const pick = <PlaybookPicker playbooks={PLAYBOOKS} current={null} onPick={noop} />;
+    const goal = <GoalForm examples={[]} questions={[]} error={null} onSubmit={sent} />;
+    expect(render(pick)).toContain("Bước 1/7");
+    expect(render(goal, "en")).toContain("Step 2 of 7");
+  });
+
   it("the goal form shows the template examples and the AI's questions with answer fields", () => {
     const html = render(
       <GoalForm

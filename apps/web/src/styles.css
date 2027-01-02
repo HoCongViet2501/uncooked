@@ -1,1 +1,121 @@
 @import "tailwindcss";
+@import "@fontsource-variable/archivo/wdth.css";
+
+/* Every colour has one job, and its dark value next to it. Pages use these names only. */
+@theme {
+  --color-*: initial;
+  --color-ground: light-dark(#e6e8e5, #121415);
+  --color-surface: light-dark(#ffffff, #1c1f21);
+  --color-ink: light-dark(#15181a, #eceeec);
+  --color-muted: light-dark(#50585b, #a7aeae);
+  --color-line: light-dark(#d6d9d5, #33383a);
+  /* Borders of controls: 3:1 against the surface. */
+  --color-line-strong: light-dark(#858d8b, #717a7b);
+  --color-hover: light-dark(#eef0ed, #272b2d);
+  --color-accent: light-dark(#1746d1, #8fabff);
+  --color-accent-strong: light-dark(#1038ad, #b0c4ff);
+  --color-accent-ink: light-dark(#ffffff, #0c1533);
+  --color-accent-soft: light-dark(#e6ecfd, #1f2a4a);
+  /* Debt, violations and errors. */
+  --color-danger: light-dark(#b3261a, #ff988c);
+  --color-danger-soft: light-dark(#fce8e5, #40211d);
+  --color-warn: light-dark(#754900, #f0c469);
+  --color-warn-soft: light-dark(#fbefcf, #392d13);
+  /* Only for work that passed. */
+  --color-ok: light-dark(#1a6a3e, #82d5a3);
+  --color-ok-soft: light-dark(#dff2e6, #193525);
+  /* The bar on top is dark in both themes. */
+  --color-band: light-dark(#15181a, #08090a);
+  --color-band-ink: #f2f4f1;
+  --color-band-muted: #b0b7b6;
+  --color-band-line: #3b4144;
+  --color-band-accent: #1746d1;
+
+  --font-sans: "Archivo Variable", system-ui, sans-serif;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.5;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.55;
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+  }
+  body {
+    background: var(--color-ground);
+    color: var(--color-ink);
+  }
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--color-accent);
+    width: 1.125rem;
+    height: 1.125rem;
+    flex: none;
+  }
+  ::selection {
+    background: var(--color-accent);
+    color: var(--color-accent-ink);
+  }
+  :where(a, button, input, select, textarea, summary):focus-visible {
+    /* The dark bar sets its own. */
+    outline: 2px solid var(--focus, var(--color-accent));
+    outline-offset: 2px;
+  }
+}
+
+/* Lines are loose enough for stacked Vietnamese accents. */
+@utility title-page {
+  font-size: clamp(1.75rem, 1.35rem + 1.8vw, 2.5rem);
+  line-height: 1.15;
+  font-weight: 780;
+  font-stretch: 82%;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+@utility title-section {
+  font-size: 1.1875rem;
+  line-height: 1.3;
+  font-weight: 700;
+  font-stretch: 88%;
+}
+@utility title-slip {
+  font-size: clamp(1.375rem, 1.2rem + 0.8vw, 1.75rem);
+  line-height: 1.2;
+  font-weight: 720;
+  font-stretch: 84%;
+}
+@utility figure {
+  font-size: 2.5rem;
+  line-height: 1;
+  font-weight: 760;
+  font-stretch: 78%;
+  font-variant-numeric: tabular-nums;
+}
+@utility wordmark {
+  font-size: 1.25rem;
+  line-height: 1;
+  font-weight: 850;
+  font-stretch: 118%;
+  letter-spacing: -0.02em;
+}
+/* The steel bar that holds the slips of the board. */
+@utility rail {
+  height: 0.625rem;
+  border-radius: 999px;
+  background: linear-gradient(
+    light-dark(#f7f8f6, #6a7274),
+    light-dark(#a9b0ae, #434a4c) 55%,
+    light-dark(#7f8886, #2c3133)
+  );
+}
+/* A slip of paper, torn off below. */
+@utility slip {
+  background: var(--color-surface);
+  padding-bottom: 0.625rem;
+  /* A pixel short of the edge: at a fraction of a pixel the last line would show. */
+  mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) top / 0.75rem
+    calc(100% - 1px) repeat-x;
+}

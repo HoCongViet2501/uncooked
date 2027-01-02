@@ -1,9 +1,12 @@
 import { BLOCK_PRESETS, type BlockPreset } from "@repo/config";
 import type { UiKey } from "@repo/voice";
 import { useState } from "react";
-import { Button } from "../components/ui/button";
+import { OnboardingFrame } from "../components/frames";
+import { Button, buttonVariants } from "../components/ui/button";
 import { Card } from "../components/ui/card";
-import { Label } from "../components/ui/label";
+import { Textarea } from "../components/ui/input";
+import { Choice, Label } from "../components/ui/label";
+import { Alert } from "../components/ui/notice";
 import { useI18n } from "../i18n/I18nProvider";
 import type { BlockingInput, BlockingView } from "../lib/api";
 import {
@@ -37,7 +40,6 @@ const ERRORS = [
 ] as const;
 const errorKey = (code: string): UiKey =>
   `onboarding.blocking.error.${ERRORS.find((e) => e === code) ?? "UNKNOWN"}`;
-const AREA = "min-h-24 rounded-md border border-neutral-300 p-2 text-sm";
 
 /** Plan §7 step 7: what is blocked, and the extension that blocks it (ONB-14 to ONB-16). */
 export function BlockingPage({ view, extensionUrl, onSave, onCheck }: Props) {
@@ -51,16 +53,12 @@ export function BlockingPage({ view, extensionUrl, onSave, onCheck }: Props) {
   const changed = isBlockingChanged(synced);
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-4 p-6">
-      <header className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="font-semibold text-xl">{t("onboarding.blocking.title")}</h1>
-          <p className="text-neutral-600 text-sm">{t("onboarding.blocking.hint")}</p>
-        </div>
-        <a className="text-neutral-600 text-sm underline" href="/onboarding/schedule">
-          {t("onboarding.blocking.back")}
-        </a>
-      </header>
+    <OnboardingFrame
+      step={6}
+      title={t("onboarding.blocking.title")}
+      hint={t("onboarding.blocking.hint")}
+      back={{ href: "/onboarding/schedule", label: t("onboarding.blocking.back") }}
+    >
       <form
         className="flex flex-col gap-4"
         onSubmit={(e) => {
@@ -69,12 +67,11 @@ export function BlockingPage({ view, extensionUrl, onSave, onCheck }: Props) {
         }}
       >
         <Card className="flex flex-col gap-3">
-          <h2 className="font-medium">{t("onboarding.blocking.blacklist")}</h2>
+          <h2 className="title-section">{t("onboarding.blocking.blacklist")}</h2>
           {PRESETS.map((preset) => (
-            <label key={preset} className="flex items-start gap-2 text-sm">
+            <Choice key={preset}>
               <input
                 type="checkbox"
-                className="mt-1"
                 checked={synced.presets.includes(preset)}
                 onChange={(e) =>
                   set({
@@ -86,41 +83,34 @@ export function BlockingPage({ view, extensionUrl, onSave, onCheck }: Props) {
               />
               <span>
                 <span className="font-medium">{t(`onboarding.blocking.preset.${preset}`)}</span>
-                <span className="block text-neutral-500 text-xs">
-                  {BLOCK_PRESETS[preset].join(", ")}
-                </span>
+                <span className="block text-muted text-xs">{BLOCK_PRESETS[preset].join(", ")}</span>
               </span>
-            </label>
+            </Choice>
           ))}
           <Label htmlFor="custom">{t("onboarding.blocking.custom")}</Label>
-          <textarea
+          <Textarea
             id="custom"
-            className={AREA}
             value={synced.custom}
             onChange={(e) => set({ custom: e.target.value })}
           />
         </Card>
         <Card className="flex flex-col gap-3 text-sm">
-          <label className="flex items-start gap-2">
+          <Choice>
             <input
               type="checkbox"
-              className="mt-1"
               checked={synced.blockMode === "whitelist"}
               onChange={(e) => set({ blockMode: e.target.checked ? "whitelist" : "blacklist" })}
             />
             <span>
               <span className="font-medium">{t("onboarding.blocking.whitelistMode")}</span>
-              <span className="block text-neutral-600">
-                {t("onboarding.blocking.whitelistHint")}
-              </span>
+              <span className="block text-muted">{t("onboarding.blocking.whitelistHint")}</span>
             </span>
-          </label>
+          </Choice>
           {synced.blockMode === "whitelist" && (
             <>
               <Label htmlFor="whitelist">{t("onboarding.blocking.whitelist")}</Label>
-              <textarea
+              <Textarea
                 id="whitelist"
-                className={AREA}
                 value={synced.whitelist}
                 onChange={(e) => set({ whitelist: e.target.value })}
               />
@@ -128,26 +118,22 @@ export function BlockingPage({ view, extensionUrl, onSave, onCheck }: Props) {
           )}
         </Card>
         {!changed && view.blockedStudyDomains.length > 0 && (
-          <p className="text-amber-800 text-sm">
+          <p className="text-warn text-sm">
             {t("onboarding.blocking.study", { domains: view.blockedStudyDomains.join(", ") })}
           </p>
         )}
-        {problem !== null && <p className="text-neutral-600 text-sm">{t(errorKey(problem))}</p>}
-        {error !== null && (
-          <p role="alert" className="text-red-700 text-sm">
-            {t(errorKey(error))}
-          </p>
-        )}
+        {problem !== null && <p className="text-muted text-sm">{t(errorKey(problem))}</p>}
+        {error !== null && <Alert>{t(errorKey(error))}</Alert>}
         <Button type="submit" className="self-end" disabled={busy || problem !== null || !changed}>
           {t(changed ? "onboarding.blocking.save" : "onboarding.blocking.saved")}
         </Button>
       </form>
       <Card className="flex flex-col gap-3 text-sm">
-        <h2 className="font-medium text-base">{t("onboarding.blocking.extension")}</h2>
+        <h2 className="title-section">{t("onboarding.blocking.extension")}</h2>
         <p role="status">{t(`onboarding.blocking.extension.${view.extension}`)}</p>
         {view.extension === "EXTENSION_REQUIRED" && (
           <>
-            <p className="text-neutral-600">{t("onboarding.blocking.install")}</p>
+            <p className="text-muted">{t("onboarding.blocking.install")}</p>
             <ol className="flex list-decimal flex-col gap-1 pl-5">
               <li>
                 {extensionUrl === undefined ? (
@@ -181,10 +167,10 @@ export function BlockingPage({ view, extensionUrl, onSave, onCheck }: Props) {
         )}
       </Card>
       {view.step === "sign" && !changed && (
-        <a className="self-end font-medium underline" href="/onboarding/sign">
+        <a className={buttonVariants({ className: "self-end" })} href="/onboarding/sign">
           {t("onboarding.blocking.next")}
         </a>
       )}
-    </main>
+    </OnboardingFrame>
   );
 }

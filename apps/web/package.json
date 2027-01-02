@@ -11,6 +11,7 @@
     "test": "vitest run --testTimeout=30000"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "6.0.3",
     "@radix-ui/react-slot": "^1.5.4",
     "@repo/config": "workspace:*",
     "@repo/core": "workspace:*",

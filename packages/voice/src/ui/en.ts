@@ -39,6 +39,7 @@ export const en: Record<UiKey, string> = {
   "setup.error.TZ_CHANGE_REQUIRES_REQUEST":
     "You have a contract. Change the time zone from the contract page.",
 
+  "onboarding.step": "Step {step} of {total}",
   "onboarding.pick.title": "Choose a track",
   "onboarding.pick.hint":
     "Each track assigns and checks work its own way. Switching tracks restarts onboarding.",

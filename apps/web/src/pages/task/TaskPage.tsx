@@ -1,10 +1,13 @@
 import { RULES } from "@repo/config";
 import type { VerifyMethod } from "@repo/playbooks";
 import { type ReactNode, type RefObject, useEffect, useRef } from "react";
-import { Button } from "../../components/ui/button";
+import { TEXT_LINK } from "../../components/frames";
+import { Button, buttonVariants } from "../../components/ui/button";
 import { Card } from "../../components/ui/card";
+import { Alert } from "../../components/ui/notice";
 import { useI18n } from "../../i18n/I18nProvider";
 import type { QuizAnswer, QuizView, SubmissionView, TaskView } from "../../lib/api";
+import { cn } from "../../lib/utils";
 import { blockedText, errorText } from "../codes";
 import { useAction } from "../useAction";
 import { QuizRunner } from "./QuizRunner";
@@ -24,7 +27,11 @@ type Props = {
   taskLink: (taskId: string, className: string, children: ReactNode) => ReactNode;
   boardLink: (className: string, children: ReactNode) => ReactNode;
 };
-const LINK = "font-medium text-sm underline";
+const LINK = buttonVariants({
+  variant: "outline",
+  className: "max-w-full self-start text-left",
+});
+const NEXT = buttonVariants({ className: "self-start" });
 
 function EvidenceLine({ method }: { method: VerifyMethod }) {
   const { t } = useI18n();
@@ -54,9 +61,9 @@ function EvidenceLine({ method }: { method: VerifyMethod }) {
 function Lines({ title, items }: { title: string; items: ReactNode[] }) {
   if (items.length === 0) return null;
   return (
-    <div className="flex flex-col gap-1 text-sm">
-      <h2 className="font-semibold">{title}</h2>
-      <ul className="list-disc pl-5">
+    <div className="flex flex-col gap-2 text-sm">
+      <h2 className="title-section">{title}</h2>
+      <ul className="flex list-disc flex-col gap-1 pl-5 marker:text-muted">
         {items.map((item, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: the lines of a task never move
           <li key={i} className="break-words">
@@ -72,8 +79,8 @@ function Brief({ task }: { task: TaskView }) {
   const { t } = useI18n();
   const { title, why, link, timeboxMin } = task;
   return (
-    <Card className="flex flex-col gap-4">
-      <p className="text-neutral-600 text-sm">
+    <Card className="flex flex-col gap-5">
+      <p className="font-semibold text-sm">
         {t("task.timebox", { count: timeboxMin, limit: task.limitMin })}
       </p>
       {why !== null && <p className="text-sm">{t("task.why", { why })}</p>}
@@ -105,9 +112,11 @@ function Verdict({ task, submission, heading }: VerdictProps) {
   const left = RULES.ATTEMPTS_PER_TASK - task.attempts;
   return (
     <div className="flex flex-col gap-2 text-sm">
-      <h2 ref={heading} tabIndex={-1} className="font-semibold text-base outline-none">
-        {t(verdict === "pass" ? "task.result.pass" : "task.result.fail")}{" "}
-        <span className="font-normal text-neutral-600 text-sm">
+      <h2 ref={heading} tabIndex={-1} className="title-section outline-none">
+        <span className={verdict === "pass" ? "text-ok" : "text-danger"}>
+          {t(verdict === "pass" ? "task.result.pass" : "task.result.fail")}
+        </span>{" "}
+        <span className="font-normal text-muted text-sm">
           {t("task.result.attempt", { number: attemptNo })}
         </span>
       </h2>
@@ -133,7 +142,7 @@ function Checking({ submission }: { submission: SubmissionView }) {
   const quizLeft = quiz === "open" || quiz === "running" || quiz === "preparing";
   return (
     <div role="status" className="flex flex-col gap-2 text-sm">
-      <h2 className="font-semibold text-base">{t("task.checking.title")}</h2>
+      <h2 className="title-section">{t("task.checking.title")}</h2>
       {grading.length > 0 && <p>{t("task.checking.grading")}</p>}
       {grading.length === 0 && quizLeft && <p>{t("task.checking.graded")}</p>}
       {quiz === "preparing" && <p>{t("task.checking.quizPreparing")}</p>}
@@ -155,17 +164,15 @@ function Start({ task, onStart }: { task: TaskView; onStart: () => Promise<void>
       {task.voided && <p>{t("task.voided", { max: RULES.OFFTASK_VOID_THRESHOLD })}</p>}
       {block !== null && <p>{t(block.key, block.params)}</p>}
       {problem !== null && problem.key !== block?.key && (
-        <p role="alert" className="text-red-700">
-          {t(problem.key, problem.params)}
-        </p>
+        <Alert>{t(problem.key, problem.params)}</Alert>
       )}
       {block === null && (
-        <Button className="self-end" disabled={busy} onClick={() => void run(onStart)}>
+        <Button size="lg" disabled={busy} onClick={() => void run(onStart)}>
           {t(again ? "task.restart" : "task.start")}
         </Button>
       )}
       {busy && (
-        <p role="status" className="self-end text-neutral-600">
+        <p role="status" className="text-muted">
           {t("task.starting")}
         </p>
       )}
@@ -180,15 +187,11 @@ function Appeal({ allowed, onAppeal }: { allowed: boolean; onAppeal: () => Promi
   const problem = error === null ? null : errorText(error);
   if (!allowed && problem === null) return null;
   return (
-    <div className="flex flex-col gap-2 border-neutral-200 border-t pt-4 text-sm">
+    <div className="flex flex-col gap-2 border-line border-t pt-4 text-sm">
       {allowed && (
-        <p className="text-neutral-600">{t("task.appeal.hint", { count: RULES.APPEALS_PER_7D })}</p>
+        <p className="text-muted">{t("task.appeal.hint", { count: RULES.APPEALS_PER_7D })}</p>
       )}
-      {problem !== null && (
-        <p role="alert" className="text-red-700">
-          {t(problem.key, problem.params)}
-        </p>
-      )}
+      {problem !== null && <Alert>{t(problem.key, problem.params)}</Alert>}
       {allowed && (
         <Button
           variant="outline"
@@ -227,12 +230,13 @@ export function TaskPage(props: Props) {
     (verdict && !before.verdict ? result : statusLine).current?.focus();
   }, [step, verdict]);
 
+  const brief = !closed && !checking;
   return (
-    <main className="flex flex-col gap-4">
-      <header className="flex flex-col gap-1">
-        {boardLink("text-neutral-600 text-sm underline", t("task.back"))}
-        <h1 className="break-words font-semibold text-xl">{task.title}</h1>
-        <p ref={statusLine} tabIndex={-1} className="text-neutral-600 text-sm outline-none">
+    <main className="flex flex-col gap-6">
+      <header className="flex flex-col items-start gap-2">
+        {boardLink(TEXT_LINK, t("task.back"))}
+        <h1 className="title-page">{task.title}</h1>
+        <p ref={statusLine} tabIndex={-1} className="text-muted text-sm outline-none">
           {[
             ...(task.isDebt ? [t("task.isDebt")] : []),
             t(session !== null ? "task.inSession" : `task.status.${status}`),
@@ -247,7 +251,7 @@ export function TaskPage(props: Props) {
             <div className="flex flex-col gap-2">
               {task.replacedBy !== null &&
                 taskLink(task.replacedBy, LINK, t("task.result.replacement"))}
-              {boardLink(LINK, t("task.result.next"))}
+              {boardLink(NEXT, t("task.result.next"))}
             </div>
           )}
         </Card>
@@ -267,24 +271,35 @@ export function TaskPage(props: Props) {
           <Checking submission={submission} />
         </Card>
       )}
-      {startable && session === null && (
-        <Card>
-          <Start task={task} onStart={props.onStart} />
-        </Card>
-      )}
-      {!closed && !checking && <Brief task={task} />}
-      {session !== null && (
-        <Card>
-          <SessionForm
-            key={session.startedAt}
-            task={task}
-            session={session}
-            receivedAt={receivedAt}
-            now={now}
-            onSubmit={props.onSubmit}
-          />
-        </Card>
-      )}
+      {/* The brief stays in sight next to the work; before it, next to the button that starts it. */}
+      <div
+        className={cn(
+          "grid items-start gap-6",
+          brief &&
+            (session === null
+              ? "lg:grid-cols-[minmax(0,1fr)_17rem]"
+              : "lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"),
+        )}
+      >
+        {startable && session === null && (
+          <Card className="lg:order-last">
+            <Start task={task} onStart={props.onStart} />
+          </Card>
+        )}
+        {brief && <Brief task={task} />}
+        {session !== null && (
+          <Card>
+            <SessionForm
+              key={session.startedAt}
+              task={task}
+              session={session}
+              receivedAt={receivedAt}
+              now={now}
+              onSubmit={props.onSubmit}
+            />
+          </Card>
+        )}
+      </div>
     </main>
   );
 }

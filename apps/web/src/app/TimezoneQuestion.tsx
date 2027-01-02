@@ -26,7 +26,7 @@ export function TimezoneQuestion() {
   if (kept === pair) return null;
   if (checkTimezoneMismatch(profile, device, new Date().toISOString()).length === 0) return null;
   return (
-    <section className="flex flex-col gap-2 rounded-md border border-amber-300 p-3 text-sm">
+    <section className="flex flex-col gap-3 rounded-md bg-warn-soft px-4 py-3 text-sm">
       <p>
         {t("zone.question", { device, profile })} {t("zone.effect")}
       </p>

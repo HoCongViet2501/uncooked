@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
+import { Alert } from "../../components/ui/notice";
 import { useI18n } from "../../i18n/I18nProvider";
 import { preparePhoto } from "./photo";
 
@@ -53,22 +54,18 @@ export function PhotoPicker({ code, photo, disabled, onChange }: Props) {
         }}
         onChange={(e) => void choose(e.target.files?.[0])}
       />
-      <p className="text-neutral-600 text-sm">{t("task.photo.hint")}</p>
+      <p className="text-muted text-sm">{t("task.photo.hint")}</p>
       {state === "preparing" && (
-        <p role="status" className="text-neutral-600 text-sm">
+        <p role="status" className="text-muted text-sm">
           {t("task.photo.preparing")}
         </p>
       )}
-      {state === "unreadable" && (
-        <p role="alert" className="text-red-700 text-sm">
-          {t("task.photo.unreadable")}
-        </p>
-      )}
+      {state === "unreadable" && <Alert>{t("task.photo.unreadable")}</Alert>}
       {preview !== null && (
         <img
           src={preview}
           alt={t("task.photo.preview")}
-          className="max-h-96 rounded-md border border-neutral-200 object-contain"
+          className="max-h-96 rounded-md border border-line object-contain"
         />
       )}
     </div>

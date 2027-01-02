@@ -20,7 +20,7 @@ function Account() {
     await forget();
   }
 
-  if (session === undefined) return <p className="p-6 text-neutral-500">{t("common.loading")}</p>;
+  if (session === undefined) return <p className="p-6 text-muted">{t("common.loading")}</p>;
   if (session === null && !gone) return <Navigate to="/login" replace />;
   return <AccountPage gone={gone} onDelete={remove} />;
 }

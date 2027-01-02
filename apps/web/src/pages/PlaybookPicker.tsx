@@ -1,4 +1,5 @@
 import type { Playbook } from "@repo/playbooks";
+import { OnboardingFrame } from "../components/frames";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
 import { useI18n } from "../i18n/I18nProvider";
@@ -14,14 +15,12 @@ type Props = {
 export function PlaybookPicker({ playbooks, current, onPick }: Props) {
   const { t, locale } = useI18n();
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-4 p-6">
-      <h1 className="text-xl font-semibold">{t("onboarding.pick.title")}</h1>
-      <p className="text-sm text-neutral-600">{t("onboarding.pick.hint")}</p>
+    <OnboardingFrame step={1} title={t("onboarding.pick.title")} hint={t("onboarding.pick.hint")}>
       {playbooks.map((p) => (
         <Card key={p.slug} className="flex items-center justify-between gap-4">
           <div>
-            <h2 className="font-medium">{p.name[locale]}</h2>
-            <p className="text-sm text-neutral-600">{p.goalTemplates[0]?.example[locale]}</p>
+            <h2 className="title-section">{p.name[locale]}</h2>
+            <p className="text-sm text-muted">{p.goalTemplates[0]?.example[locale]}</p>
           </div>
           <Button
             variant={current === p.slug ? "default" : "outline"}
@@ -31,10 +30,13 @@ export function PlaybookPicker({ playbooks, current, onPick }: Props) {
           </Button>
         </Card>
       ))}
-      <a className="self-start text-neutral-600 text-sm underline" href="/app/record">
+      <a
+        className="self-start text-muted text-sm underline underline-offset-4 hover:text-ink"
+        href="/app/record"
+      >
         {t("nav.record")}
       </a>
       <Legal account />
-    </main>
+    </OnboardingFrame>
   );
 }

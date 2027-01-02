@@ -1,6 +1,8 @@
 import { lastWarning } from "@repo/voice";
+import { EntryFrame } from "../components/frames";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
+import { Alert } from "../components/ui/notice";
 import { useI18n } from "../i18n/I18nProvider";
 import type { LeaveView } from "../lib/api";
 import { formatInstant } from "../lib/dates";
@@ -17,11 +19,11 @@ export function ExitPage({ answer, onRetry }: Props) {
   const { t, locale } = useI18n();
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   function content() {
-    if (answer === null) return <p className="text-neutral-500">{t("common.loading")}</p>;
+    if (answer === null) return <p className="text-muted">{t("common.loading")}</p>;
     if (answer === "failed")
       return (
         <>
-          <p role="alert">{t("exit.failed")}</p>
+          <Alert>{t("exit.failed")}</Alert>
           <Button className="self-start" onClick={onRetry}>
             {t("exit.retry")}
           </Button>
@@ -33,21 +35,21 @@ export function ExitPage({ answer, onRetry }: Props) {
       return (
         <>
           <p>{t("exit.kept", { time: formatInstant(locale, answer.otherSeenAt, zone) })}</p>
-          <p className="text-neutral-600 text-sm">{t("exit.keptHint")}</p>
+          <p className="text-muted text-sm">{t("exit.keptHint")}</p>
         </>
       );
     return <p>{t(answer.result === "lost" ? "exit.lost" : "exit.none")}</p>;
   }
   return (
-    <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center gap-6 p-6">
+    <EntryFrame>
       <Card className="flex flex-col gap-4">
-        <h1 className="font-semibold text-xl">{t("exit.title")}</h1>
+        <h1 className="title-page">{t("exit.title")}</h1>
         {content()}
-        <a className="text-neutral-600 text-sm underline" href="/">
+        <a className="text-muted text-sm underline underline-offset-4 hover:text-ink" href="/">
           {t("exit.home")}
         </a>
       </Card>
       <Legal account />
-    </main>
+    </EntryFrame>
   );
 }
