@@ -2,10 +2,12 @@ import { LOCALES, RULES } from "@repo/config";
 import { isConfirmPhrase } from "@repo/core";
 import { exitPhrase, lastWarning, type UiKey } from "@repo/voice";
 import { type ReactNode, useState } from "react";
+import { TEXT_LINK } from "../components/frames";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
+import { Alert } from "../components/ui/notice";
 import { useI18n } from "../i18n/I18nProvider";
 import type { ExitFactsView } from "../lib/api";
 import { useAction } from "./useAction";
@@ -29,14 +31,14 @@ export function EndPage({ facts, onEnd, contractLink }: Props) {
   const [typed, setTyped] = useState("");
   const phrase = exitPhrase(locale);
   return (
-    <main className="flex flex-col gap-4">
-      <header className="flex items-start justify-between gap-4">
-        <h1 className="font-semibold text-xl">{t("end.title")}</h1>
-        {contractLink("text-neutral-600 text-sm underline", t("end.back"))}
+    <main className="flex max-w-3xl flex-col gap-4">
+      <header className="flex flex-col items-start gap-2">
+        {contractLink(TEXT_LINK, t("end.back"))}
+        <h1 className="title-page">{t("end.title")}</h1>
       </header>
       <Card className="flex flex-col gap-3 text-sm">
-        <p className="font-medium text-base">{lastWarning(locale, facts, "before")}</p>
-        <ul className="list-disc pl-5 text-neutral-600">
+        <p className="title-slip">{lastWarning(locale, facts, "before")}</p>
+        <ul className="list-disc pl-5 text-muted">
           <li>{t("end.unlocks")}</li>
           <li>{t("end.record")}</li>
           <li>{t("end.lockdown", { hours: RULES.BANKRUPTCY_LOCKDOWN_H })}</li>
@@ -58,11 +60,7 @@ export function EndPage({ facts, onEnd, contractLink }: Props) {
             value={typed}
             onChange={(e) => setTyped(e.target.value)}
           />
-          {error !== null && (
-            <p role="alert" className="text-red-700">
-              {t(errorKey(error))}
-            </p>
-          )}
+          {error !== null && <Alert>{t(errorKey(error))}</Alert>}
           <Button
             type="submit"
             className="self-end"

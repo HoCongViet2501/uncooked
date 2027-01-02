@@ -3,16 +3,21 @@ import { cva, type VariantProps } from "class-variance-authority";
 import type { ComponentProps } from "react";
 import { cn } from "../../lib/utils";
 
-const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 disabled:pointer-events-none disabled:opacity-50",
+/** Also for links that lead on, such as the next step. */
+export const buttonVariants = cva(
+  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-md text-center font-semibold text-sm transition-colors disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
-        default: "bg-neutral-900 text-white hover:bg-neutral-800",
-        outline: "border border-neutral-300 bg-white hover:bg-neutral-100",
-        ghost: "hover:bg-neutral-100",
+        default: "bg-accent text-accent-ink hover:bg-accent-strong",
+        outline: "border border-line-strong bg-surface text-ink hover:bg-hover",
+        ghost: "text-ink hover:bg-hover",
       },
-      size: { default: "h-10 px-4", sm: "h-8 px-3", lg: "h-11 px-6" },
+      size: {
+        default: "min-h-11 px-5 py-2",
+        sm: "min-h-9 px-3 py-1",
+        lg: "min-h-12 px-6 py-2 text-base",
+      },
     },
     defaultVariants: { variant: "default", size: "default" },
   },

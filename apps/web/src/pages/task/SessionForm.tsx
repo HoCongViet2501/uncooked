@@ -2,6 +2,7 @@ import { RULES } from "@repo/config";
 import { SOLUTION_EXPLANATION, type VerifyMethod } from "@repo/playbooks";
 import { useEffect, useState } from "react";
 import { Button } from "../../components/ui/button";
+import { Alert } from "../../components/ui/notice";
 import { useI18n } from "../../i18n/I18nProvider";
 import type { TaskView } from "../../lib/api";
 import { browserStorage } from "../../lib/storage";
@@ -32,18 +33,18 @@ function Clock({ task, session, receivedAt, now }: Omit<Props, "onSubmit">) {
   const left = useSecondsLeft(seconds(task.now, session.endsAt), receivedAt, now);
   const count = task.timeboxMin;
   return (
-    <div className="sticky top-0 z-10 bg-white py-2 text-sm">
-      <p className="font-medium">
+    <div className="sticky top-0 z-10 -mx-5 -mt-5 rounded-t-lg border-line border-b bg-surface px-5 py-4 text-sm sm:-mx-6 sm:-mt-6 sm:px-6">
+      <p className="flex items-baseline justify-between gap-4 font-semibold">
         {left > 0 ? t("task.clock") : t("task.sessionOver")}{" "}
-        <span role="timer" className="tabular-nums">
+        <span role="timer" className="figure">
           {formatClock(left)}
         </span>
       </p>
       {left > 0 && total - left > count * 60 && (
-        <p className="text-neutral-600">{t("task.overtime", { count })}</p>
+        <p className="text-muted">{t("task.overtime", { count })}</p>
       )}
       {session.violations > 0 && (
-        <p className="text-red-700">
+        <p className="text-danger">
           {t("task.violations", {
             count: session.violations,
             max: RULES.OFFTASK_VOID_THRESHOLD,
@@ -121,16 +122,12 @@ export function SessionForm({ task, session, receivedAt, now, onSubmit }: Props)
         <PhotoPicker code={session.code} photo={photo} disabled={busy} onChange={setPhoto} />
       )}
       {(text !== undefined || image !== undefined) && (
-        <p className="text-neutral-600 text-sm">{t("task.text.aiNotice")}</p>
+        <p className="text-muted text-sm">{t("task.text.aiNotice")}</p>
       )}
       {quiz !== undefined && (
-        <p className="text-neutral-600 text-sm">{t("task.finish", { count: quiz.questions })}</p>
+        <p className="text-muted text-sm">{t("task.finish", { count: quiz.questions })}</p>
       )}
-      {problem !== null && (
-        <p role="alert" className="text-red-700 text-sm">
-          {t(problem.key, problem.params)}
-        </p>
-      )}
+      {problem !== null && <Alert>{t(problem.key, problem.params)}</Alert>}
       <Button
         type="submit"
         className="self-end"
@@ -139,7 +136,7 @@ export function SessionForm({ task, session, receivedAt, now, onSubmit }: Props)
         {t("task.submit")}
       </Button>
       {busy && (
-        <p role="status" className="self-end text-neutral-600 text-sm">
+        <p role="status" className="self-end text-muted text-sm">
           {t("task.submitting")}
         </p>
       )}

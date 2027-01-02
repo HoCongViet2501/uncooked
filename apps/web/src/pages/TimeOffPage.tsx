@@ -2,7 +2,7 @@ import { RULES } from "@repo/config";
 import { type ReactNode, useState } from "react";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
-import { Input } from "../components/ui/input";
+import { Input, Select } from "../components/ui/input";
 import { Label } from "../components/ui/label";
 import { useI18n } from "../i18n/I18nProvider";
 import type { ContractView } from "../lib/api";
@@ -28,8 +28,8 @@ const HOURS = Array.from(
 function Part({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
   return (
     <Card className="flex flex-col gap-3 text-sm">
-      <h2 className="font-semibold text-base">{title}</h2>
-      <p className="text-neutral-600">{hint}</p>
+      <h2 className="title-section">{title}</h2>
+      <p className="text-muted">{hint}</p>
       {children}
     </Card>
   );
@@ -87,7 +87,7 @@ function RestDays({ view, onRest, onCancelRest }: Pick<Props, "view" | "onRest" 
       {restDays.length === 0 ? (
         <p>{t("timeOff.noRest")}</p>
       ) : (
-        <ul className="divide-y divide-neutral-200">
+        <ul className="divide-y divide-line">
           {restDays.map((r) => (
             <li key={r.id} className="flex items-center justify-between gap-4 py-2">
               <span>
@@ -169,7 +169,7 @@ function Lockdown({ view, onLock }: Pick<Props, "view" | "onLock">) {
   return (
     <Part title={t("timeOff.lockdown")} hint={t("timeOff.lockdownHint")}>
       {/* LOCK-05: said before it starts. */}
-      <p className="text-amber-800">
+      <p className="text-warn">
         {whitelist.length === 0
           ? t("timeOff.lockdownNothing")
           : t("timeOff.lockdownOpen", { domains: whitelist.join(", ") })}
@@ -185,18 +185,13 @@ function Lockdown({ view, onLock }: Pick<Props, "view" | "onLock">) {
         <>
           <div className="flex flex-col gap-1 self-start">
             <Label htmlFor="hours">{t("timeOff.hours")}</Label>
-            <select
-              id="hours"
-              className="h-10 rounded-md border border-neutral-300 bg-white px-2"
-              value={hours}
-              onChange={(e) => setHours(Number(e.target.value))}
-            >
+            <Select id="hours" value={hours} onChange={(e) => setHours(Number(e.target.value))}>
               {HOURS.map((h) => (
                 <option key={h} value={h}>
                   {h}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <Twice
             // Other hours are another question.
@@ -217,8 +212,8 @@ function Lockdown({ view, onLock }: Pick<Props, "view" | "onLock">) {
 export function TimeOffPage(props: Props) {
   const { t } = useI18n();
   return (
-    <main className="flex flex-col gap-4">
-      <h1 className="font-semibold text-xl">{t("timeOff.title")}</h1>
+    <main className="flex max-w-3xl flex-col gap-4">
+      <h1 className="title-page">{t("timeOff.title")}</h1>
       <RestDays {...props} />
       <SickDay {...props} />
       <Lockdown {...props} />

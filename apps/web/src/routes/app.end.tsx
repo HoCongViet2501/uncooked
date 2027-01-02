@@ -51,9 +51,7 @@ function EndContract() {
       />
     );
   return (
-    <p className="text-neutral-500">
-      {t(facts.data === null ? "contract.none" : "common.loading")}
-    </p>
+    <p className="text-muted">{t(facts.data === null ? "contract.none" : "common.loading")}</p>
   );
 }
 

@@ -37,6 +37,7 @@ export const vi = {
   "setup.error.INVALID_TIMEZONE": "Múi giờ không hợp lệ.",
   "setup.error.TZ_CHANGE_REQUIRES_REQUEST": "Đang có hợp đồng. Đổi múi giờ trong phần hợp đồng.",
 
+  "onboarding.step": "Bước {step}/{total}",
   "onboarding.pick.title": "Chọn hướng",
   "onboarding.pick.hint":
     "Mỗi hướng có cách giao việc và nghiệm thu riêng. Đổi hướng thì làm lại onboarding.",

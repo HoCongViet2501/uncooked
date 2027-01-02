@@ -28,16 +28,21 @@ export function Rows({
           // Rows have no identity of their own; every field is controlled.
           <fieldset
             key={id}
-            className="flex flex-col gap-2 rounded-md border border-neutral-200 p-3"
+            className="flex min-w-0 flex-col gap-4 rounded-md border border-line p-4"
           >
-            <legend className="px-1 text-neutral-500 text-xs">
+            <legend className="px-1 text-muted text-xs">
               {t("onboarding.schedule.row", { number: index + 1 })}
             </legend>
-            <div className="flex flex-wrap gap-2">
+            <div className="grid max-w-sm grid-cols-7 gap-1.5">
               {WEEKDAYS.map((day) => (
-                <label key={day} className="flex items-center gap-1 text-sm">
+                <label
+                  key={day}
+                  className="relative flex h-11 items-center justify-center rounded-md border border-line-strong font-semibold font-stretch-condensed text-sm hover:bg-hover has-checked:border-accent has-checked:bg-accent forced-colors:has-checked:border-4 has-checked:text-accent-ink has-focus-visible:outline-2 has-focus-visible:outline-accent has-focus-visible:outline-offset-2"
+                >
+                  {/* Over the whole label, so that it is what a finger or a test presses. */}
                   <input
                     type="checkbox"
+                    className="absolute inset-0 size-full cursor-pointer opacity-0"
                     checked={row.days.includes(day)}
                     onChange={(e) =>
                       set(index, {
@@ -51,7 +56,7 @@ export function Rows({
                 </label>
               ))}
             </div>
-            <div className="flex flex-wrap items-end gap-2">
+            <div className="flex flex-wrap items-end gap-3">
               <div className="flex flex-col gap-1">
                 <Label htmlFor={`${id}-start`}>{t("onboarding.schedule.from")}</Label>
                 <Input

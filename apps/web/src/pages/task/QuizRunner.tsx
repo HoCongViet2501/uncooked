@@ -1,6 +1,8 @@
 import { GRADING } from "@repo/config";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button } from "../../components/ui/button";
+import { Choice } from "../../components/ui/label";
+import { Alert } from "../../components/ui/notice";
 import { useI18n } from "../../i18n/I18nProvider";
 import { ApiError, type QuizAnswer, type QuizView } from "../../lib/api";
 import { errorText } from "../codes";
@@ -59,30 +61,29 @@ function Question({ turn, busy, now, onAnswer }: QuestionProps) {
         if (choice !== null) onAnswer(choice);
       }}
     >
-      <p className="flex justify-between font-medium text-sm">
+      <p className="flex items-baseline justify-between gap-4 font-semibold text-sm">
         <span>{t("task.quiz.progress", { index: turn.index + 1, total: turn.total })}</span>
         <span>
           {over ? t("task.quiz.timeUp") : t("task.quiz.left")}{" "}
-          <span role="timer" className="tabular-nums">
+          <span role="timer" className="figure ml-2">
             {formatClock(left)}
           </span>
         </span>
       </p>
       <fieldset className="flex flex-col gap-2" disabled={busy || over}>
-        <legend ref={heading} tabIndex={-1} className="mb-2 font-medium outline-none">
+        <legend ref={heading} tabIndex={-1} className="title-slip mb-4 outline-none">
           {turn.question}
         </legend>
         {turn.options.map((option, i) => (
-          <label key={option} className="flex items-start gap-2 py-1">
+          <Choice key={option}>
             <input
               type="radio"
               name="option"
-              className="mt-1"
               checked={choice === i}
               onChange={() => setChoice(i)}
             />
             {option}
-          </label>
+          </Choice>
         ))}
       </fieldset>
       <Button type="submit" className="self-end" disabled={busy || over || choice === null}>
@@ -146,7 +147,7 @@ export function QuizRunner({ rule, running, now, onQuiz, onFinished }: Props) {
   const problem = error === null || error === "QUESTION_CLOSED" ? null : errorText(error);
   return (
     <section className="flex flex-col gap-3">
-      <h2 ref={title} tabIndex={-1} className="font-semibold outline-none">
+      <h2 ref={title} tabIndex={-1} className="title-section outline-none">
         {t("task.quiz.title")}
       </h2>
       {finished !== null && <p>{t("task.quiz.finished", finished)}</p>}
@@ -155,7 +156,7 @@ export function QuizRunner({ rule, running, now, onQuiz, onFinished }: Props) {
           <p className="text-sm">
             {t("task.quiz.intro", { count: rule.questions, seconds: rule.secondsPerQuestion })}
           </p>
-          <p className="text-neutral-600 text-sm">
+          <p className="text-muted text-sm">
             {t("task.quiz.window", { minutes: GRADING.QUIZ_WINDOW_MIN })}
           </p>
           <Button
@@ -179,11 +180,7 @@ export function QuizRunner({ rule, running, now, onQuiz, onFinished }: Props) {
           onAnswer={(option) => send(option === null ? null : { question: turn.index, option })}
         />
       )}
-      {problem !== null && (
-        <p role="alert" className="text-red-700 text-sm">
-          {t(problem.key, problem.params)}
-        </p>
-      )}
+      {problem !== null && <Alert>{t(problem.key, problem.params)}</Alert>}
     </section>
   );
 }

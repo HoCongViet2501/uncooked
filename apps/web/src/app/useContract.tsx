@@ -52,7 +52,7 @@ export function WithContract({ children }: { children: (view: ContractView) => R
         onSignOut={signOut}
       />
     );
-  if (contract.data === undefined) return <p className="text-neutral-500">{t("common.loading")}</p>;
+  if (contract.data === undefined) return <p className="text-muted">{t("common.loading")}</p>;
   return (
     <div className="flex flex-col items-start gap-3">
       <p>{t("contract.none")}</p>

@@ -21,7 +21,7 @@ function DebtsAndRecord() {
         onSignOut={signOut}
       />
     );
-  return <p className="text-neutral-500">{t("common.loading")}</p>;
+  return <p className="text-muted">{t("common.loading")}</p>;
 }
 
 export const Route = createFileRoute("/app/record")({ component: DebtsAndRecord });

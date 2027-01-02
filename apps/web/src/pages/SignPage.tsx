@@ -2,9 +2,12 @@ import { BLOCK_PRESETS, type BlockPreset, RULES } from "@repo/config";
 import { sameSentence } from "@repo/core";
 import type { UiKey } from "@repo/voice";
 import { type ReactNode, useState } from "react";
+import { OnboardingFrame } from "../components/frames";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
+import { Textarea } from "../components/ui/input";
 import { Label } from "../components/ui/label";
+import { Alert } from "../components/ui/notice";
 import { useI18n } from "../i18n/I18nProvider";
 import type { SignView } from "../lib/api";
 import { toRows } from "./scheduleView";
@@ -28,8 +31,8 @@ const errorKey = (code: string): UiKey =>
 function Term({ name, children }: { name: UiKey; children: ReactNode }) {
   const { t } = useI18n();
   return (
-    <div className="grid gap-1 sm:grid-cols-[10rem_1fr]">
-      <dt className="text-neutral-500">{t(name)}</dt>
+    <div className="grid gap-x-4 gap-y-1 border-line border-b pb-3 last:border-0 last:pb-0 sm:grid-cols-[10rem_minmax(0,1fr)]">
+      <dt className="text-muted">{t(name)}</dt>
       <dd>{children}</dd>
     </div>
   );
@@ -74,16 +77,12 @@ export function SignPage({ view, onSign }: Props) {
   const level = (["beginner", "intermediate", "advanced"] as const).find((l) => l === view.level);
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-4 p-6">
-      <header className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="font-semibold text-xl">{t("onboarding.sign.title")}</h1>
-          <p className="text-neutral-600 text-sm">{t("onboarding.sign.hint")}</p>
-        </div>
-        <a className="text-neutral-600 text-sm underline" href="/onboarding/blocking">
-          {t("onboarding.sign.back")}
-        </a>
-      </header>
+    <OnboardingFrame
+      step={7}
+      title={t("onboarding.sign.title")}
+      hint={t("onboarding.sign.hint")}
+      back={{ href: "/onboarding/blocking", label: t("onboarding.sign.back") }}
+    >
       <Card>
         <dl className="flex flex-col gap-3 text-sm">
           <Term name="onboarding.sign.goal">
@@ -92,7 +91,7 @@ export function SignPage({ view, onSign }: Props) {
               {goal.metric}: {goal.target}
             </p>
             {goal.assumptions.map((a) => (
-              <p key={a} className="text-neutral-600">
+              <p key={a} className="text-muted">
                 {a}
               </p>
             ))}
@@ -105,7 +104,7 @@ export function SignPage({ view, onSign }: Props) {
           <Term name="onboarding.sign.windows">
             {hours(view.windows.map((w) => ({ ...w, label: null })))}
             <p>{t("onboarding.sign.tasks", { tasks: view.tasksPerWeek })}</p>
-            <p className="text-neutral-600">
+            <p className="text-muted">
               {t(
                 view.verdict === "ok"
                   ? "onboarding.schedule.verdict.ok"
@@ -123,12 +122,12 @@ export function SignPage({ view, onSign }: Props) {
               ...blocklist.custom,
             ].join(", ")}
             {presets.length > 0 && (
-              <p className="text-neutral-500 text-xs">
+              <p className="text-muted text-xs">
                 {presets.flatMap((p) => [...BLOCK_PRESETS[p]]).join(", ")}
               </p>
             )}
             {view.blockedStudyDomains.length > 0 && (
-              <p className="text-amber-800">
+              <p className="text-warn">
                 {t("onboarding.blocking.study", { domains: view.blockedStudyDomains.join(", ") })}
               </p>
             )}
@@ -152,25 +151,20 @@ export function SignPage({ view, onSign }: Props) {
           }}
         >
           <Label htmlFor="sentence">{t("onboarding.sign.type")}</Label>
-          <p className="font-medium text-base">{view.sentence}</p>
-          <textarea
+          <p className="title-section">{view.sentence}</p>
+          <Textarea
             id="sentence"
             required
             autoComplete="off"
-            className="min-h-20 rounded-md border border-neutral-300 p-2"
             value={typed}
             onChange={(e) => setTyped(e.target.value)}
           />
-          {message !== null && (
-            <p role="alert" className="text-red-700">
-              {t(errorKey(message))}
-            </p>
-          )}
+          {message !== null && <Alert>{t(errorKey(message))}</Alert>}
           <Button type="submit" className="self-end" disabled={busy || !matches}>
             {t("onboarding.sign.submit")}
           </Button>
         </form>
       </Card>
-    </main>
+    </OnboardingFrame>
   );
 }

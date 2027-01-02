@@ -1,9 +1,11 @@
 import { GOAL_LIMITS, RULES } from "@repo/config";
 import { type FormEvent, useState } from "react";
+import { OnboardingFrame } from "../components/frames";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
-import { Input } from "../components/ui/input";
+import { Input, Textarea } from "../components/ui/input";
 import { Label } from "../components/ui/label";
+import { Alert } from "../components/ui/notice";
 import { useI18n } from "../i18n/I18nProvider";
 import type { ReviewedGoal } from "../lib/api";
 import type { GoalError } from "./GoalForm";
@@ -45,11 +47,13 @@ export function GoalReview({ goal, confirmed, hasRoadmap, error, onConfirm, onRe
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center p-6">
+    <OnboardingFrame
+      step={2}
+      title={t("onboarding.goal.reviewTitle")}
+      hint={t("onboarding.goal.reviewHint")}
+    >
       <Card>
         <form className="flex flex-col gap-3" onSubmit={(e) => void submit(e)}>
-          <h1 className="text-xl font-semibold">{t("onboarding.goal.reviewTitle")}</h1>
-          <p className="text-sm text-neutral-600">{t("onboarding.goal.reviewHint")}</p>
           {FIELDS.map(({ name, max }) => (
             <div key={name} className="flex flex-col gap-1">
               <Label htmlFor={name}>{t(`onboarding.goal.field.${name}`)}</Label>
@@ -74,30 +78,23 @@ export function GoalReview({ goal, confirmed, hasRoadmap, error, onConfirm, onRe
           </div>
           <div className="flex flex-col gap-1">
             <Label htmlFor="assumptions">{t("onboarding.goal.field.assumptions", limits)}</Label>
-            <textarea
+            <Textarea
               id="assumptions"
-              className="min-h-20 w-full rounded-md border border-neutral-300 bg-white p-2 text-sm"
               value={assumptions}
               onChange={(e) => setAssumptions(e.target.value)}
             />
-            {!parsed.ok && (
-              <p role="alert" className="text-sm text-red-700">
-                {t("onboarding.goal.assumptionsLimit", limits)}
-              </p>
-            )}
+            {!parsed.ok && <Alert>{t("onboarding.goal.assumptionsLimit", limits)}</Alert>}
           </div>
-          {hasRoadmap && (
-            <p className="text-sm text-neutral-600">{t("onboarding.goal.reviewRoadmap")}</p>
-          )}
+          {hasRoadmap && <p className="text-sm text-muted">{t("onboarding.goal.reviewRoadmap")}</p>}
           {error !== null && (
-            <p role="alert" className="text-sm text-red-700">
+            <Alert>
               {t(`onboarding.goal.error.${error}`, {
                 days: error === "DEADLINE_TOO_FAR" ? RULES.GOAL_MAX_DAYS : RULES.GOAL_MIN_DAYS,
                 rounds: RULES.GOAL_CLARIFY_ROUNDS,
               })}
-            </p>
+            </Alert>
           )}
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <Button type="button" variant="ghost" disabled={busy} onClick={onRewrite}>
               {t("onboarding.goal.rewrite")}
             </Button>
@@ -106,12 +103,15 @@ export function GoalReview({ goal, confirmed, hasRoadmap, error, onConfirm, onRe
             </Button>
           </div>
           {confirmed && (
-            <a className="text-sm text-neutral-600 underline" href="/onboarding/sources">
+            <a
+              className="text-muted text-sm underline underline-offset-4 hover:text-ink"
+              href="/onboarding/sources"
+            >
               {t("onboarding.goal.keep")}
             </a>
           )}
         </form>
       </Card>
-    </main>
+    </OnboardingFrame>
   );
 }

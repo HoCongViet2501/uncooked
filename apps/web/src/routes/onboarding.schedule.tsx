@@ -50,7 +50,7 @@ function Schedule() {
         onSignOut={signOut}
       />
     );
-  if (view === undefined) return <p className="p-6 text-neutral-500">{t("common.loading")}</p>;
+  if (view === undefined) return <p className="p-6 text-muted">{t("common.loading")}</p>;
   return (
     <SchedulePage
       view={view}

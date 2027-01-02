@@ -1,9 +1,11 @@
 import { MATERIAL_LIMITS } from "@repo/config";
 import { type FormEvent, type ReactNode, useState } from "react";
-import { Button } from "../components/ui/button";
+import { OnboardingFrame } from "../components/frames";
+import { Button, buttonVariants } from "../components/ui/button";
 import { Card } from "../components/ui/card";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
+import { Alert } from "../components/ui/notice";
 import { useI18n } from "../i18n/I18nProvider";
 import type { SourcesView } from "../lib/api";
 import { groupWeeks, pageOpen, splitDomains, titleForFile } from "./sourcesView";
@@ -62,17 +64,13 @@ function ErrorText({ code }: { code: string | null }) {
   const { t } = useI18n();
   if (code === null) return null;
   const known = ERRORS.find((e) => e === code) ?? "UNKNOWN";
-  return (
-    <p role="alert" className="text-sm text-red-700">
-      {t(`onboarding.sources.error.${known}`, LIMITS)}
-    </p>
-  );
+  return <Alert>{t(`onboarding.sources.error.${known}`, LIMITS)}</Alert>;
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <Card className="flex flex-col gap-3">
-      <h2 className="font-medium">{title}</h2>
+      <h2 className="title-section">{title}</h2>
       {children}
     </Card>
   );
@@ -121,7 +119,7 @@ function LeetcodeCard({
       {!asking && connection.verified && (
         <p className="text-sm">
           {t("onboarding.sources.verified", { name: connection.username })}{" "}
-          <span className="text-neutral-500">{t("onboarding.sources.leetcode.after")}</span>
+          <span className="text-muted">{t("onboarding.sources.leetcode.after")}</span>
         </p>
       )}
       {!asking && !connection.verified && (
@@ -129,7 +127,7 @@ function LeetcodeCard({
           <p className="text-sm">
             {t("onboarding.sources.leetcode.code", { name: connection.username })}
           </p>
-          <code className="select-all rounded bg-neutral-100 p-2 text-sm">{connection.code}</code>
+          <code className="select-all rounded bg-ground p-2 text-sm">{connection.code}</code>
           <div className="flex items-center justify-between gap-2">
             <a
               className="text-sm underline"
@@ -191,7 +189,7 @@ function GithubCard({
         </p>
       )}
       {!connected && !enabled && (
-        <p className="text-sm text-neutral-600">{t("onboarding.sources.github.disabled")}</p>
+        <p className="text-sm text-muted">{t("onboarding.sources.github.disabled")}</p>
       )}
       {!connected && enabled && (
         <Button className="self-start" disabled={busy} onClick={() => void run(onConnect)}>
@@ -220,7 +218,7 @@ function GithubCard({
               {t("onboarding.sources.github.saveRepo")}
             </Button>
           </div>
-          <p className="text-xs text-neutral-500">{t("onboarding.sources.github.repoHint")}</p>
+          <p className="text-xs text-muted">{t("onboarding.sources.github.repoHint")}</p>
           {connection?.repo && (
             <p className="text-sm">{t("onboarding.sources.verified", { name: connection.repo })}</p>
           )}
@@ -266,9 +264,9 @@ function MaterialsCard({
   return (
     <Section title={t("onboarding.sources.materials.title")}>
       {materials.map((m) => (
-        <div key={m.id} className="flex flex-col gap-1 border-neutral-200 border-b pb-3">
-          <div className="flex items-center justify-between gap-2">
-            <p className="font-medium text-sm">{m.title}</p>
+        <div key={m.id} className="flex flex-col gap-1 border-line border-b pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="min-w-0 break-words font-medium text-sm">{m.title}</p>
             <div className="flex gap-1">
               {m.outline === null && (
                 <Button
@@ -291,10 +289,10 @@ function MaterialsCard({
             </div>
           </div>
           {m.outline === null ? (
-            <p className="text-neutral-600 text-sm">{t("onboarding.sources.materials.pending")}</p>
+            <p className="text-muted text-sm">{t("onboarding.sources.materials.pending")}</p>
           ) : (
             <details className="text-sm">
-              <summary className="cursor-pointer text-neutral-600">
+              <summary className="cursor-pointer text-muted">
                 {t("onboarding.sources.materials.outlined", {
                   chapters: m.outline.chapters.length,
                   pages: m.pageCount ?? 0,
@@ -324,9 +322,7 @@ function MaterialsCard({
               if (next) setTitle(titleForFile(title, file?.name ?? null, next.name));
             }}
           />
-          <p className="text-neutral-500 text-xs">
-            {t("onboarding.sources.materials.hint", LIMITS)}
-          </p>
+          <p className="text-muted text-xs">{t("onboarding.sources.materials.hint", LIMITS)}</p>
           <Label htmlFor="material-title">{t("onboarding.sources.materials.name")}</Label>
           <Input
             id="material-title"
@@ -343,13 +339,13 @@ function MaterialsCard({
             value={domains}
             onChange={(e) => setDomains(e.target.value)}
           />
-          <p className="text-neutral-500 text-xs">{t("onboarding.sources.materials.aiNotice")}</p>
+          <p className="text-muted text-xs">{t("onboarding.sources.materials.aiNotice")}</p>
           <Button type="submit" className="self-end" disabled={busy || file === null}>
             {t("onboarding.sources.materials.upload")}
           </Button>
         </form>
       )}
-      {busy && <p className="text-neutral-600 text-sm">{t("onboarding.sources.materials.busy")}</p>}
+      {busy && <p className="text-muted text-sm">{t("onboarding.sources.materials.busy")}</p>}
       <ErrorText code={error} />
     </Section>
   );
@@ -368,7 +364,7 @@ function RoadmapCard({
   return (
     <Section title={t("onboarding.sources.roadmap.title")}>
       {view.missing.length > 0 && (
-        <p className="text-neutral-600 text-sm">
+        <p className="text-muted text-sm">
           {t("onboarding.sources.roadmap.missing", {
             items: view.missing.map((m) => t(`onboarding.sources.need.${m}`)).join(", "),
           })}
@@ -383,7 +379,7 @@ function RoadmapCard({
                 : t("onboarding.sources.roadmap.weeks", { from: g.from, to: g.to })}
               : {g.title}
             </p>
-            <ul className="list-disc pl-5 text-neutral-700 text-sm">
+            <ul className="list-disc pl-5 text-ink text-sm">
               {g.items.map((item) => (
                 <li key={item}>{item}</li>
               ))}
@@ -399,10 +395,10 @@ function RoadmapCard({
       >
         {t(built ? "onboarding.sources.roadmap.rebuild" : "onboarding.sources.roadmap.build")}
       </Button>
-      {busy && <p className="text-neutral-600 text-sm">{t("onboarding.sources.roadmap.busy")}</p>}
+      {busy && <p className="text-muted text-sm">{t("onboarding.sources.roadmap.busy")}</p>}
       <ErrorText code={error} />
       {pageOpen(view.step, "/onboarding/placement") && (
-        <a className="self-end font-medium text-sm underline" href="/onboarding/placement">
+        <a className={buttonVariants({ className: "self-end" })} href="/onboarding/placement">
           {t(view.step === "placement" ? "onboarding.sources.next" : "onboarding.sources.result")}
         </a>
       )}
@@ -416,16 +412,12 @@ export function SourcesPage({ view, githubEnabled, githubError, ...on }: Props) 
   const find = (provider: Connection["provider"]) =>
     view.connections.find((c) => c.provider === provider);
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-4 p-6">
-      <header className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="font-semibold text-xl">{t("onboarding.sources.title")}</h1>
-          <p className="text-neutral-600 text-sm">{t("onboarding.sources.hint")}</p>
-        </div>
-        <a className="text-neutral-600 text-sm underline" href="/onboarding/goal">
-          {t("onboarding.sources.editGoal")}
-        </a>
-      </header>
+    <OnboardingFrame
+      step={3}
+      title={t("onboarding.sources.title")}
+      hint={t("onboarding.sources.hint")}
+      back={{ href: "/onboarding/goal", label: t("onboarding.sources.editGoal") }}
+    >
       {view.needs.connections.includes("leetcode") && (
         <LeetcodeCard
           connection={find("leetcode")}
@@ -452,6 +444,6 @@ export function SourcesPage({ view, githubEnabled, githubError, ...on }: Props) 
         />
       )}
       <RoadmapCard view={view} onRoadmap={on.onRoadmap} />
-    </main>
+    </OnboardingFrame>
   );
 }

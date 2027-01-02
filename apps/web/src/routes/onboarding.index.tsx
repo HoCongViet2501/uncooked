@@ -3,6 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useServices } from "../app/services";
 import { useAuth } from "../auth/AuthProvider";
+import { Alert } from "../components/ui/notice";
 import { useI18n } from "../i18n/I18nProvider";
 import { PlaybookPicker } from "../pages/PlaybookPicker";
 import { stepPath } from "../pages/sourcesView";
@@ -36,11 +37,7 @@ function Pick() {
           }
         }}
       />
-      {failed && (
-        <p role="alert" className="mx-auto max-w-2xl px-6 text-sm text-red-700">
-          {t("common.error")}
-        </p>
-      )}
+      {failed && <Alert>{t("common.error")}</Alert>}
     </>
   );
 }

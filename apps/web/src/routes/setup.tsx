@@ -17,7 +17,7 @@ function Setup() {
   const { me, refreshMe } = useAuth();
   const { locale, t } = useI18n();
   const [error, setError] = useState<SetupError | null>(null);
-  if (me === undefined) return <p className="p-6 text-neutral-500">{t("common.loading")}</p>;
+  if (me === undefined) return <p className="p-6 text-muted">{t("common.loading")}</p>;
   const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const initial = me.profile.timezone === "UTC" ? browserZone : me.profile.timezone;
   return (

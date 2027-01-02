@@ -117,7 +117,7 @@ function OneTask({ taskId }: { taskId: string }) {
       </main>
     );
   if (task === undefined) {
-    if (!query.isError) return <p className="text-neutral-500">{t("common.loading")}</p>;
+    if (!query.isError) return <p className="text-muted">{t("common.loading")}</p>;
     return (
       <ErrorScreen
         onRetry={async () => {
